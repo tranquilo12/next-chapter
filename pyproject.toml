@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "next-chapter"
+version = "0.1.0"
+description = "Markdown-to-PDF toolkit for Next Chapter-styled client documents"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pillow>=12.3.0",
+    "pypdf>=6.14.2",
+]
+
+[project.scripts]
+next-chapter-build = "next_chapter.cli:build_main"
+next-chapter-qa = "next_chapter.cli:qa_main"
