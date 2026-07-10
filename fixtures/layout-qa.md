@@ -83,3 +83,42 @@ Confirms that denser tables can expand to the full Tufte span.
 ::: {.figure-meta title="Breakable table fixture"}
 Confirms that longer tables still promote to the breakable renderer when the estimated height warrants it.
 :::
+
+### Right-aligned numeric column
+
+| Line item | Qty | Unit price | Amount |
+|:----------|----:|-----------:|-------:|
+| Quay crane inspection | 2 | 4,120.00 | 8,240.00 |
+| Accessorial handling | 14 | 96.50 | 1,351.00 |
+| Expedited freight | 1 | 12,400.75 | 12,400.75 |
+
+::: {.figure-meta title="Right-aligned numeric column" width="text"}
+Confirms `AlignRight` (`--:`) renders as a right-aligned column, not centered. The three numeric columns should hug the right edge of each cell; the first column stays left.
+:::
+
+### Native caption and cross-reference
+
+| Gate | Meaning | Evidence |
+|------|---------|----------|
+| G1 | Story is done | Story command passes |
+| G2 | Epic is done | Story set passes |
+
+: Gate evidence with a native Pandoc caption. {#tbl-native-caption}
+
+The [gate-evidence table](#tbl-native-caption) is referenced by its native
+identifier, which resolves because the filter emits a `\hypertarget` for the
+table's id and promotes the native caption to the table title.
+
+### Column-spanning header (grid table)
+
++-------------------+---------------------------------------+
+| Source            | Signals                               |
++===================+==================+====================+
+| Asset lane        | Vibration        | Temperature        |
++-------------------+------------------+--------------------+
+| Commercial lane   | Quote drift      | Invoice mismatch   |
++-------------------+------------------+--------------------+
+
+::: {.figure-meta title="Column-spanning header" width="text"}
+Confirms that a header cell spanning two columns renders through `\multicolumn` with the ampersand count intact — the "Signals" heading covers both signal columns, and the body rows below stay aligned.
+:::

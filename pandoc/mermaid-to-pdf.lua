@@ -92,6 +92,21 @@ local function diagram_wh(path)
     return pdfinfo_wh(path)
 end
 
+-- Flatten a freshly-rendered asset's text to vector paths (via gs), so the
+-- combined report embeds only its real body fonts instead of one Arial subset
+-- + one empty Type 3 space glyph per diagram. No-op if gs is missing. gs
+-- preserves the MediaBox exactly, so the aspect/layout math below is unchanged.
+local flatten_script = (function()
+    local dir = os.getenv("NC_TOOLKIT_DIR")
+    if dir and dir ~= "" then return dir .. sep .. "scripts" .. sep .. "flatten-pdf.sh" end
+    return nil
+end)()
+
+local function flatten(path)
+    if not flatten_script then return end
+    pcall(pandoc.pipe, "bash", {flatten_script, path}, "")
+end
+
 local function render_text(text)
     ensure_dir()
     local out = asset_path(text)
@@ -101,6 +116,7 @@ local function render_text(text)
             args[#args + 1] = "-c"; args[#args + 1] = config_path
         end
         pandoc.pipe("mmdc", args, text)
+        flatten(out)
     end
     return out
 end

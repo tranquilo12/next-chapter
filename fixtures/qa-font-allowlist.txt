@@ -1,0 +1,23 @@
+# Reviewed font allowlist for the next-chapter QA font gate (WI-4).
+#
+# One approved font-family substring per line; blank lines and #-comments are
+# ignored. The gate strips the subset tag (e.g. "ABCDEF+") from each embedded
+# font name and requires it to match one of these substrings (case-insensitive).
+# Anything embedded that matches nothing here fails the build — that is how a
+# regression to Arial or a stray Type 3 face gets caught.
+#
+# Two design outputs are legitimate, so both font sets are listed:
+#   compatibility profile (tectonic) -> TeX Gyre + DejaVu Sans Mono
+#   digital profile       (xelatex)  -> Libertinus + Pagella body + LM mono
+
+# --- Body / heading / sans / display faces ---
+Libertinus
+TeXGyrePagella
+TeXGyreHeros
+TeXGyreAdventor
+TeXGyreCursor
+
+# --- Monospace (code, gate boxes) ---
+DejaVuSansMono
+LMMono
+LMRoman

@@ -2,7 +2,7 @@
   "theme": "base",
   "themeVariables": {
     "background": "transparent",
-    "fontFamily": "'Helvetica Neue', Helvetica, Arial, sans-serif",
+    "fontFamily": "'Libertinus Sans', 'TeX Gyre Heros', 'Helvetica Neue', Helvetica, Arial, sans-serif",
     "fontSize": "17px",
     "primaryColor": "#FBEAD6",
     "primaryTextColor": "#2B2320",

@@ -105,9 +105,11 @@ local function cell_len(cell)
     return #stringify(cell.contents or cell)
 end
 
--- Collect header rows and body rows from the modern Table AST.
+-- Collect header, body, and foot rows separately from the modern Table AST.
+-- Foot rows must NOT join the body: they render as a distinct footer, not as
+-- ordinary zebra-striped data rows.
 local function collect_rows(tbl)
-    local header_rows, body_rows = {}, {}
+    local header_rows, body_rows, foot_rows = {}, {}, {}
     for _, row in ipairs(tbl.head.rows or {}) do
         header_rows[#header_rows + 1] = row.cells
     end
@@ -121,10 +123,10 @@ local function collect_rows(tbl)
     end
     if tbl.foot then
         for _, row in ipairs(tbl.foot.rows or {}) do
-            body_rows[#body_rows + 1] = row.cells
+            foot_rows[#foot_rows + 1] = row.cells
         end
     end
-    return header_rows, body_rows
+    return header_rows, body_rows, foot_rows
 end
 
 -- Content-weighted column widths (softened, clamped, normalized to ncols).
@@ -157,12 +159,17 @@ local function column_weights(ncols, header_rows, body_rows)
     return weights
 end
 
+-- One wrapping X column per Pandoc alignment: right -> W, centre -> Z,
+-- left/default -> Y. colspecs always has exactly ncols entries (one alignment
+-- each) so this is immune to cell spans; only the mapping matters here.
 local function colspec(tbl, weights)
     local parts = {}
     for j, cs in ipairs(tbl.colspecs) do
         local align = cs[1]
         local w = string.format("%.3f", weights[j])
-        if align == "AlignCenter" or align == "AlignRight" then
+        if align == "AlignRight" then
+            parts[#parts + 1] = "W{" .. w .. "}"
+        elseif align == "AlignCenter" then
             parts[#parts + 1] = "Z{" .. w .. "}"
         else
             parts[#parts + 1] = "Y{" .. w .. "}"
@@ -171,13 +178,71 @@ local function colspec(tbl, weights)
     return table.concat(parts)
 end
 
-local function render_row(cells, ncols, wrap, keep_with_next)
+-- LaTeX column letter for a \multicolumn spanning cell (fixed, non-wrapping;
+-- \multicolumn across X columns must target l/c/r, never X).
+local function multicolumn_align(align)
+    if align == "AlignRight" then return "r" end
+    if align == "AlignCenter" then return "c" end
+    return "l"
+end
+
+-- Render one row as a grid-walk. Pandoc omits cells that are covered by a
+-- spanning neighbour, so positional indexing corrupts the & count; instead we
+-- walk output columns 1..ncols against a column cursor, honouring col_span
+-- (\multicolumn) and carrying row_span coverage across rows via `pending`
+-- (a per-section map: column -> remaining rows to skip).
+local function render_row(cells, ncols, wrap, keep_with_next, pending)
     local out = {}
-    for j = 1, ncols do
-        local txt = cells[j] and cell_latex(cells[j].contents) or ""
-        out[j] = wrap and wrap(txt) or txt
+    local j = 1   -- output column cursor
+    local ci = 1  -- index into this row's (possibly short) cell list
+    while j <= ncols do
+        if pending[j] and pending[j] > 0 then
+            -- covered by a row_span originating above: emit a placeholder so
+            -- the following columns stay aligned, and count it down.
+            out[#out + 1] = ""
+            pending[j] = pending[j] - 1
+            j = j + 1
+        else
+            local cell = cells[ci]
+            ci = ci + 1
+            if not cell then
+                out[#out + 1] = ""   -- malformed / short row: pad
+                j = j + 1
+            else
+                local cspan = cell.col_span or 1
+                local rspan = cell.row_span or 1
+                if cspan < 1 then cspan = 1 end
+                if rspan < 1 then rspan = 1 end
+                if j + cspan - 1 > ncols then cspan = ncols - j + 1 end
+                local txt = cell_latex(cell.contents)
+                txt = wrap and wrap(txt) or txt
+                if cspan > 1 then
+                    out[#out + 1] = "\\multicolumn{" .. cspan .. "}{"
+                        .. multicolumn_align(cell.alignment) .. "}{" .. txt .. "}"
+                else
+                    out[#out + 1] = txt
+                end
+                if rspan > 1 then
+                    -- reserve the covered columns for the next (rspan-1) rows.
+                    for k = j, j + cspan - 1 do pending[k] = rspan - 1 end
+                end
+                j = j + cspan
+            end
+        end
     end
     return table.concat(out, " & ") .. (keep_with_next and " \\\\*" or " \\\\")
+end
+
+-- Any cell with row_span > 1? tabularx cannot vertically merge without
+-- multirow (not loaded), so we warn once per table and keep placeholder
+-- accounting so no column shifts and no content is lost.
+local function has_row_span(rows)
+    for _, cells in ipairs(rows) do
+        for _, cell in ipairs(cells) do
+            if (cell.row_span or 1) > 1 then return true end
+        end
+    end
+    return false
 end
 
 local function row_line_estimate(cells, ncols, weights, full_width_chars)
@@ -307,9 +372,20 @@ local function collect_table_lead(out)
     return lead, #headers, intro
 end
 
+-- Native caption text (plain), or nil. Pandoc exposes tbl.caption.long as a
+-- list of blocks; figure-meta titles take precedence over this (resolved by
+-- the caller). Phase-0 keeps it plain text, matching figure-meta titles.
+local function native_caption_text(tbl)
+    local long = tbl.caption and tbl.caption.long
+    if not long or #long == 0 then return nil end
+    local s = stringify(long)
+    if s == "" then return nil end
+    return s
+end
+
 local function build_table(tbl, width_override)
     local ncols = #tbl.colspecs
-    local header_rows, body_rows = collect_rows(tbl)
+    local header_rows, body_rows, foot_rows = collect_rows(tbl)
     local weights = column_weights(ncols, header_rows, body_rows)
     local spec = colspec(tbl, weights)
     local longest, row_sum_max = table_profile(ncols, header_rows, body_rows)
@@ -319,28 +395,57 @@ local function build_table(tbl, width_override)
         ncols, header_rows, body_rows, weights, width_chars_for(span))
     local breakable = should_break_table(ncols, estimate, span)
 
+    -- tabularx cannot vertically merge cells (multirow is not loaded); warn once
+    -- per table so the loss of a visual merge is visible, then fall back to
+    -- placeholder accounting that keeps every column and cell aligned.
+    if has_row_span(header_rows) or has_row_span(body_rows) or has_row_span(foot_rows) then
+        local id = tbl.attr and tbl.attr.identifier
+        if id == "" then id = nil end
+        local label = native_caption_text(tbl) or id or "(unnamed)"
+        local warn = (pandoc.log and pandoc.log.warn)
+            or function(m) io.stderr:write("[latex-table-layout] " .. m .. "\n") end
+        warn("table '" .. label .. "' has vertical (row_span) merges; "
+            .. "rendered as separate cells (no \\multirow).")
+    end
+
     local L = {}
     local function push(s) L[#L + 1] = s end
 
+    -- Internal cross-reference target for [link](#id).
+    if tbl.attr and tbl.attr.identifier and tbl.attr.identifier ~= "" then
+        push("\\hypertarget{" .. tbl.attr.identifier .. "}{}")
+    end
+
     push("\\begingroup")
     push("\\footnotesize\\setlength{\\tabcolsep}{4.7pt}\\renewcommand{\\arraystretch}{1.18}")
-    push("\\emergencystretch=1.5em\\hbadness=8000\\relax")
+    push("\\emergencystretch=1.5em\\relax")
+
+    -- Width policy: a full-width table extends into the margin column, so the
+    -- text box must widen to \ncfullwidth. Non-breaking (tabularx) does that
+    -- with the `fullwidth` adjustwidth environment; a breakable longtable can't
+    -- live inside a list, so it balances its own outer glue with a negative
+    -- \LTright instead. Text-width tables need neither.
+    local full = (span ~= "text")
     if breakable then
-        push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{0pt}")
+        if full then
+            push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{-\\dimexpr\\marginparsep+\\marginparwidth\\relax}")
+        else
+            push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{0pt}")
+        end
         push("\\begin{xltabular}{" .. target_width .. "}{" .. spec .. "}")
     else
+        if full then push("\\begin{fullwidth}") end
         push("\\noindent\\begin{tabularx}{" .. target_width .. "}{" .. spec .. "}")
     end
     push("\\arrayrulecolor{ncRule}")
 
     -- Header. It repeats only for genuinely multi-page tables; one-page
     -- tabularx tables cannot show a duplicate continuation header.
-    local head_tex = {}
-    head_tex[#head_tex + 1] = "\\rowcolor{ncHeadBg}"
     local hcells = {}
+    local head_pending = {}
     for _, cells in ipairs(header_rows) do
         hcells[#hcells + 1] = render_row(cells, ncols,
-            function(t) return "\\ncheadcell{" .. t .. "}" end)
+            function(t) return "\\ncheadcell{" .. t .. "}" end, false, head_pending)
     end
     push("\\toprule")
     push("\\rowcolor{ncHeadBg}" .. table.concat(hcells, "\n"))
@@ -352,13 +457,24 @@ local function build_table(tbl, width_override)
         push("\\endlastfoot")
     end
 
-    -- body with zebra striping
+    -- body with zebra striping (own row_span accounting)
+    local body_pending = {}
     for idx, cells in ipairs(body_rows) do
         local keep_with_next = breakable and idx == (#body_rows - 1)
         if idx % 2 == 0 then
-            push("\\rowcolor{ncRowShade}" .. render_row(cells, ncols, nil, keep_with_next))
+            push("\\rowcolor{ncRowShade}" .. render_row(cells, ncols, nil, keep_with_next, body_pending))
         else
-            push(render_row(cells, ncols, nil, keep_with_next))
+            push(render_row(cells, ncols, nil, keep_with_next, body_pending))
+        end
+    end
+
+    -- foot: distinct footer (rule + bold, no zebra), never striped body rows.
+    if #foot_rows > 0 then
+        push("\\midrule")
+        local foot_pending = {}
+        for _, cells in ipairs(foot_rows) do
+            push(render_row(cells, ncols,
+                function(t) return "\\textbf{" .. t .. "}" end, false, foot_pending))
         end
     end
 
@@ -367,6 +483,7 @@ local function build_table(tbl, width_override)
     else
         push("\\bottomrule")
         push("\\end{tabularx}")
+        if full then push("\\end{fullwidth}") end
     end
     push("\\endgroup")
 
@@ -392,7 +509,9 @@ function Pandoc(doc)
             end
             local latex, nrows, estimate, breakable, span = build_table(b, meta and meta.width or nil)
             local lead, header_count, intro = collect_table_lead(out)
-            local title = meta and meta.title or nil
+            -- Title precedence: explicit figure-meta title, else the native
+            -- Pandoc table caption, else none.
+            local title = (meta and meta.title) or native_caption_text(b)
             local note = meta and meta.note or nil
             local explanation = meta and meta.body or nil
 

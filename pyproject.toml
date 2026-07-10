@@ -16,3 +16,8 @@ dependencies = [
 [project.scripts]
 next-chapter-build = "next_chapter.cli:build_main"
 next-chapter-qa = "next_chapter.cli:qa_main"
+
+[dependency-groups]
+dev = [
+    "pymupdf>=1.28.0",
+]

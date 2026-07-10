@@ -11,12 +11,22 @@ A YAML block at the very top of the file supplies the title page and footer:
 title: "Document Title Here"        # required — shown large on the title page
 subtitle: "An optional subtitle"    # optional — italic serif under the title
 eyebrow: "Research Report"          # optional — small-caps label above the title
-date: "Last updated 5 July 2026"    # optional — shown under the title
+date: "Last updated 5 July 2026"    # optional — shown at the bottom of the title page
+author: "Author Name"              # optional — bold, above the date
 footer: "Custom footer text"        # optional — defaults to the title
+organization: "Org Name"           # optional — below subtitle, muted sans
+docnumber: "DOC-2026-001"          # optional — upper-right of title page
+confidential: "Confidential"       # optional — upper-right tracked label
+contact: "contact@example.com"     # optional — bottom of title page, muted
+palette: "default"                 # optional — "default" (warm) or "conservative" (muted blue/slate)
 ---
 ````
 
-`title` and `date` are read directly by the LaTeX header. `subtitle`, `eyebrow`, and `footer` are pulled from the front matter by `build-pdf.sh` and injected, so keep them to plain text (avoid raw backslashes and braces). The `eyebrow` renders as a small-caps label in paprika above the accent rule on the title page — use it for document type (e.g. "Research Report", "Technical Brief", "Decision Memo").
+`title` and `date` are read directly by the LaTeX header. All other keys are pulled from the front matter by `build-pdf.sh` and injected, so keep them to plain text (avoid raw backslashes and braces). The `eyebrow` renders as a small-caps label in paprika above the accent rule on the title page — use it for document type (e.g. "Research Report", "Technical Brief", "Decision Memo").
+
+The `organization`, `docnumber`, `confidential`, and `contact` keys are optional consulting-grade metadata. `docnumber` and `confidential` appear in the upper-right of the title page; `organization` appears below the subtitle; `contact` appears at the very bottom. Documents without these keys render exactly as before.
+
+The `palette` key selects the colour scheme: `default` (warm paprika/saffron) or `conservative` (muted blue/slate for neutral-brand clients). Omitting it defaults to `default`.
 
 ## Sections and headings
 

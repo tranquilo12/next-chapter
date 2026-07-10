@@ -1,20 +1,33 @@
 #!/usr/bin/env bash
 #
-# Build one or more Markdown fixtures through next-chapter, flag near-blank pages,
-# and render page PNGs for visual review.
+# Build one or more Markdown fixtures through next-chapter and gate the result:
+#   - overfull \hbox above a small tolerance (layout bleeds past the margin),
+#   - unapproved / non-embedded / Type 3 fonts (font-set regressions),
+#   - PDF version / page-size sanity,
+#   - near-blank pages,
+# then render page PNGs for visual review. Any gate failure exits non-zero.
 #
 # Usage:
-#   ./qa-pdf.sh [--out-dir DIR] [doc.md ...]
+#   ./qa-pdf.sh [--out-dir DIR] [--profile P] [--engine E] [--overfull-tol PT] [doc.md ...]
 #
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT_DIR="$ROOT_DIR/build/qa"
+FONT_ALLOWLIST="$ROOT_DIR/fixtures/qa-font-allowlist.txt"
+OVERFULL_TOL="2.0"          # pt; overfull boxes wider than this fail the gate
 declare -a DOCS=()
+declare -a BUILD_OPTS=()    # forwarded to build-pdf.sh (e.g. --profile digital)
 
 usage() {
     cat >&2 <<EOF
-Usage: qa-pdf.sh [--out-dir DIR] [doc.md ...]
+Usage: qa-pdf.sh [--out-dir DIR] [--profile P] [--engine E] [--overfull-tol PT] [doc.md ...]
+
+Options:
+  --out-dir DIR       Where to write PDFs, PNGs and the QA summary.
+  --profile P         Forwarded to build-pdf.sh (compatibility | digital).
+  --engine E          Forwarded to build-pdf.sh (tectonic | xelatex | lualatex).
+  --overfull-tol PT   Overfull \\hbox tolerance in points (default: $OVERFULL_TOL).
 
 If no docs are provided, the script builds:
   - next-chapter/fixtures/layout-qa.md
@@ -34,6 +47,21 @@ while [ $# -gt 0 ]; do
             OUT_DIR="$2"
             shift 2
             ;;
+        --profile)
+            [ $# -ge 2 ] || usage
+            BUILD_OPTS+=(--profile "$2")
+            shift 2
+            ;;
+        --engine)
+            [ $# -ge 2 ] || usage
+            BUILD_OPTS+=(--engine "$2")
+            shift 2
+            ;;
+        --overfull-tol)
+            [ $# -ge 2 ] || usage
+            OVERFULL_TOL="$2"
+            shift 2
+            ;;
         -h|--help)
             usage
             ;;
@@ -49,6 +77,88 @@ require_cmd mmdc
 require_cmd pdftotext
 require_cmd pdftoppm
 require_cmd pdfinfo
+require_cmd pdffonts
+
+# --- Gate helpers ------------------------------------------------------------
+# Each prints a short status token (used in the summary) and returns non-zero on
+# violation. They read from the build log / PDF produced for one document.
+
+# Overfull \hbox gate. tectonic and xelatex both emit
+#   "Overfull \hbox (123.45pt too wide) in ..." on stderr; we keep the build log
+# and fail on any box wider than OVERFULL_TOL. Underfull boxes are ignored (they
+# never bleed past the margin — they are loose spacing, not overflow).
+overfull_gate() {
+    local log="$1" tol="$2"
+    # Extract the pt magnitude of every overfull hbox, keep those over tolerance.
+    local worst
+    worst="$(grep -oE 'Overfull \\hbox \(([0-9]+\.?[0-9]*)pt' "$log" 2>/dev/null \
+        | grep -oE '[0-9]+\.?[0-9]*' \
+        | awk -v tol="$tol" '$1 > tol {print}' \
+        | sort -gr | head -1)"
+    if [ -n "$worst" ]; then
+        echo "FAIL:${worst}pt>${tol}pt"
+        return 1
+    fi
+    echo "ok"
+    return 0
+}
+
+# Font gate. Every embedded face must (a) be embedded, (b) not be Type 3, and
+# (c) match a family in the reviewed allowlist. Catches Arial/Type 3 regressions
+# and any unapproved face sneaking in.
+font_gate() {
+    local pdf="$1" allowlist="$2"
+    local report
+    report="$(pdffonts "$pdf" 2>/dev/null)"
+
+    # Type 3 faces (cairo empty-glyph clutter) are never acceptable in output.
+    # pdffonts prints the type as "Type 3" (two tokens) in the column after $1.
+    local type3
+    type3="$(printf '%s\n' "$report" | awk 'NR>2 && $2=="Type" && $3=="3"{c++} END{print c+0}')"
+    if [ "$type3" -gt 0 ]; then
+        echo "FAIL:${type3}xType3"
+        return 1
+    fi
+
+    # Build the approved-substring list (strip comments/blank lines).
+    local -a allow=()
+    if [ -f "$allowlist" ]; then
+        while IFS= read -r line; do
+            line="${line%%#*}"; line="$(printf '%s' "$line" | tr -d '[:space:]')"
+            [ -n "$line" ] && allow+=("$line")
+        done < "$allowlist"
+    fi
+
+    # Walk each embedded font. pdffonts columns are name, type, encoding, emb,
+    # sub, uni, object, ID — but the "type" spans a variable number of tokens
+    # ("CID Type 0C", "Type 3", "TrueType"), so we can't index emb by a fixed
+    # field. emb/sub/uni are the only yes/no columns, so the FIRST yes|no token
+    # on the row is emb. Emit "name emb" for each font.
+    local bad=""
+    while read -r fname femb; do
+        [ -n "$fname" ] || continue
+        local base="${fname#*+}"                 # strip "ABCDEF+" subset tag
+        if [ "$femb" != "yes" ]; then
+            bad="${bad:+$bad, }${base}(not-embedded)"; continue
+        fi
+        local ok=0 a
+        for a in "${allow[@]}"; do
+            case "${base,,}" in *"${a,,}"*) ok=1; break;; esac
+        done
+        [ "$ok" -eq 1 ] || bad="${bad:+$bad, }${base}(unapproved)"
+    done < <(printf '%s\n' "$report" | awk 'NR>2 {
+        emb="";
+        for (i=2; i<=NF; i++) if ($i=="yes" || $i=="no") { emb=$i; break }
+        if (emb != "") print $1" "emb
+    }')
+
+    if [ -n "$bad" ]; then
+        echo "FAIL:${bad}"
+        return 1
+    fi
+    echo "ok"
+    return 0
+}
 
 if [ ${#DOCS[@]} -eq 0 ]; then
     DOCS+=("$ROOT_DIR/fixtures/layout-qa.md")
@@ -60,7 +170,7 @@ fi
 
 mkdir -p "$OUT_DIR" "$OUT_DIR/png"
 SUMMARY_TSV="$OUT_DIR/summary.tsv"
-printf "fixture\tpdf\tpages\tnear_blank_pages\n" > "$SUMMARY_TSV"
+printf "fixture\tpdf\tpages\tpage_size\tpdf_version\toverfull\tfonts\tnear_blank_pages\n" > "$SUMMARY_TSV"
 
 status=0
 
@@ -72,12 +182,29 @@ for doc in "${DOCS[@]}"; do
     assets="$OUT_DIR/$name-assets"
     png_prefix="$OUT_DIR/png/$name/page"
     page_tsv="$OUT_DIR/$name-page-text.tsv"
+    build_log="$OUT_DIR/$name-build.log"
 
     mkdir -p "$assets" "$(dirname "$png_prefix")"
-    "$ROOT_DIR/build-pdf.sh" "$doc" "$pdf" "$assets" >/dev/null
+    # Keep the engine's stderr: the overfull gate reads the \hbox warnings from
+    # it. A build failure here is itself a QA failure — report it and move on.
+    if ! "$ROOT_DIR/build-pdf.sh" "${BUILD_OPTS[@]}" "$doc" "$pdf" "$assets" >"$build_log" 2>&1; then
+        echo "BUILD FAILED for $doc (see $build_log)" >&2
+        tail -8 "$build_log" >&2
+        printf "%s\t%s\tBUILD_FAILED\t-\t-\t-\t-\t-\n" "$doc" "$pdf" >> "$SUMMARY_TSV"
+        status=1
+        continue
+    fi
 
     pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
     [ -n "$pages" ] || { echo "Could not determine page count for $pdf" >&2; exit 1; }
+    page_size="$(pdfinfo "$pdf" 2>/dev/null | awk -F': +' '/^Page size:/ {print $2}')"
+    pdf_version="$(pdfinfo "$pdf" 2>/dev/null | awk -F': +' '/^PDF version:/ {print $2}')"
+
+    # --- Gate: overfull boxes ---
+    overfull_status="$(overfull_gate "$build_log" "$OVERFULL_TOL")" || status=1
+
+    # --- Gate: fonts (embedded, no Type 3, allowlisted) ---
+    font_status="$(font_gate "$pdf" "$FONT_ALLOWLIST")" || status=1
 
     blank_pages=()
     printf "page\tnonspace_chars\n" > "$page_tsv"
@@ -97,8 +224,14 @@ for doc in "${DOCS[@]}"; do
         status=1
     fi
 
-    printf "%s\t%s\t%s\t%s\n" "$doc" "$pdf" "$pages" "$blank_summary" >> "$SUMMARY_TSV"
+    printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
+        "$doc" "$pdf" "$pages" "$page_size" "$pdf_version" \
+        "$overfull_status" "$font_status" "$blank_summary" >> "$SUMMARY_TSV"
 done
 
 echo "Wrote QA summary: $SUMMARY_TSV"
+column -t -s $'\t' "$SUMMARY_TSV" 2>/dev/null || cat "$SUMMARY_TSV"
+if [ "$status" -ne 0 ]; then
+    echo "QA gates FAILED — see the 'overfull' / 'fonts' / 'near_blank_pages' columns above." >&2
+fi
 exit "$status"

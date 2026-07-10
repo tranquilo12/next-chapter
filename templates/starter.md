@@ -3,7 +3,13 @@ title: "Document Title Here"
 subtitle: "An optional subtitle for the title page"
 eyebrow: "Research Report"
 date: "Last updated 5 July 2026"
+# author: "Author Name"
 # footer: "Optional. Defaults to the title above."
+# organization: "Optional — below subtitle, muted sans"
+# docnumber: "Optional — upper-right of title page"
+# confidential: "Optional — upper-right tracked label"
+# contact: "Optional — bottom of title page, muted"
+# palette: "default"  # or "conservative" for muted blue/slate
 ---
 
 ::: {.callout title="At a glance"}

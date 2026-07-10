@@ -73,13 +73,42 @@
 \definecolor{ncPrimary}{HTML}{A63A1E}  % paprika red
 \definecolor{ncDark}{HTML}{7A2412}     % deep chili (headings)
 \definecolor{ncAccent}{HTML}{DE9A00}   % saffron / turmeric
-\definecolor{ncInk}{HTML}{2B2320}      % warm charcoal (body)
-\definecolor{ncRule}{HTML}{C9B7A2}     % warm rule
+\definecolor{ncInk}{HTML}{26282C}      % neutral-cool charcoal (body)
+\definecolor{ncRule}{HTML}{BFBDB5}     % neutral taupe rule
 \definecolor{ncRowShade}{HTML}{F7EFE4} % table zebra shade
 \definecolor{ncHeadBg}{HTML}{A63A1E}   % table header fill
 \definecolor{ncTint}{HTML}{FBEAD6}     % light callout tint
 \definecolor{ncTintDeep}{HTML}{F1DCC0} % slightly deeper tint
 \definecolor{ncMuted}{HTML}{6B5B4B}    % muted brown (asides)
+
+% Conservative palette variant (muted blue/slate for neutral-brand clients).
+% Activated by \renewcommand{\ncpalette}{conservative} in front matter.
+% Colors are redefined at \begin{document} so the override takes effect.
+\definecolor{consPrimary}{HTML}{3A5A7A}
+\definecolor{consDark}{HTML}{2A4055}
+\definecolor{consAccent}{HTML}{7A8A9A}
+\definecolor{consInk}{HTML}{2C2E33}
+\definecolor{consRule}{HTML}{B5B8BD}
+\definecolor{consRowShade}{HTML}{EEF0F3}
+\definecolor{consHeadBg}{HTML}{3A5A7A}
+\definecolor{consTint}{HTML}{E8EDF1}
+\definecolor{consTintDeep}{HTML}{D5DCE3}
+\definecolor{consMuted}{HTML}{5A6068}
+
+\newcommand{\ncapplypalette}{%
+  \ifdefstring{\ncpalette}{conservative}{%
+    \colorlet{ncPrimary}{consPrimary}%
+    \colorlet{ncDark}{consDark}%
+    \colorlet{ncAccent}{consAccent}%
+    \colorlet{ncInk}{consInk}%
+    \colorlet{ncRule}{consRule}%
+    \colorlet{ncRowShade}{consRowShade}%
+    \colorlet{ncHeadBg}{consHeadBg}%
+    \colorlet{ncTint}{consTint}%
+    \colorlet{ncTintDeep}{consTintDeep}%
+    \colorlet{ncMuted}{consMuted}%
+  }{}%
+}
 \definecolor{laneCommercial}{HTML}{1D4ED8}
 \definecolor{laneRegulatory}{HTML}{15803D}
 \definecolor{laneExecution}{HTML}{B45309}
@@ -111,8 +140,11 @@
 \IfFontExistsTF{Libertinus Sans}{%
   \setsansfont{Libertinus Sans}[Scale=0.92]%
 }{\IfFontExistsTF{libertinussans-regular.otf}{%
+  % Libertinus Sans ships no bold-italic cut (only Regular/Bold/Italic), so we
+  % omit BoldItalicFont — fontspec synthesises a faux bold italic from the
+  % italic. Naming a nonexistent *-bolditalic file hard-errors under xelatex.
   \setsansfont{libertinussans}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic,Scale=0.92]%
+    ItalicFont=*-italic,BoldFont=*-bold,Scale=0.92]%
 }{\IfFontExistsTF{TeX Gyre Heros}{%
   \setsansfont{TeX Gyre Heros}[Scale=0.92]%
 }{\IfFontExistsTF{texgyreheros-regular.otf}{%
@@ -122,10 +154,10 @@
 % Libertinus Display is preferred for large display text (title page, section
 % headings). Falls back to TeX Gyre Adventor (geometric sans, Avant Garde-like).
 \IfFontExistsTF{Libertinus Display}{%
-  \newfontfamily\ncdisplay{Libertinus Display}%
+  \newfontfamily\ncdisplay{Libertinus Display}[AutoFakeBold=2.5]%
 }{\IfFontExistsTF{libertinusserifdisplay-regular.otf}{%
   \newfontfamily\ncdisplay{libertinusserifdisplay}[Extension=.otf,%
-    UprightFont=*-regular,BoldFont=libertinusserif-bold.otf,%
+    UprightFont=*-regular,AutoFakeBold=2.5,%
     ItalicFont=libertinusserif-italic.otf,%
     BoldItalicFont=libertinusserif-bolditalic.otf]%
 }{\IfFontExistsTF{TeX Gyre Adventor}{%
@@ -136,6 +168,18 @@
 }{%
   \newcommand{\ncdisplay}{\sffamily}%
 }}}}
+% Libertinus Serif (text cut) for section headings — has true bold/italic,
+% unlike Display which is Regular-only. Falls back to Pagella (same body
+% family) then to Latin Modern Roman.
+\IfFontExistsTF{Libertinus Serif}{%
+  \newfontfamily\ncserif{Libertinus Serif}%
+}{\IfFontExistsTF{libertinusserif-regular.otf}{%
+  \newfontfamily\ncserif{libertinusserif}[Extension=.otf,%
+    UprightFont=*-regular,ItalicFont=*-italic,%
+    BoldFont=*-bold,BoldItalicFont=*-bolditalic]%
+}{%
+  \newcommand{\ncserif}{\rmfamily}%
+}}
 \IfFontExistsTF{DejaVu Sans Mono}{%
   \setmonofont{DejaVu Sans Mono}[Scale=0.80]%
 }{\IfFontExistsTF{DejaVuSansMono.ttf}{%
@@ -150,7 +194,7 @@
   paperwidth=8.5in, paperheight=11in,
   top=1in, bottom=1.1in,
   left=1in,
-  textwidth=4.6in,
+  textwidth=5.05in,
   marginparsep=0.3in,
   marginparwidth=1.7in,
   headheight=15pt, headsep=18pt, footskip=14pt
@@ -161,13 +205,20 @@
 % Computed at \begin{document} so it uses the final geometry, not defaults.
 \newlength{\ncfullwidth}
 \AtBeginDocument{%
-  \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}}
+  \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}%
+  \ncapplypalette
+}
 \newenvironment{fullwidth}%
   {\begin{adjustwidth}{0pt}{-\dimexpr\marginparsep+\marginparwidth\relax}}%
   {\end{adjustwidth}}
-% Center any box across the full-width span, flush with the text's left edge.
-\newcommand{\ncfullbox}[1]{\noindent\makebox[\textwidth][l]{%
-  \makebox[\ncfullwidth][c]{#1}}}
+% Center any box across the full-width span.  The nested-makebox approach
+% overflows the right margin because \ncfullwidth > \textwidth; using the
+% fullwidth (adjustwidth) environment extends into the margin column correctly.
+\newcommand{\ncfullbox}[1]{%
+  \par\noindent
+  \begin{adjustwidth}{0pt}{-\dimexpr\marginparsep+\marginparwidth\relax}%
+  \centering #1\par
+  \end{adjustwidth}}
 
 % Dedicated landscape pages for wide diagrams/tables.  pdflscape rotates
 % the page in the viewer.  Footer text is placed inside the landscape box
@@ -211,21 +262,24 @@
   {\sffamily\bfseries\small\color{ncPrimary}#1}\par\addvspace{4pt}}
 \newcommand{\ncfiguretitlewithnote}[2]{%
   \par\addvspace{6pt}\noindent%
-  \aside{#1}{\sffamily\bfseries\small\color{ncPrimary}#2}\par\addvspace{4pt}}
+  \marginnote{\RaggedRight\itshape\footnotesize\color{ncMuted}#1}%
+  {\sffamily\bfseries\small\color{ncPrimary}#2}\par\addvspace{4pt}}
 \newenvironment{ncfigureexplanation}{%
   \par\addvspace{4pt}\begin{fullwidth}\small\color{ncMuted}\RaggedRight
 }{%
   \par\end{fullwidth}\addvspace{3pt}}
 
-% Margin aside helper (Tufte-style note) — italic serif to set it apart
-\newcommand{\aside}[1]{\marginnote{\RaggedRight\itshape\footnotesize\color{ncMuted}#1}}
+% Margin aside helper (Tufte-style note) — italic serif to set it apart.
+% Local \baselinestretch prevents the global \linespread from inflating notes.
+\newcommand{\aside}[1]{\marginnote{\RaggedRight\itshape\footnotesize\color{ncMuted}\renewcommand{\baselinestretch}{1.0}\selectfont\begingroup\hypersetup{linkcolor=ncMuted,urlcolor=ncMuted}#1\endgroup}}
 \newcommand{\marginfig}[2]{\marginnote{%
   \RaggedRight%
   \includegraphics[width=\marginparwidth]{#1}\par\vspace{2pt}%
   {\sffamily\scriptsize\color{ncMuted}#2}}}
 
 % ---------- Body text ----------
-\setlength{\parskip}{0.55em}
+\linespread{1.08}  % Pagella ships tight; Libertinus needs slightly more air
+\setlength{\parskip}{0.4em}
 \setlength{\parindent}{0pt}
 \color{ncInk}
 \setlist[itemize]{leftmargin=1.3em, topsep=3pt, itemsep=2.5pt, parsep=0pt}
@@ -242,13 +296,20 @@
   \colorbox{ncPrimary}{\makebox[1.5em][c]{\textcolor{white}{\sffamily\bfseries #1}}}}
 
 \titleformat{\section}[hang]
-  {\ncdisplay\LARGE\bfseries\color{ncDark}}
+  {\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}
   {\ncsecnum{\thesection}}{0.55em}{}
   [{\vspace{2pt}{\color{ncAccent}\titlerule[1.4pt]}}]
 \titlespacing*{\section}{0pt}{1.7\baselineskip}{0.7\baselineskip}
+% Numberless sections (e.g. "Contents") must NOT inherit the numbered-section
+% format with its paprika number chip. titlesec stores the numberless variant
+% as \ttlf@section/*; we define it directly with a clean (no-chip) format.
+\makeatletter
+\@namedef{ttlf@section/*}{\ttl@hang{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}{}{\z@}{}{}[]%
+  [{\vspace{2pt}{\color{ncAccent}\titlerule[1.4pt]}}]}
+\makeatother
 
 \titleformat{\subsection}[hang]
-  {\sffamily\large\bfseries\color{ncDark}}
+  {\sffamily\fontsize{13.5}{15.5}\selectfont\bfseries\color{ncDark}}
   {}{0em}{{\color{ncAccent}\rule[-0.12em]{2.6pt}{1.02em}}\hspace{0.55em}}
 \titlespacing*{\subsection}{0pt}{1.15\baselineskip}{0.35\baselineskip}
 
@@ -264,6 +325,8 @@
 \preto{\section}{\needspace{16\baselineskip}}
 \preto{\subsection}{\needspace{7\baselineskip}}
 \raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
 
 % ---------- Running headers / footers ----------
 % Footer text: build-pdf.sh injects the document's `footer:` key (or its title
@@ -274,13 +337,12 @@
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
 \renewcommand{\footrulewidth}{0pt}
-\fancyhead[R]{}
+\fancyhead[R]{\sffamily\footnotesize\color{ncMuted}\rightmark}
 \fancyfoot[L]{\sffamily\footnotesize\color{ncMuted}\ncfooter}
 \fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}
-% subtle saffron rule in the footer
-\fancyfoot[C]{}
+\fancyfoot[C]{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}
 \renewcommand{\sectionmark}[1]{\markright{#1}}
-\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}\renewcommand{\headrulewidth}{0pt}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\sffamily\footnotesize\color{ncMuted}\ncfooter}\fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}\fancyfoot[C]{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}\renewcommand{\headrulewidth}{0pt}}
 % Landscape pages use tikz to place footer/page-number on the physical
 % right edge.  pdflscape rotates the page 90° CW in the viewer, so the
 % physical right edge becomes the viewer's bottom edge.  The -90° counter-
@@ -300,11 +362,11 @@
 
 % ---------- Table of contents styling ----------
 \usepackage{titletoc}
-\titlecontents{section}[3.1em]
+\titlecontents{section}[3.5em]
   {\addvspace{3pt}\sffamily}
-  {\contentslabel[\textcolor{ncPrimary}{\bfseries\thecontentslabel}]{2.6em}}
-  {\hspace*{-2.6em}}
-  {\normalfont\titlerule*[0.7pc]{\textcolor{ncRule}{.}}\,\textcolor{ncMuted}{\contentspage}}
+  {\contentslabel[\textcolor{ncPrimary}{\bfseries\thecontentslabel}]{3.0em}}
+  {\hspace*{-3.0em}}
+  {\normalfont\titlerule*[0.7pc]{\textcolor{ncRule}{\textperiodcentered}}\,\textcolor{ncMuted}{\contentspage}}
   [\vspace{1pt}]
 
 % ---------- Annotated contents: per-section summaries + part dividers ----------
@@ -313,7 +375,7 @@
 % entry. It renders nothing in the body itself.
 \newcommand{\nctocdescline}[1]{%
   \nopagebreak{\begingroup
-    \leftskip=3.1em \rightskip=2.4em \parfillskip=0pt plus 1fil
+    \leftskip=3.5em \rightskip=2.4em \parfillskip=0pt plus 1fil
     \sffamily\footnotesize\itshape\color{ncMuted}#1\par
   \endgroup}\vspace{0.5pt}}
 \newcommand{\nctocdesc}[1]{\addtocontents{toc}{\protect\nctocdescline{#1}}}
@@ -327,7 +389,7 @@
 % comes from the document's front matter (contentsintro:), injected by build-pdf.sh.
 \newcommand{\nccontentsintro}{}
 \newtcolorbox{nccontentsnote}{
-  enhanced, breakable=false,
+  enhanced, breakable=true,
   colback=ncTint!30, colframe=ncAccent,
   boxrule=0pt, leftrule=3.5pt, arc=2pt, outer arc=2pt,
   left=13pt, right=13pt, top=7pt, bottom=8pt,
@@ -377,6 +439,13 @@
 }
 
 % ---------- Full-width story cards ----------
+% Layout: number chip and title share the same baseline (inline), body text
+% wraps below indented to clear the chip.  This avoids minipage [t] top-
+% alignment issues where the colorbox's \fboxsep padding offsets the number
+% above the title.
+\newlength{\storychipw}
+\newlength{\storygap}
+\setlength{\storygap}{0.15in}
 \newcommand{\storystep}[4]{%
   \begin{fullwidth}%
   \begin{tcolorbox}[
@@ -384,27 +453,37 @@
     colback=white, colframe=ncRule,
     boxrule=0.55pt, leftrule=3.2pt,
     arc=2pt, outer arc=2pt,
-    left=7pt, right=7pt, top=6pt, bottom=6pt,
-    before skip=5pt, after skip=5pt]%
-    \noindent
-    \begin{minipage}[t]{0.40in}
-      \colorbox{ncPrimary}{\makebox[1.55em][c]{\textcolor{white}{\sffamily\bfseries #1}}}%
-    \end{minipage}%
-    \hspace{0.12in}%
+    left=12pt, right=12pt, top=10pt, bottom=10pt,
+    before skip=8pt, after skip=8pt]%
+    \setlength{\fboxsep}{2pt}%
+    \sbox0{\colorbox{ncPrimary}{\makebox[1.5em][c]{\textcolor{white}{\sffamily\bfseries #1}}}}%
+    \settowidth{\storychipw}{\usebox0}%
+    \settowidth{\dimen0}{\usebox0}% temp
     \ifstrempty{#4}{%
-      \begin{minipage}[t]{5.46in}
-        {\sffamily\bfseries\color{ncDark}#2}\par\vspace{2pt}%
-        {\small\color{ncInk}#3}%
-      \end{minipage}%
+      \noindent
+      \setlength{\parindent}{0pt}%
+      \setlength{\hangindent}{\dimexpr\storychipw+\storygap\relax}%
+      \setlength{\hangafter}{1}%
+      \usebox0\hspace{\storygap}{\sffamily\bfseries\color{ncDark}#2}\par
+      \vspace{2pt}%
+      {\leftskip=\dimexpr\storychipw+\storygap\relax\small\color{ncInk}#3\par}%
     }{%
-      \begin{minipage}[t]{4.18in}
-        {\sffamily\bfseries\color{ncDark}#2}\par\vspace{2pt}%
-        {\small\color{ncInk}#3}%
+      \noindent
+      \begin{minipage}[t]{\dimexpr\linewidth-1.3in-0.2in\relax}
+        \setlength{\parindent}{0pt}%
+        \setlength{\hangindent}{\dimexpr\storychipw+\storygap\relax}%
+        \setlength{\hangafter}{1}%
+        \usebox0\hspace{\storygap}{\sffamily\bfseries\color{ncDark}#2}\par
+        \vspace{2pt}%
+        {\leftskip=\dimexpr\storychipw+\storygap\relax\small\color{ncInk}#3\par}%
       \end{minipage}%
       \hfill%
-      \begin{minipage}[t]{1.28in}
-        {\sffamily\scriptsize\bfseries\color{ncPrimary}Go deeper}\par\vspace{2pt}%
-        {\sffamily\scriptsize\color{ncMuted}#4}%
+      \begin{minipage}[t]{1.3in}
+        {\sffamily\scriptsize\color{ncMuted}\textsc{Go deeper}}\par\vspace{2pt}%
+        \begingroup
+        \hypersetup{linkcolor=ncMuted,urlcolor=ncMuted}%
+        \sffamily\scriptsize\color{ncMuted}#4%
+        \endgroup
       \end{minipage}%
     }%
   \end{tcolorbox}%
@@ -412,15 +491,21 @@
 }
 
 % ---------- Table helpers (used by latex-table-layout.lua) ----------
-% Weighted auto-wrapping X column: \Xw{weight}
+% Weighted auto-wrapping X columns, one per Pandoc alignment:
+%   Y = left / default (RaggedRight)   Z = centred   W = right (RaggedLeft)
+% W mirrors Y (ragged2e, so it keeps hyphenation in narrow right-aligned
+% columns); a plain \raggedleft would reintroduce overfull boxes there.
 \newcolumntype{Y}[1]{>{\hsize=#1\hsize\RaggedRight\arraybackslash}X}
 \newcolumntype{Z}[1]{>{\hsize=#1\hsize\centering\arraybackslash}X}
+\newcolumntype{W}[1]{>{\hsize=#1\hsize\RaggedLeft\arraybackslash}X}
 \arrayrulecolor{ncRule}
-\renewcommand{\arraystretch}{1.28}
+\renewcommand{\arraystretch}{1.20}
 \setlength{\tabcolsep}{7pt}
 \setlength{\LTpre}{8pt}
 \setlength{\LTpost}{10pt}
 \newcommand{\ncheadcell}[1]{\textcolor{white}{\sffamily\bfseries\small #1}}
+% Lining/tabular figures for table numeric columns (body uses oldstyle).
+\newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
 
 % ---------- Title page + TOC (fires via redefined \maketitle) ----------
 % Subtitle/author/eyebrow are empty by default; front-matter keys fill them in
@@ -428,30 +513,51 @@
 \newcommand{\ncsubtitle}{}
 \newcommand{\ncauthor}{}
 \newcommand{\nceyebrow}{}
+\newcommand{\ncorganization}{}
+\newcommand{\ncdocnumber}{}
+\newcommand{\ncconfidential}{}
+\newcommand{\nccontact}{}
+\newcommand{\ncpalette}{}
 \newif\ifncshowcontents
 \ncshowcontentstrue
 \makeatletter
 \renewcommand{\maketitle}{%
   \begin{titlepage}
   \thispagestyle{empty}
+  \pagenumbering{roman}%
   \begingroup
   \setlength{\parindent}{0pt}\RaggedRight
   \vspace*{1.4in}
   \ifdefempty{\nceyebrow}{}{%
-    {\sffamily\bfseries\footnotesize\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
-    \vspace{0.6em}}
-  {\color{ncAccent}\rule{\linewidth}{2.6pt}}\par\vspace{1.6em}
-  {\ncdisplay\bfseries\fontsize{33}{38}\selectfont\color{ncDark}\thetitle\par}
+    {\sffamily\bfseries\small\color{ncPrimary}\addfontfeatures{LetterSpace=10}{\MakeUppercase{\nceyebrow}}\par}%
+    \vspace{0.75em}}
+  % Confidentiality label (right-aligned, top of title page)
+  \ifdefempty{\ncconfidential}{}{%
+    \vspace{-2.2em}%
+    \hfill{\sffamily\bfseries\footnotesize\color{ncPrimary}\addfontfeatures{LetterSpace=10}{\MakeUppercase{\ncconfidential}}\par}%
+    \vspace{1.45em}}
+  % Doc number (right-aligned, below confidentiality)
+  \ifdefempty{\ncdocnumber}{}{%
+    \hfill{\sffamily\footnotesize\color{ncMuted}\ncdocnumber\par}%
+    \vspace{0.3em}}
+  {\color{ncAccent}\rule{\linewidth}{2.6pt}}\par\vspace{1.1em}
+  {\ncdisplay\bfseries\fontsize{36}{44}\selectfont\color{ncDark}\thetitle\par}
   \ifdefempty{\ncsubtitle}{}{%
-    \vspace{0.85em}%
-    {\itshape\LARGE\color{ncPrimary}\ncsubtitle\par}}
-  \vspace{1.25em}
+    \vspace{0.95em}%
+    {\itshape\fontsize{14}{17}\selectfont\color{ncMuted}\ncsubtitle\par}}
+  \ifdefempty{\ncorganization}{}{%
+    \vspace{0.6em}%
+    {\sffamily\fontsize{11}{13}\selectfont\color{ncMuted}\ncorganization\par}}
+  \vfill
   {\color{ncRule}\rule{\linewidth}{0.9pt}}\par
   \ifdefempty{\ncauthor}{}{%
-    \vspace{0.8em}%
-    {\sffamily\large\color{ncMuted}\ncauthor\par}}
-  \vfill
-  {\sffamily\large\color{ncInk}\thedate\par}
+    \vspace{1.0em}%
+    {\sffamily\bfseries\fontsize{12.5}{15}\selectfont\color{ncInk}\ncauthor\par}}
+  \vspace{0.4em}
+  {\sffamily\normalsize\color{ncMuted}\thedate\par}
+  \ifdefempty{\nccontact}{}{%
+    \vspace{0.6em}%
+    {\sffamily\footnotesize\color{ncMuted}\nccontact\par}}
   \vspace{0.35in}
   \endgroup
   \end{titlepage}
@@ -466,8 +572,10 @@
       \end{nccontentsnote}}%
     \@starttoc{toc}%
     \clearpage
+    \pagenumbering{arabic}%
   \else
     \clearpage
+    \pagenumbering{arabic}%
   \fi
 }
 \makeatother
