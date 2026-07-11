@@ -5,11 +5,11 @@ date: "Last updated 6 July 2026"
 footer: "Next Chapter QA"
 ---
 
-## 1. Diagram coverage
+## Diagram coverage {#diagram-coverage}
 
 ### Portrait flow
 
-```{.mermaid layout=portrait title="Portrait flow" note="Portrait title + note + explanation."}
+```{.mermaid #fig-portrait layout=portrait title="Portrait flow" note="Portrait title + note + explanation." caption="Confirms portrait diagram placement with explicit metadata instead of a heuristic caption paragraph." alt="A four-step vertical flow: inbound request, policy check, cited answer, audit record."}
 %%{init: {"themeVariables": {"fontSize": "24px"}, "flowchart": {"padding": 18, "rankSpacing": 34}}}%%
 flowchart TB
     A["Inbound request"] --> B["Policy check"]
@@ -17,13 +17,9 @@ flowchart TB
     C --> D["Audit record"]
 ```
 
-::: {.figure-meta}
-Confirms portrait diagram placement with explicit metadata instead of a heuristic caption paragraph.
-:::
-
 ### Landscape dependency map
 
-```{.mermaid layout=landscape title="Landscape dependency map" note="Landscape note renders inline on the wide page."}
+```{.mermaid #fig-landscape layout=landscape title="Landscape dependency map" note="Landscape note renders inline on the wide page." caption="Confirms the dedicated landscape page, inline note treatment, and explanation block on the rotated page." alt="A six-node left-to-right dependency chain from foundation to approved actions."}
 %%{init: {"themeVariables": {"fontSize": "24px"}, "flowchart": {"padding": 18, "nodeSpacing": 38, "rankSpacing": 34}}}%%
 flowchart LR
     F0["Foundation"] --> F1["Operations"]
@@ -33,11 +29,7 @@ flowchart LR
     F4 --> F5["Approved actions"]
 ```
 
-::: {.figure-meta}
-Confirms the dedicated landscape page, inline note treatment, and explanation block on the rotated page.
-:::
-
-## 2. Table coverage
+## Table coverage {#table-coverage}
 
 ### Text-width lookup table
 
@@ -47,9 +39,7 @@ Confirms the dedicated landscape page, inline note treatment, and explanation bl
 | G2 | Epic is done | Story set passes |
 | G3 | Local system is trusted | One cited founder answer |
 
-::: {.figure-meta title="Text-width lookup table" width="text"}
-Confirms that short lookup tables can stay in the text column.
-:::
+: Text-width lookup table. Confirms that short lookup tables can stay in the text column. {#tbl-lookup width="text"}
 
 ### Full-width matrix
 
@@ -62,9 +52,7 @@ Confirms that short lookup tables can stay in the text column.
 | P5 | Remote | endpoint auth, audit, hosted state | remote cited access | weak auth |
 | P6 | Actions | approvals, dry-run previews, replay | approved mutations | unsafe writes |
 
-::: {.figure-meta title="Full-width matrix" width="full"}
-Confirms that denser tables can expand to the full Tufte span.
-:::
+: Full-width matrix. Confirms that denser tables can expand to the full Tufte span. {#tbl-matrix width="full"}
 
 ### Breakable table
 
@@ -80,9 +68,7 @@ Confirms that denser tables can expand to the full Tufte span.
 | E1.3 | Preserve provenance | `uv run pytest tests/test_provenance.py` | before/after IDs |
 | E1.4 | Reconcile leftovers | `uv run pytest tests/test_reconcile.py` | leftover report |
 
-::: {.figure-meta title="Breakable table fixture"}
-Confirms that longer tables still promote to the breakable renderer when the estimated height warrants it.
-:::
+: Breakable table fixture. Confirms that longer tables still promote to the breakable renderer when the estimated height warrants it. {#tbl-breakable}
 
 ### Right-aligned numeric column
 
@@ -92,9 +78,7 @@ Confirms that longer tables still promote to the breakable renderer when the est
 | Accessorial handling | 14 | 96.50 | 1,351.00 |
 | Expedited freight | 1 | 12,400.75 | 12,400.75 |
 
-::: {.figure-meta title="Right-aligned numeric column" width="text"}
-Confirms `AlignRight` (`--:`) renders as a right-aligned column, not centered. The three numeric columns should hug the right edge of each cell; the first column stays left.
-:::
+: Right-aligned numeric column. Confirms `AlignRight` (`--:`) renders as a right-aligned column, not centered. The three numeric columns should hug the right edge of each cell; the first column stays left. {#tbl-numeric width="text"}
 
 ### Native caption and cross-reference
 
@@ -106,8 +90,8 @@ Confirms `AlignRight` (`--:`) renders as a right-aligned column, not centered. T
 : Gate evidence with a native Pandoc caption. {#tbl-native-caption}
 
 The [gate-evidence table](#tbl-native-caption) is referenced by its native
-identifier, which resolves because the filter emits a `\hypertarget` for the
-table's id and promotes the native caption to the table title.
+identifier, which resolves because the filter emits both a `\hypertarget` and a
+`\label` for the table's id and promotes the native caption to the table title.
 
 ### Column-spanning header (grid table)
 
@@ -119,6 +103,28 @@ table's id and promotes the native caption to the table title.
 | Commercial lane   | Quote drift      | Invoice mismatch   |
 +-------------------+------------------+--------------------+
 
-::: {.figure-meta title="Column-spanning header" width="text"}
-Confirms that a header cell spanning two columns renders through `\multicolumn` with the ampersand count intact — the "Signals" heading covers both signal columns, and the body rows below stay aligned.
+: Column-spanning header. Confirms that a header cell spanning two columns renders through `\multicolumn` with the ampersand count intact — the "Signals" heading covers both signal columns, and the body rows below stay aligned. {#tbl-span width="text"}
+
+## Semantic constructs {#semantic-constructs}
+
+### Aside, story sequence, and gate
+
+[See the [diagram coverage](#diagram-coverage) section.]{.aside} This paragraph
+carries a semantic margin note written as a bracketed `.aside` span, replacing
+the old raw margin-note macro. The link inside resolves natively.
+
+::: {.story-sequence}
+
+1. **Asset signal.** A quay crane shows abnormal vibration during a high-volume window. See the [table coverage](#table-coverage) section.
+2. **Specification ambiguity.** The part has three descriptions across the work order, quote, invoices, and item master.
+3. **Financial consequence.** The order, delay, and accessorial charge must be judged together.
+
+:::
+
+::: {.gate}
+
+```bash
+uv run next-chapter-qa --profile digital fixtures/layout-qa.md
+```
+
 :::

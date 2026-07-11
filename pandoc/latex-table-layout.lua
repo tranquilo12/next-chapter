@@ -4,11 +4,42 @@
 -- every column is an auto-wrapping tabularx X column with content-weighted
 -- widths, a coloured header band, zebra striping, booktabs rules, and
 -- page-break support.
+--
+-- Phase-1: width and title come from NATIVE table attributes and the native
+-- Pandoc caption:  `: Caption. {#tbl-id width="full"}`. The legacy trailing
+-- `::: {.figure-meta}` block is still consumed (with a deprecation warning) so
+-- existing reports keep building.
+--
+-- HTML preview: this filter no-ops (FORMAT guard below); the native table
+-- survives to pandoc's HTML writer and is styled by the preview CSS.
 if FORMAT ~= "latex" then
     return {}
 end
 
 local stringify = pandoc.utils.stringify
+
+-- ---------- Deprecation channel (visible in build stderr) --------------------
+local function log_warn(msg)
+    if pandoc.log and pandoc.log.warn then
+        pandoc.log.warn(msg)
+    else
+        io.stderr:write("[nc/table] " .. msg .. "\n")
+    end
+end
+local warned = {}
+local function warn_once(key, msg)
+    if warned[key] then return end
+    warned[key] = true
+    log_warn(msg)
+end
+
+-- Native table width attribute ("text" | "full"), or nil.
+local function native_width(tbl)
+    local a = tbl.attr and tbl.attr.attributes
+    local w = a and a.width or nil
+    if w == "" then w = nil end
+    return w
+end
 
 local function latex_escape(s)
     return s:gsub("\\", "\\textbackslash{}")
@@ -411,9 +442,13 @@ local function build_table(tbl, width_override)
     local L = {}
     local function push(s) L[#L + 1] = s end
 
-    -- Internal cross-reference target for [link](#id).
+    -- Internal cross-reference target for [link](#id). Emit BOTH the name-based
+    -- (\hypertarget, paired with legacy \hyperlink) and label-based (\label,
+    -- paired with native \hyperref links) anchors, so a native `[t](#tbl-id)`
+    -- link resolves — the previous \hypertarget-only anchor left native links
+    -- to a table's id undefined.
     if tbl.attr and tbl.attr.identifier and tbl.attr.identifier ~= "" then
-        push("\\hypertarget{" .. tbl.attr.identifier .. "}{}")
+        push("\\hypertarget{" .. tbl.attr.identifier .. "}{}\\label{" .. tbl.attr.identifier .. "}")
     end
 
     push("\\begingroup")
@@ -506,8 +541,14 @@ function Pandoc(doc)
             if is_figure_meta(blocks[i + 1]) then
                 meta = figure_meta(blocks[i + 1])
                 i = i + 1
+                warn_once("figure-meta",
+                    "deprecated `::: {.figure-meta}` after a table — put width/title on "
+                    .. "the native table caption instead: `: Title. {#tbl-id width=\"full\"}`. "
+                    .. "See docs/CONVENTIONS.md.")
             end
-            local latex, nrows, estimate, breakable, span = build_table(b, meta and meta.width or nil)
+            -- Width precedence: native table attribute, else legacy figure-meta.
+            local width_override = native_width(b) or (meta and meta.width) or nil
+            local latex, nrows, estimate, breakable, span = build_table(b, width_override)
             local lead, header_count, intro = collect_table_lead(out)
             -- Title precedence: explicit figure-meta title, else the native
             -- Pandoc table caption, else none.

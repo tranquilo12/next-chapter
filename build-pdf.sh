@@ -13,6 +13,7 @@ set -euo pipefail
 
 TOOLKIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PANDOC_DIR="$TOOLKIT_DIR/pandoc"
+DEFAULTS_FILE="$TOOLKIT_DIR/defaults/next-chapter.yaml"
 
 usage() {
     cat >&2 <<EOF
@@ -273,28 +274,20 @@ case "$CONTENTS" in
 esac
 
 # --- Render -----------------------------------------------------------------
-# Flag notes:
-#   --shift-heading-level-by=-1  "## N. Title" becomes a top-level \section
-#                                (the H1/title lives on the title page).
-#   --number-sections + secnumdepth=1  number sections only; the manual "N."
-#                                prefixes are stripped by story-style.lua.
-#   No --toc: the title page + optional styled contents come from pdf-header.tex.
-#   -tex_math_dollars: treat $ as a literal dollar sign, not math. Business
-#                      docs use $ for currency far more than for math, and the
-#                      default would mis-parse amounts like "$20 ... $200" as math.
-#   Two --include-in-header: the design system, then the per-document overrides.
+# The stable reader extensions, Lua filter order, section numbering, heading
+# shift, and default variables now live in defaults/next-chapter.yaml (the single
+# source of truth shared by build, lint, and the HTML preview). This invocation
+# adds only the dynamic, per-build pieces:
+#   --to pdf / --pdf-engine        the LaTeX target and chosen engine.
+#   Two --include-in-header        the design system, then the per-document
+#                                  front-matter overrides (\renewcommand bridge).
+#   --output                       the resolved output path.
+# See defaults/next-chapter.yaml for the reader extensions and filter order, including
+# why the heading shift lives there and the linter overrides it.
 pandoc "$INPUT_PATH" \
-    --from markdown+pipe_tables+grid_tables+fenced_divs+table_captions-tex_math_dollars \
+    --defaults "$DEFAULTS_FILE" \
     --to pdf \
-    --standalone \
-    --number-sections \
-    --shift-heading-level-by=-1 \
     --pdf-engine="$PDF_ENGINE" \
-    --variable secnumdepth=1 \
-    --variable colorlinks=true \
-    --lua-filter "$PANDOC_DIR/story-style.lua" \
-    --lua-filter "$PANDOC_DIR/mermaid-to-pdf.lua" \
-    --lua-filter "$PANDOC_DIR/latex-table-layout.lua" \
     --include-in-header "$PANDOC_DIR/pdf-header.tex" \
     --include-in-header "$META_TEX" \
     --output "$OUTPUT_PATH"

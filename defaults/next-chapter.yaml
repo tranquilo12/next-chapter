@@ -1,0 +1,39 @@
+# next-chapter — versioned Pandoc defaults (the single source of truth for the
+# production reader extensions and the Lua filter order).
+#
+# Build, lint, and HTML preview all parse through this file, so every tool sees
+# the SAME AST. Filter paths use ${.} (the directory of THIS defaults file), so
+# they resolve correctly no matter which directory pandoc is invoked from.
+#
+# What stays on the CLI (dynamic, per-invocation):
+#   build-pdf.sh   --to pdf   --pdf-engine   --include-in-header (front matter)   --output
+#   nc-lint.sh  --to native   --shift-heading-level-by=0 (see note below)
+#   build-html.sh  --to html5   --css   --embed-resources   --output
+#
+# Note on shift-heading-level-by: the PDF/HTML build shifts headings by -1 so a
+# document's single authored H1/title lives on the cover and "## Section" becomes
+# a top-level \section. The linter deliberately OVERRIDES this back to 0 on the
+# CLI, because the shift absorbs an authored body "# H1" into the title and drops
+# it from the block list — the linter must see authored heading levels as written
+# to reject stray body H1s and heading-level jumps.
+
+# Exact reader extensions (was inline in build-pdf.sh --from). Currency-safe
+# ($ is literal, not math), native pipe/grid tables, fenced divs, table captions.
+from: markdown+pipe_tables+grid_tables+fenced_divs+table_captions-tex_math_dollars
+
+standalone: true
+number-sections: true
+shift-heading-level-by: -1
+
+# Semantic transforms, in order: story-style (asides/story cards/gates/callouts),
+# then mermaid/figure placement, then table layout. Each filter is FORMAT-guarded
+# (it no-ops unless the target is latex/html), so writing `native` for the linter
+# leaves the AST untouched.
+filters:
+  - ${.}/../pandoc/story-style.lua
+  - ${.}/../pandoc/mermaid-to-pdf.lua
+  - ${.}/../pandoc/latex-table-layout.lua
+
+variables:
+  secnumdepth: 1
+  colorlinks: true

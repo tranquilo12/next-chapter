@@ -3,13 +3,41 @@
 --   * strips redundant manual "N." numbering from top-level section titles
 --     (LaTeX supplies the identical sequential number as a chip)
 --   * turns **Tasks** / **Acceptance criteria** into styled sub-labels
---   * renders each **Gate** + shell block as a labelled code box
---   * renders ::: {.callout title="..."} fenced divs as panels
+--   * renders ::: {.callout title="..."} and ::: {.lane-block ...} fenced divs
+--
+-- Phase-1 semantic constructs (authors write meaning, not layout LaTeX):
+--   * [text]{.aside}         -> \aside{text}  (Tufte margin note; links stay native)
+--   * ::: {.story-sequence}  -> designed \storystep cards, one per ordered-list item
+--     (item's leading **Bold.** = card title; the rest, with inline links, = body)
+--   * ::: {.gate}            -> the labelled GATE command box, wrapping a code block
+--
+-- Deprecated-but-still-supported (each emits a build-time warning): raw
+--   `\aside{…}`{=latex}, `\storystep{…}`, `\hypertarget{…}{}`{=latex}, and the
+--   `**Gate**` + code-block pair. See docs/CONVENTIONS.md.
+--
+-- HTML preview: this whole filter no-ops (FORMAT guard below), so `.aside`
+-- spans, `.story-sequence`/`.gate` divs survive as semantic HTML that the
+-- preview CSS styles. Only the LaTeX build transforms them.
 if FORMAT ~= "latex" then
     return {}
 end
 
 local stringify = pandoc.utils.stringify
+
+-- ---------- Deprecation channel (visible in build stderr) --------------------
+local function log_warn(msg)
+    if pandoc.log and pandoc.log.warn then
+        pandoc.log.warn(msg)
+    else
+        io.stderr:write("[nc/story-style] " .. msg .. "\n")
+    end
+end
+local warned = {}
+local function warn_once(key, msg)
+    if warned[key] then return end
+    warned[key] = true
+    log_warn(msg)
+end
 
 local STORY_LABELS = {
     ["Tasks"] = true,
@@ -76,6 +104,75 @@ local function story_label(text)
     return pandoc.RawBlock("latex", "\\storylabel{" .. text .. "}")
 end
 
+-- Render a list of inlines to a LaTeX string (native links become \hyperref).
+local function inlines_latex(inlines)
+    local s = pandoc.write(pandoc.Pandoc({ pandoc.Plain(inlines) }), "latex")
+    return s:gsub("%s+$", ""):gsub("^%s+", "")
+end
+
+-- [text]{.aside} -> \aside{text}. The macro (pdf-header.tex) already sets the
+-- Tufte margin-note style; any native links inside serialise as \hyperref.
+local function aside_span(s)
+    if not s.classes:includes("aside") then return nil end
+    return pandoc.RawInline("latex", "\\aside{" .. inlines_latex(s.content) .. "}")
+end
+
+-- Drop a single trailing "." or ":" from a copied inline list (card titles read
+-- cleaner without the sentence punctuation the author writes inside the bold).
+local function strip_trailing_punct(inlines)
+    local out = {}
+    for _, x in ipairs(inlines) do out[#out + 1] = x end
+    local n = #out
+    if n > 0 and out[n].t == "Str" then
+        out[n] = pandoc.Str(out[n].text:gsub("[%.:]%s*$", ""))
+    end
+    return out
+end
+
+-- One \storystep card from an ordered-list item. The item's first block should
+-- be a paragraph whose leading Strong is the card title; the remainder (with any
+-- native links) is the body. Extra blocks in the item append to the body.
+local function story_card(index, item)
+    local title_inlines, body_inlines, extra_blocks = {}, {}, {}
+    local first = item[1]
+    if first and (first.t == "Para" or first.t == "Plain") then
+        local ins = first.content
+        if ins[1] and ins[1].t == "Strong" then
+            title_inlines = strip_trailing_punct(ins[1].content)
+            local start = 2
+            if ins[2] and ins[2].t == "Space" then start = 3 end
+            for k = start, #ins do body_inlines[#body_inlines + 1] = ins[k] end
+        else
+            for k = 1, #ins do body_inlines[#body_inlines + 1] = ins[k] end
+        end
+        for k = 2, #item do extra_blocks[#extra_blocks + 1] = item[k] end
+    else
+        extra_blocks = item
+    end
+    local title = inlines_latex(title_inlines)
+    local body = inlines_latex(body_inlines)
+    if #extra_blocks > 0 then
+        local tail = pandoc.write(pandoc.Pandoc(extra_blocks), "latex"):gsub("%s+$", "")
+        body = (body ~= "" and (body .. "\\par ") or "") .. tail
+    end
+    return pandoc.RawBlock("latex",
+        "\\storystep{" .. index .. "}{" .. title .. "}{" .. body .. "}{}")
+end
+
+-- ::: {.story-sequence} wrapping an ordered list -> one \storystep per item.
+local function story_sequence(div)
+    local list
+    for _, b in ipairs(div.content) do
+        if b.t == "OrderedList" then list = b; break end
+    end
+    if not list then return nil end   -- unexpected shape: leave to normal handling
+    local out = {}
+    for n, item in ipairs(list.content) do
+        out[#out + 1] = story_card(n, item)
+    end
+    return out
+end
+
 local function gate_box(code_text)
     local lines = {}
     for line in (code_text .. "\n"):gmatch("(.-)\n") do
@@ -138,6 +235,29 @@ local function process(blocks)
             out[#out + 1] = strip_manual_number(b)
             i = i + 1
 
+        elseif b.t == "Div" and b.classes:includes("story-sequence") then
+            local cards = story_sequence(b)
+            if cards then
+                for _, c in ipairs(cards) do out[#out + 1] = c end
+            else
+                -- Not an ordered list inside: fall back to processing contents.
+                for _, inner in ipairs(process(b.content)) do out[#out + 1] = inner end
+            end
+            i = i + 1
+
+        elseif b.t == "Div" and b.classes:includes("gate") then
+            local code = nil
+            for _, inner in ipairs(b.content) do
+                if inner.t == "CodeBlock" then code = inner; break end
+            end
+            if code then
+                out[#out + 1] = gate_box(code.text)
+            else
+                out[#out + 1] = story_label("Gate")
+                for _, inner in ipairs(process(b.content)) do out[#out + 1] = inner end
+            end
+            i = i + 1
+
         elseif b.t == "Div" and b.classes:includes("callout") then
             local title = b.attributes.title or "At a glance"
             out[#out + 1] = pandoc.RawBlock("latex",
@@ -165,6 +285,9 @@ local function process(blocks)
             if label == "Gate" then
                 local nxt = blocks[i + 1]
                 if nxt and nxt.t == "CodeBlock" then
+                    warn_once("gate",
+                        "deprecated `**Gate**` + code block — wrap the command in "
+                        .. "`::: {.gate}` … `:::` instead. See docs/CONVENTIONS.md.")
                     out[#out + 1] = gate_box(nxt.text)
                     i = i + 2
                 else
@@ -183,7 +306,38 @@ local function process(blocks)
     return out
 end
 
+-- Warn once per deprecated raw-LaTeX construct still present in the source.
+-- Legacy \storystep parses as RawBlock (Format "tex"); \aside / \hypertarget as
+-- RawInline (Format "latex") — match both raw formats.
+local function scan_deprecated(doc)
+    local function check(text)
+        if text:find("\\storystep") then
+            warn_once("raw-storystep",
+                "deprecated raw `\\storystep{…}` — use a `::: {.story-sequence}` "
+                .. "ordered list instead. See docs/CONVENTIONS.md.")
+        end
+        if text:find("\\aside") then
+            warn_once("raw-aside",
+                "deprecated raw `\\aside{…}`{=latex} — use a `[…]{.aside}` span "
+                .. "instead. See docs/CONVENTIONS.md.")
+        end
+        if text:find("\\hypertarget") then
+            warn_once("raw-hypertarget",
+                "deprecated raw `\\hypertarget{…}{}`{=latex} anchor — a native "
+                .. "heading `{#id}` is its own cross-reference target. Remove it. "
+                .. "See docs/CONVENTIONS.md.")
+        end
+    end
+    doc:walk({
+        RawInline = function(r) check(r.text) end,
+        RawBlock = function(r) check(r.text) end,
+    })
+end
+
 function Pandoc(doc)
+    scan_deprecated(doc)
+    -- Convert semantic asides before block processing (inline pass).
+    doc = doc:walk({ Span = aside_span })
     doc.blocks = process(doc.blocks)
     return doc
 end

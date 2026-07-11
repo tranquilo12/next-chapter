@@ -24,3 +24,11 @@ def build_main() -> None:
 
 def qa_main() -> None:
     raise SystemExit(_run("qa-pdf.sh"))
+
+
+def lint_main() -> None:
+    raise SystemExit(_run("scripts/nc-lint.sh"))
+
+
+def html_main() -> None:
+    raise SystemExit(_run("scripts/build-html.sh"))

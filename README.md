@@ -4,20 +4,26 @@ A self-contained toolkit that renders a Markdown document into a polished, clien
 
 It is **document-agnostic**: point it at any Markdown file that follows the conventions in [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) and it builds. Everything specific to a given document — title, subtitle, date, footer — comes from that file's own YAML front matter. Nothing in the toolkit is tied to a particular project, so you can drop this folder anywhere.
 
+Authors write **meaning, not layout**. Semantic constructs — `[…]{.aside}` margin notes, `::: {.story-sequence}` cards, `::: {.gate}` command boxes, native Pandoc figures (`![caption](src){#id alt=… layout=…}`) and native table captions (`: Caption {#id width=…}`) — replace hand-written LaTeX. An AST-aware linter (`next-chapter-lint`) checks a document against the dialect, and the same semantic source renders to both the PDF and a self-contained HTML preview (`next-chapter-html`). The older raw-LaTeX patterns still build, but emit deprecation warnings and fail the linter.
+
 ## Standalone repo + uv
 
 The intended home for this toolkit is now **`~/Projects/next-chapter`** as its own repository. The repo includes a tiny Python wrapper package so `uv` can manage the local virtualenv and expose stable CLI entry points, while the real renderer stays in the shell scripts.
 
 ```bash
 uv sync
-uv run next-chapter-build report.md
-uv run next-chapter-qa
+uv run next-chapter-build report.md    # the PDF (primary artifact)
+uv run next-chapter-lint  report.md    # check the document against the Next Chapter dialect
+uv run next-chapter-html  report.md    # a self-contained HTML preview (secondary artifact)
+uv run next-chapter-qa                 # build fixtures + gate fonts/overfull/blank pages
 ```
 
 Direct script usage still works when you want it:
 
 ```bash
 ./build-pdf.sh report.md
+./scripts/nc-lint.sh report.md
+./scripts/build-html.sh --check report.md
 ```
 
 ## Usage
@@ -52,23 +58,29 @@ The build runs on your machine (not a headless sandbox), because Mermaid needs a
 - **mermaid-cli** (`mmdc`) that supports `--pdfFit`, plus the headless **Chromium** it drives.
 - **tectonic** *or* **xelatex** as the PDF engine (tectonic is auto-preferred if present).
 - Optional but recommended fonts: **TeX Gyre Pagella / Heros / Adventor** and **DejaVu Sans Mono**. The header guards every font with `\IfFontExistsTF`, so it still compiles (less prettily) if they are absent.
+- **ghostscript** (`gs`) for clean diagram fonts, required by `--profile digital`.
+- **markdownlint-cli2** (optional) — the linter runs it as a complementary line-precise check when present. **poppler** (`pdffonts`/`pdfinfo`/`pdftoppm`) for QA.
 
 ## What's in here
 
 | Path | Role |
 |------|------|
-| `build-pdf.sh` | Entry point. Resolves paths, pulls `subtitle`/`footer` from the front matter, and runs pandoc with the filters + header. |
-| `qa-pdf.sh` | Builds QA fixtures/docs, flags near-blank pages with `pdftotext`, and renders PNGs with `pdftoppm` for visual review. |
-| `pandoc/pdf-header.tex` | The LaTeX design system: palette, fonts, geometry, title page, TOC, headings, gate/callout boxes, table styling. |
-| `pandoc/story-style.lua` | Strips manual section numbers; styles Tasks / Acceptance criteria labels; wraps Gate blocks; renders callouts; drops `---` rules. |
-| `pandoc/mermaid-to-pdf.lua` | Renders Mermaid diagrams and places them (keep-with-heading, per-diagram portrait/landscape, fill-to-size). |
-| `pandoc/latex-table-layout.lua` | Renders tables with auto width policy (text-width vs full-width), wrapping columns, and the breakable/non-breaking table decision. |
+| `build-pdf.sh` | PDF entry point. Resolves paths, pulls front-matter scalars, and runs pandoc with the shared defaults + filters + header. |
+| `scripts/nc-lint.sh` + `pandoc/nc-lint.lua` | The Next Chapter AST linter: parses with the production reader and rejects invalid dialect (metadata enums, body H1s, heading jumps, duplicate/broken ids, raw LaTeX, unknown classes, un-captioned figures/tables, unsupported glyphs). Complemented by `markdownlint-cli2`. |
+| `scripts/build-html.sh` + `pandoc/preview.css` | The HTML preview: a second pandoc pass to a self-contained HTML5 file through the same filters; `--check` asserts all source content is present. |
+| `defaults/next-chapter.yaml` | The single source of truth for the reader extensions and the Lua filter order, shared by build, lint, and HTML. |
+| `qa-pdf.sh` | Builds QA fixtures/docs, gates fonts/overfull/near-blank pages, and renders PNGs with `pdftoppm` for visual review. |
+| `pandoc/pdf-header.tex` | The LaTeX design system: palette, fonts, geometry, title page, TOC, headings, gate/callout boxes, story cards, table styling. |
+| `pandoc/story-style.lua` | `.aside` spans, `.story-sequence` cards, `.gate` boxes; strips manual section numbers; styles Tasks / Acceptance criteria labels; renders callouts and lane-blocks; drops `---` rules. |
+| `pandoc/mermaid-to-pdf.lua` | Normalises native figures / attributed Mermaid fences and places them (keep-with-heading, per-diagram portrait/landscape, fill-to-size); renders SVG figures for the HTML preview. |
+| `pandoc/latex-table-layout.lua` | Renders tables with auto width policy (text-width vs full-width) and native `width=`/caption support, wrapping columns, and the breakable/non-breaking decision. |
 | `pandoc/mermaid-config.json` | Mermaid theme (spice palette, fonts, spacing). |
-| `fixtures/layout-qa.md` | Focused fixture that exercises portrait/landscape figures, explicit metadata, width overrides, and breakable tables. |
-| `templates/starter.md` | Copy-paste skeleton showing every supported element. |
+| `fixtures/layout-qa.md` | Focused fixture that exercises figures, tables, and every semantic construct. |
+| `fixtures/lint-invalid/` | Deliberately invalid documents proving the linter's diagnostics. |
+| `templates/starter.md` | Copy-paste skeleton showing every supported element in the new syntax. |
 | `docs/CONVENTIONS.md` | The markdown conventions a document must follow. |
 
-Filters run in order: `story-style` → `mermaid` → `table`.
+Filters run in order: `story-style` → `mermaid` → `table` (defined once in `defaults/next-chapter.yaml`). Each filter is format-guarded, so the linter (which writes `native`) sees the un-transformed semantic AST.
 
 ## Visual QA
 

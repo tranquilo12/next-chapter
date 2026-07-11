@@ -1,16 +1,27 @@
 -- mermaid-to-pdf.lua
--- Render ```mermaid blocks or pre-rendered asset diagrams and place them legibly.
---   * --pdfFit crops the PDF to the diagram; a shared theme config gives
---     high-contrast, on-brand colours (cache key includes the config)
---   * block-level pass so a diagram can be bound to the heading before it and
---     an explicit `.figure-meta` block after it
---   * diagrams are scaled to FILL the available box (upscaling the vector PDF
---     if needed), so they are as large/legible as the layout allows
---   * layout is per-diagram: ```{.mermaid layout=landscape} forces a landscape
---     page with real PDF page rotation; default/portrait flows inline and is
---     width-filled, so it never forces a blank page and its caption follows
---     naturally. Undirected diagrams auto-pick landscape only past aspect 4.5.
-if FORMAT ~= "latex" then
+-- Normalise diagrams to a single internal spec, then place them per output format.
+--
+-- Inputs it recognises (all produce the same spec):
+--   * a NATIVE figure whose image is a diagram asset — the semantic Phase-1 form:
+--       ![explanation](docs/diagram-assets/x.pdf){#id alt="…" layout=… maxh=… title=… note=…}
+--     (bracket text = explanation/caption; alt= = accessibility description).
+--   * an ATTRIBUTED mermaid fence — id/caption/alt/layout/note carried on the fence:
+--       ```{.mermaid #id layout=… title=… note=… caption="…" alt="…"}
+--   * LEGACY, still supported with a deprecation warning:
+--       ```{.asset-diagram src=X layout=L}` and a trailing `::: {.figure-meta}` block.
+--
+-- Outputs:
+--   * LaTeX  — the existing landscape/portrait/needspace/heading-travel machinery
+--              (a diagram bound to the heading before it; --pdfFit-cropped assets;
+--              text flattened to vector paths for a clean font set).
+--   * HTML   — a native pandoc.Figure(Image): mermaid rendered to SVG, an asset
+--              swapped .pdf→.svg, caption + alt preserved so no content disappears.
+--
+-- A key Phase-1 fix: a diagram's id emits BOTH \hypertarget{id}{} and \label{id},
+-- so name-based (\hyperlink, legacy) and label-based (\hyperref, native links)
+-- cross-references both resolve to it.
+local IS_HTML = (FORMAT == "html" or FORMAT == "html5" or FORMAT == "html4")
+if FORMAT ~= "latex" and not IS_HTML then
     return {}
 end
 
@@ -32,6 +43,21 @@ local LANDSCAPE_CAPTION_MAXH_FRAC = 0.72
 local PORTRAIT_INIT = '%%{init: {"themeVariables": {"fontSize": "28px"}, "flowchart": {"padding": 20, "nodeSpacing": 42, "rankSpacing": 34, "htmlLabels": true}}}%%'
 local TALL_PORTRAIT_INIT = '%%{init: {"themeVariables": {"fontSize": "36px"}, "flowchart": {"padding": 8, "nodeSpacing": 18, "rankSpacing": 10, "htmlLabels": true}}}%%'
 
+-- ---------- Deprecation channel (visible in build stderr) --------------------
+local function log_warn(msg)
+    if pandoc.log and pandoc.log.warn then
+        pandoc.log.warn(msg)
+    else
+        io.stderr:write("[nc/mermaid] " .. msg .. "\n")
+    end
+end
+local warned = {}
+local function warn_once(key, msg)
+    if warned[key] then return end
+    warned[key] = true
+    log_warn(msg)
+end
+
 local function read_file(p)
     local f = io.open(p, "rb")
     if not f then return nil end
@@ -39,6 +65,12 @@ local function read_file(p)
 end
 
 local config_data = (config_path and read_file(config_path)) or ""
+
+-- string or nil (empty -> nil)
+local function nz(s)
+    if s == nil or s == "" then return nil end
+    return s
+end
 
 local function is_mermaid(b)
     if b.t ~= "CodeBlock" then return false end
@@ -56,11 +88,39 @@ local function is_asset_diagram(b)
     return false
 end
 
+-- A native figure counts as a diagram figure when its image points at a diagram
+-- asset (a diagram-assets path) or explicitly carries a layout attribute. This
+-- is deliberately narrow so it never hijacks an unrelated image figure.
+local function figure_image(fig)
+    local img
+    for _, blk in ipairs(fig.content) do
+        pandoc.walk_block(blk, { Image = function(im) if not img then img = im end end })
+    end
+    return img
+end
+
+local function is_diagram_src(src)
+    return src ~= nil and src:find("diagram%-assets") ~= nil
+end
+
+local function is_native_diagram_figure(b)
+    if b.t ~= "Figure" then return false end
+    local img = figure_image(b)
+    if not img then return false end
+    if img.attributes and nz(img.attributes.layout) then return true end
+    return is_diagram_src(img.src)
+end
+
 local function ensure_dir() pandoc.pipe("mkdir", {"-p", asset_dir}, "") end
 
 local function asset_path(text)
     local key = text .. "\0" .. config_data .. "\0" .. FLAGS
     return asset_dir .. sep .. "mermaid-" .. pandoc.utils.sha1(key) .. ".pdf"
+end
+
+local function svg_asset_path(text)
+    local key = text .. "\0" .. config_data .. "\0svg"
+    return asset_dir .. sep .. "mermaid-" .. pandoc.utils.sha1(key) .. ".svg"
 end
 
 local function exists(p)
@@ -117,6 +177,21 @@ local function render_text(text)
         end
         pandoc.pipe("mmdc", args, text)
         flatten(out)
+    end
+    return out
+end
+
+-- HTML preview render: mermaid -> SVG (no --pdfFit crop, no gs flatten; those
+-- are PDF-only concerns). The SVG is inlined by pandoc's --embed-resources.
+local function render_svg(text)
+    ensure_dir()
+    local out = svg_asset_path(text)
+    if not exists(out) and not no_render then
+        local args = {"-i", "-", "-o", out, "-b", "transparent"}
+        if config_path then
+            args[#args + 1] = "-c"; args[#args + 1] = config_path
+        end
+        pcall(pandoc.pipe, "mmdc", args, text)
     end
     return out
 end
@@ -180,6 +255,15 @@ local function figure_explanation(blocks)
         .. "\n\\end{ncfigureexplanation}")
 end
 
+-- Zero-width cross-reference anchor. Emits BOTH the name-based (\hypertarget,
+-- paired with legacy \hyperlink) and label-based (\label, paired with native
+-- \hyperref links) targets, so both link styles resolve during and after the
+-- Phase-1 migration. Verified: no duplicate-destination warning.
+local function anchor_latex(id)
+    if not id or id == "" then return "" end
+    return "\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
+end
+
 local function is_tall_simple_flowchart(text)
     if text:find("flowchart%s+TD") or text:find("flowchart%s+TB") then
         return not text:find("subgraph")
@@ -213,6 +297,7 @@ local function portrait_init_for(text)
     return PORTRAIT_INIT
 end
 
+-- Portrait-tune a mermaid CodeBlock's text (font/spacing + optional reflow).
 local function portrait_tuned_text(block)
     local init, body = split_init(block.text)
     body = reflow_flowchart(body, attr_value(block, "reflow"))
@@ -230,8 +315,12 @@ local function landscape_headers(headers)
     for _, hd in ipairs(headers) do
         local text = latex_escape(stringify(hd))
         local id = hd.identifier or ""
+        -- Emit BOTH anchors for a pulled heading: \hypertarget for legacy
+        -- \hyperlink, \label for native \hyperref links. This custom \section
+        -- bypasses pandoc's automatic \label, so a native link to a
+        -- diagram-led section's id would otherwise be undefined.
         local anchor = ""
-        if id ~= "" then anchor = "\\hypertarget{" .. id .. "}{}" end
+        if id ~= "" then anchor = "\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}" end
         -- A section whose header is pulled onto the diagram page still needs its
         -- annotated-contents summary; story-style.lua deliberately skips desc for
         -- diagram-led sections, so we emit it here, right after the \section so
@@ -306,8 +395,8 @@ local function landscape_img(path, max_frac)
         .. "{" .. path .. "}"
 end
 
-local function attr_frac(block, key, fallback)
-    local v = attr_value(block, key)
+-- Parse a maxh string ("0.80") to a fraction, else fall back.
+local function frac(v, fallback)
     if not v or v == "" then return fallback end
     local n = tonumber(v)
     if not n then return fallback end
@@ -316,9 +405,151 @@ end
 
 local function portrait_frac(w, h)
     local aspect = (w and h and h > 0) and (w / h) or 1.4
-    local frac = FULLW_PT / (aspect * TEXTH_PT)  -- width-bound height fraction
-    if frac > PORTRAIT_MAXH_FRAC then frac = PORTRAIT_MAXH_FRAC end
-    return frac
+    local frac_v = FULLW_PT / (aspect * TEXTH_PT)  -- width-bound height fraction
+    if frac_v > PORTRAIT_MAXH_FRAC then frac_v = PORTRAIT_MAXH_FRAC end
+    return frac_v
+end
+
+-- ---------- Normalise any recognised diagram block to a uniform spec ---------
+-- spec = { kind="mermaid"|"asset", block=<mermaid CodeBlock or nil>, text=<mermaid
+--          source or nil>, path=<asset path or nil>, id, layout, maxh_raw, title,
+--          note, explanation=<list of blocks or nil>, alt, legacy=<bool> }
+local function classify(b)
+    if b.t == "Figure" and is_native_diagram_figure(b) then
+        local img = figure_image(b)
+        local a = img.attributes or {}
+        local expl = b.caption and b.caption.long
+        if expl and #expl == 0 then expl = nil end
+        local alt = nil
+        if img.caption and #img.caption > 0 then alt = stringify(img.caption) end
+        return {
+            kind = "asset", path = img.src, id = nz(b.identifier),
+            layout = nz(a.layout), maxh_raw = nz(a.maxh),
+            title = nz(a.title), note = nz(a.note),
+            explanation = expl, alt = alt, legacy = false,
+        }
+    elseif is_mermaid(b) then
+        local a = b.attributes or {}
+        local expl = nil
+        if nz(a.caption) then expl = pandoc.read(a.caption, "markdown").blocks end
+        return {
+            kind = "mermaid", block = b, text = b.text, id = nz(b.identifier),
+            layout = nz(a.layout), maxh_raw = nz(a.maxh),
+            title = nz(a.title), note = nz(a.note),
+            explanation = expl, alt = nz(a.alt), legacy = false,
+        }
+    elseif is_asset_diagram(b) then
+        local a = b.attributes or {}
+        return {
+            kind = "asset", path = nz(a.src) or nz(a.path), id = nz(b.identifier),
+            layout = nz(a.layout), maxh_raw = nz(a.maxh),
+            title = nz(a.title), note = nz(a.note),
+            explanation = nil, alt = nz(a.alt), legacy = true,
+        }
+    end
+    return nil
+end
+
+-- ---------- HTML output: a native figure (content-complete preview) ----------
+local function build_html_figure(spec)
+    local src
+    if spec.kind == "mermaid" then
+        src = render_svg(spec.text)
+    else
+        src = (spec.path or ""):gsub("%.pdf$", ".svg")
+    end
+    local alt = spec.alt or spec.title
+    local alt_inlines = alt and { pandoc.Str(alt) } or {}
+    local img = pandoc.Image(alt_inlines, src, "", pandoc.Attr("", { "nc-figure" }, {}))
+
+    local cap = {}
+    if spec.title then cap[#cap + 1] = pandoc.Plain({ pandoc.Strong({ pandoc.Str(spec.title) }) }) end
+    if spec.note then cap[#cap + 1] = pandoc.Plain({ pandoc.Emph({ pandoc.Str(spec.note) }) }) end
+    if spec.explanation then
+        for _, bl in ipairs(spec.explanation) do cap[#cap + 1] = bl end
+    end
+    local caption = pandoc.Caption(cap)
+    return pandoc.Figure({ pandoc.Plain({ img }) }, caption, pandoc.Attr(spec.id or "", { "nc-figure" }, {}))
+end
+
+-- ---------- LaTeX output: existing landscape/portrait placement --------------
+local function place_latex(spec, out)
+    local want = spec.layout
+    local is_asset = (spec.kind == "asset")
+    local diagram_text = spec.text
+    local path = spec.path
+
+    if not is_asset then
+        if want == "portrait" then diagram_text = portrait_tuned_text(spec.block) end
+        path = render_text(diagram_text)
+    end
+    local w, h = diagram_wh(path)
+    local aspect = (w and h and h > 0) and (w / h) or 1.4
+
+    local landscape
+    if want == "landscape" then landscape = true
+    elseif want == "portrait" then landscape = false
+    else landscape = (aspect >= AUTO_LANDSCAPE_ASPECT) end
+
+    if not is_asset and not landscape and want ~= "portrait" then
+        diagram_text = portrait_tuned_text(spec.block)
+        path = render_text(diagram_text)
+        w, h = diagram_wh(path)
+        aspect = (w and h and h > 0) and (w / h) or aspect
+    end
+
+    -- heading(s) immediately before this diagram travel with it: the subsection,
+    -- plus a section directly above it with no text in between (the "Section /
+    -- Subsection / diagram" pattern), so the titles never strand on a near-empty
+    -- page above the diagram.
+    local headers = {}
+    while #out > 0 and out[#out].t == "Header" and #headers < 2 do
+        table.insert(headers, 1, table.remove(out))
+    end
+
+    local title = spec.title
+    local note = spec.note
+    local explanation = spec.explanation
+    local anchor = anchor_latex(spec.id)
+
+    if landscape then
+        local parts = {}
+        parts[#parts + 1] = "\\begin{nclandscapepage}"
+        parts[#parts + 1] = landscape_headers(headers)
+        if anchor ~= "" then parts[#parts + 1] = anchor end
+        local heading = figure_title(title or (note and "Figure"), nil, "Figure")
+        if heading then parts[#parts + 1] = heading end
+        if note and note ~= "" then
+            parts[#parts + 1] = "\\begin{nclandscapecaption}"
+            parts[#parts + 1] = latex_escape(note)
+            parts[#parts + 1] = "\\end{nclandscapecaption}"
+        end
+        local default_max = explanation and LANDSCAPE_CAPTION_MAXH_FRAC or LANDSCAPE_MAXH_FRAC
+        parts[#parts + 1] = landscape_img(path, frac(spec.maxh_raw, default_max))
+        if explanation then
+            parts[#parts + 1] = "\\begin{nclandscapecaption}"
+            parts[#parts + 1] = blocks_latex(explanation)
+            parts[#parts + 1] = "\\end{nclandscapecaption}"
+        end
+        parts[#parts + 1] = "\\end{nclandscapepage}"
+        out[#out + 1] = raw(table.concat(parts, "\n"))
+    else
+        local slices = portrait_slice_count(w, h)
+        local need = portrait_frac(w, h) + 0.06 * #headers + 0.05
+        if slices > 1 then need = 0.72 end
+        local need_cap = explanation and 0.72 or PORTRAIT_NEEDSPACE_CAP
+        if title or note then need = need + 0.06 end
+        if explanation then need = need + 0.08 end
+        if slices == 1 and need > need_cap then need = need_cap end
+        out[#out + 1] = raw("\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
+        for _, hd in ipairs(headers) do out[#out + 1] = hd end
+        local heading = figure_title(title, note, "Figure")
+        if heading then out[#out + 1] = raw(heading) end
+        local maxh = frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
+        out[#out + 1] = raw(anchor .. portrait_sliced_img(path, w, h, slices, #headers > 0, maxh))
+        local expl = figure_explanation(explanation)
+        if expl then out[#out + 1] = expl end
+    end
 end
 
 function Pandoc(doc)
@@ -327,86 +558,31 @@ function Pandoc(doc)
     local i = 1
     while i <= #blocks do
         local b = blocks[i]
-        if is_mermaid(b) or is_asset_diagram(b) then
-            local want = b.attributes and b.attributes.layout or nil
-            local is_asset = is_asset_diagram(b)
-            local diagram_text = b.text
-            local path
-            if is_asset then
-                path = attr_value(b, "src") or attr_value(b, "path")
-            else
-                if want == "portrait" then diagram_text = portrait_tuned_text(b) end
-                path = render_text(diagram_text)
-            end
-            local w, h = diagram_wh(path)
-            local aspect = (w and h and h > 0) and (w / h) or 1.4
-
-            local landscape
-            if want == "landscape" then landscape = true
-            elseif want == "portrait" then landscape = false
-            else landscape = (aspect >= AUTO_LANDSCAPE_ASPECT) end
-
-            if not is_asset and not landscape and want ~= "portrait" then
-                diagram_text = portrait_tuned_text(b)
-                path = render_text(diagram_text)
-                w, h = diagram_wh(path)
-                aspect = (w and h and h > 0) and (w / h) or aspect
-            end
-
-            -- heading(s) immediately before this diagram travel with it: the
-            -- subsection, plus a section directly above it with no text in
-            -- between (the "Section / Subsection / diagram" pattern), so the
-            -- titles never strand on a near-empty page above the diagram.
-            local headers = {}
-            while #out > 0 and out[#out].t == "Header" and #headers < 2 do
-                table.insert(headers, 1, table.remove(out))
-            end
-
-            local meta = nil
+        local spec = classify(b)
+        if spec then
+            -- Consume a trailing legacy `::: {.figure-meta}` block (deprecated).
             if is_figure_meta(blocks[i + 1]) then
-                meta = figure_meta(blocks[i + 1])
+                local m = figure_meta(blocks[i + 1])
                 i = i + 1
+                spec.legacy = true
+                spec.title = spec.title or m.title
+                spec.note = spec.note or m.note
+                spec.explanation = spec.explanation or m.body
+                warn_once("figure-meta",
+                    "deprecated `::: {.figure-meta}` block — move title/note/caption onto the "
+                    .. "figure itself (native figure caption, or title=/note=/caption= on a "
+                    .. "mermaid fence). See docs/CONVENTIONS.md.")
             end
-            local title = (meta and meta.title) or attr_value(b, "title")
-            local note = (meta and meta.note) or attr_value(b, "note")
-            local explanation = meta and meta.body or nil
+            if spec.legacy and spec.kind == "asset" and spec.path and not is_native_diagram_figure(b) and b.t == "CodeBlock" then
+                warn_once("asset-diagram",
+                    "deprecated `.asset-diagram` fence — use a native figure "
+                    .. "![explanation](src){#id alt=\"…\" layout=…}. See docs/CONVENTIONS.md.")
+            end
 
-            if landscape then
-                local parts = {}
-                parts[#parts + 1] = "\\begin{nclandscapepage}"
-                parts[#parts + 1] = landscape_headers(headers)
-                local heading = figure_title(title or (note and "Figure"), nil, "Figure")
-                if heading then parts[#parts + 1] = heading end
-                if note and note ~= "" then
-                    parts[#parts + 1] = "\\begin{nclandscapecaption}"
-                    parts[#parts + 1] = latex_escape(note)
-                    parts[#parts + 1] = "\\end{nclandscapecaption}"
-                end
-                local default_max = explanation and LANDSCAPE_CAPTION_MAXH_FRAC or LANDSCAPE_MAXH_FRAC
-                parts[#parts + 1] = landscape_img(path, attr_frac(b, "maxh", default_max))
-                if explanation then
-                    parts[#parts + 1] = "\\begin{nclandscapecaption}"
-                    parts[#parts + 1] = blocks_latex(explanation)
-                    parts[#parts + 1] = "\\end{nclandscapecaption}"
-                end
-                parts[#parts + 1] = "\\end{nclandscapepage}"
-                out[#out + 1] = raw(table.concat(parts, "\n"))
+            if IS_HTML then
+                out[#out + 1] = build_html_figure(spec)
             else
-                local slices = portrait_slice_count(w, h)
-                local need = portrait_frac(w, h) + 0.06 * #headers + 0.05
-                if slices > 1 then need = 0.72 end
-                local need_cap = explanation and 0.72 or PORTRAIT_NEEDSPACE_CAP
-                if title or note then need = need + 0.06 end
-                if explanation then need = need + 0.08 end
-                if slices == 1 and need > need_cap then need = need_cap end
-                out[#out + 1] = raw("\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
-                for _, hd in ipairs(headers) do out[#out + 1] = hd end
-                local heading = figure_title(title, note, "Figure")
-                if heading then out[#out + 1] = raw(heading) end
-                local maxh = attr_frac(b, "maxh", explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
-                out[#out + 1] = raw(portrait_sliced_img(path, w, h, slices, #headers > 0, maxh))
-                local expl = figure_explanation(explanation)
-                if expl then out[#out + 1] = expl end
+                place_latex(spec, out)
             end
             i = i + 1
         else

@@ -1,0 +1,32 @@
+# markdownlint-cli2 config — complements the Next Chapter AST linter (next-chapter-lint)
+# with line-precise whitespace / fence / list / heading mechanics. The AST linter
+# owns dialect semantics (metadata, enums, links, figures, raw LaTeX); this owns
+# surface mechanics. Rules that fight the Next Chapter authoring style are disabled.
+config:
+  # One-sentence-per-source-line authoring (docs/CONVENTIONS.md) means long
+  # lines are intentional; the PDF/HTML reflow them. The AST linter, not a
+  # column count, is the source of truth for structure.
+  MD013: false        # line-length — sentences per line are deliberately long
+  # Internal-link fragments resolve against filter-generated anchors
+  # (\hypertarget/\label emitted by the Lua filters), which markdownlint cannot
+  # see. The Next Chapter AST linter validates internal links against real AST targets.
+  MD051: false        # link-fragments — validated by next-chapter-lint instead
+  # Inline HTML is not used in Next Chapter content, but fenced-div/attribute syntax
+  # occasionally trips heuristics; keep the useful defaults otherwise.
+  MD033: false        # no-inline-html — fenced-div attributes are Pandoc, not HTML
+  # First line need not be a top-level heading: Next Chapter docs open with YAML front
+  # matter and the H1/title lives there, not in the body.
+  MD041: false        # first-line-heading
+  # Duplicate heading TEXT is fine across sections (e.g. repeated "Goal");
+  # duplicate explicit IDs are caught by the AST linter instead.
+  MD024: false        # no-duplicate-heading
+  # Bold lead labels are a Next Chapter idiom: **Tasks** / **Acceptance criteria** are
+  # styled story sub-labels, and story-sequence card titles begin **Bold.** —
+  # both are emphasis by design, not misused headings.
+  MD036: false        # no-emphasis-as-heading
+# Lint only Markdown the toolkit owns; never the vendored deps or build output.
+ignores:
+  - ".venv/**"
+  - "build/**"
+  - "tmp/**"
+  - "**/node_modules/**"

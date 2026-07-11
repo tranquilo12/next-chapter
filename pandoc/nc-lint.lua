@@ -1,0 +1,376 @@
+-- nc-lint.lua
+-- The Next Chapter dialect linter, run as a Lua filter over the EXACT production AST.
+--
+-- It is invoked by scripts/nc-lint.sh through the shared defaults file
+-- (defaults/next-chapter.yaml), but with `--shift-heading-level-by=0` on the CLI so it
+-- sees authored heading levels as written (the production shift of -1 would
+-- absorb a stray body "# H1" into the document title, hiding it from the linter).
+--
+-- The design-system filters (story-style / mermaid / table) are NOT in this run;
+-- the linter parses to `native` and needs the un-transformed semantic AST.
+--
+-- Findings are collected, printed to stderr grouped by severity, and the process
+-- exits non-zero if any ERROR-level finding survives. Markdown ASTs carry no
+-- source positions, so each finding is anchored by rule + a human-readable
+-- context (the offending id / heading text / snippet). markdownlint-cli2
+-- complements this with line-precise whitespace/fence/heading mechanics.
+
+local stringify = pandoc.utils.stringify
+
+-- ---------- Configuration ----------------------------------------------------
+local REQUIRED_META = { "title" }
+local ENUMS = {
+    paper = { a4 = true, letter = true },
+    palette = { default = true, conservative = true },
+    layout = { portrait = true, landscape = true },
+    width = { text = true, full = true },
+    reflow = { lr = true },
+    confidential = nil, -- free text
+}
+-- Classes an author may legitimately write. Anything else is a likely typo.
+local KNOWN_CLASSES = {
+    aside = true, ["story-sequence"] = true, gate = true, callout = true,
+    ["lane-block"] = true, mermaid = true, ["nc-figure"] = true,
+    ["figure-meta"] = true, ["asset-diagram"] = true, -- legacy (also flagged separately)
+    unnumbered = true, -- pandoc's own
+}
+-- Attribute keys allowed on Next Chapter blocks/spans/figures/tables.
+local KNOWN_ATTRS = {
+    layout = true, maxh = true, title = true, note = true, caption = true,
+    alt = true, width = true, src = true, path = true, tone = true,
+    desc = true, part = true, reflow = true, ["lint-allow"] = true,
+}
+-- Lane tones the lane-block box understands.
+local KNOWN_TONES = {
+    commercial = true, regulatory = true, execution = true, logistics = true,
+    asset = true, procurement = true, evidence = true,
+}
+
+-- Glyphs the font profile is known to render (mirrors docs/CONVENTIONS.md's
+-- "Symbols, currency, and emoji" list; these map to always-available glyphs in
+-- pdf-header.tex). Any other non-ASCII pictographic codepoint is flagged.
+local ALLOWED_SYMBOLS = {}
+for _, cp in ipairs({
+    0x2265, 0x2264, 0x2260, 0x2248, 0x00D7, 0x00F7, 0x00B1, 0x00B7,
+    0x2192, 0x2190, 0x2194, 0x2026, 0x2605, 0x2606, 0x2713, 0x2714,
+    0x2717, 0x2718, 0x2705, 0x274C,
+    -- common typography that always renders (quotes, dashes, ellipsis, nbsp)
+    0x2018, 0x2019, 0x201C, 0x201D, 0x2013, 0x2014, 0x2026, 0x00A0,
+    0x00A3, 0x20AC, 0x2122, 0x00AE, 0x00A9, 0x00BD, 0x00BC, 0x00BE,
+    0x2011,
+}) do ALLOWED_SYMBOLS[cp] = true end
+
+-- ---------- Finding collection -----------------------------------------------
+local findings = {}     -- { severity, rule, msg }
+local function add(severity, rule, msg)
+    findings[#findings + 1] = { severity = severity, rule = rule, msg = msg }
+end
+local function err(rule, msg) add("error", rule, msg) end
+local function warn(rule, msg) add("warn", rule, msg) end
+
+-- ---------- Per-document allowlist -------------------------------------------
+-- Front matter `lint-allow: [raw-latex, ...]` waives named rules for a file
+-- (used by the fixture's deliberate raw-LaTeX coverage case).
+local allow = {}
+local function load_allowlist(meta)
+    local a = meta and meta["lint-allow"]
+    if not a then return end
+    if type(a) == "table" and a.t == nil then
+        -- MetaList
+        for _, v in ipairs(a) do allow[stringify(v)] = true end
+    else
+        for tok in stringify(a):gmatch("[%w%-]+") do allow[tok] = true end
+    end
+end
+local function allowed(rule) return allow[rule] == true end
+
+-- ---------- Rule: metadata + enums -------------------------------------------
+local function lint_meta(meta)
+    for _, key in ipairs(REQUIRED_META) do
+        local v = meta[key]
+        if not v or stringify(v) == "" then
+            err("meta-required", "missing required front-matter key: '" .. key .. "'")
+        end
+    end
+    for key, allowed_set in pairs(ENUMS) do
+        if allowed_set and meta[key] then
+            local val = stringify(meta[key]):lower():gsub("%s", "")
+            if val ~= "" and not allowed_set[val] then
+                local ok = {}
+                for k in pairs(allowed_set) do ok[#ok + 1] = k end
+                table.sort(ok)
+                err("meta-enum", "front-matter '" .. key .. "' = '" .. val
+                    .. "' is not a valid value (allowed: " .. table.concat(ok, ", ") .. ")")
+            end
+        end
+    end
+end
+
+-- ---------- Rule: attributes / enums on a Attr ------------------------------
+local function lint_attr(attr, where)
+    -- unknown classes
+    for _, c in ipairs(attr.classes) do
+        if not KNOWN_CLASSES[c] then
+            warn("unknown-class", "unknown Next Chapter class '." .. c .. "' on " .. where
+                .. " (typo? known: aside, story-sequence, gate, callout, lane-block, mermaid, nc-figure)")
+        end
+    end
+    -- unknown attributes + enum values
+    for k, v in pairs(attr.attributes) do
+        if not KNOWN_ATTRS[k] then
+            warn("unknown-attr", "unknown attribute '" .. k .. "=' on " .. where)
+        end
+        if ENUMS[k] and v ~= "" and not ENUMS[k][tostring(v):lower()] then
+            local ok = {}
+            for kk in pairs(ENUMS[k]) do ok[#ok + 1] = kk end
+            table.sort(ok)
+            err("attr-enum", "'" .. k .. "=" .. tostring(v) .. "' on " .. where
+                .. " is not valid (allowed: " .. table.concat(ok, ", ") .. ")")
+        end
+    end
+    if attr.attributes.tone and not KNOWN_TONES[attr.attributes.tone] then
+        local ok = {}
+        for k in pairs(KNOWN_TONES) do ok[#ok + 1] = k end
+        table.sort(ok)
+        warn("unknown-tone", "lane-block tone '" .. attr.attributes.tone
+            .. "' is unknown (allowed: " .. table.concat(ok, ", ") .. ")")
+    end
+end
+
+-- ---------- Walk: headings, ids, links, raw, figures, tables -----------------
+local ids = {}                 -- id -> count (explicit ids only)
+local defined_targets = {}     -- ids that can be link targets
+local link_targets = {}        -- { id, context } internal links to resolve later
+local prev_level = nil
+local figure_meta_seen = false
+
+local function record_id(id, kind, context)
+    if id and id ~= "" then
+        ids[id] = (ids[id] or 0) + 1
+        defined_targets[id] = true
+        if ids[id] == 2 then
+            err("dup-id", "duplicate explicit id '#" .. id .. "' (" .. (context or kind) .. ")")
+        end
+    end
+end
+
+local function heading_text(h) return stringify(h) end
+
+local function lint_heading(h)
+    local txt = heading_text(h)
+    -- body H1 (authored '#', level 1 here because the linter disables the shift)
+    if h.level == 1 then
+        err("body-h1", "body heading is an H1 ('# " .. txt .. "') — the document title "
+            .. "comes from front matter; start sections at '## '.")
+    end
+    -- heading-level jump (e.g. ## then ####)
+    if prev_level and h.level > prev_level + 1 then
+        err("heading-jump", "heading level jumps from H" .. prev_level .. " to H"
+            .. h.level .. " at '" .. txt .. "' (don't skip a level)")
+    end
+    prev_level = h.level
+    -- obsolete manual "N." section number
+    local first = h.content[1]
+    if first and first.t == "Str" and first.text:match("^%d+%.$") then
+        err("manual-number", "heading '" .. txt .. "' starts with an obsolete manual "
+            .. "section number ('" .. first.text .. "') — remove it; numbering is automatic.")
+    end
+    record_id(h.identifier, "heading", "heading '" .. txt .. "'")
+end
+
+-- collect internal link targets (defer resolution to the end)
+local function lint_link(l)
+    local tgt = l.target
+    if tgt:sub(1, 1) == "#" then
+        link_targets[#link_targets + 1] = { id = tgt:sub(2), ctx = stringify(l) }
+    end
+end
+
+local function lint_raw(fmt, text, is_block)
+    if allowed("raw-latex") then return end
+    -- deprecated anchors/macros get a precise message; anything else is generic.
+    if text:find("\\storystep") then
+        err("raw-latex", "raw `\\storystep{…}` in content — use `::: {.story-sequence}`.")
+    elseif text:find("\\aside") then
+        err("raw-latex", "raw `\\aside{…}`{=latex} in content — use `[…]{.aside}`.")
+    elseif text:find("\\hypertarget") then
+        err("raw-latex", "raw `\\hypertarget{…}{}`{=latex} — a native `{#id}` heading is "
+            .. "its own target; remove it.")
+    else
+        local snippet = text:gsub("%s+", " "):sub(1, 40)
+        err("raw-latex", "raw " .. (is_block and "LaTeX block" or "inline LaTeX")
+            .. " in client content: '" .. snippet .. "…' (format=" .. fmt .. ")")
+    end
+end
+
+local function figure_image(fig)
+    local img
+    for _, blk in ipairs(fig.content) do
+        pandoc.walk_block(blk, { Image = function(im) if not img then img = im end end })
+    end
+    return img
+end
+
+local function lint_figure(fig)
+    record_id(fig.identifier, "figure", "figure")
+    local cap = fig.caption and fig.caption.long
+    local has_cap = cap and #cap > 0 and stringify(cap) ~= ""
+    local img = figure_image(fig)
+    local has_alt = img and img.caption and #img.caption > 0
+    if not has_cap then
+        err("figure-caption", "figure" .. (fig.identifier ~= "" and " '#" .. fig.identifier .. "'" or "")
+            .. " has no caption (the bracket text of the image).")
+    end
+    if not has_alt then
+        err("figure-alt", "figure" .. (fig.identifier ~= "" and " '#" .. fig.identifier .. "'" or "")
+            .. " has no text alternative (add alt=\"…\" to the image).")
+    end
+    if img then lint_attr(img.attr, "figure image") end
+end
+
+local function lint_codeblock_diagram(cb)
+    -- an attributed mermaid fence should carry a caption/alt for accessibility
+    local is_mermaid, is_asset = false, false
+    for _, c in ipairs(cb.classes) do
+        if c == "mermaid" then is_mermaid = true end
+        if c == "asset-diagram" then is_asset = true end
+    end
+    if is_asset and not allowed("raw-latex") then
+        warn("legacy-asset-diagram", "`.asset-diagram` fence is deprecated — use a native "
+            .. "figure ![explanation](src){#id alt=\"…\" layout=…}.")
+    end
+    if is_mermaid then
+        record_id(cb.identifier, "figure", "mermaid figure")
+        local a = cb.attributes
+        if not (a.caption and a.caption ~= "") then
+            warn("figure-caption", "mermaid figure" .. (cb.identifier ~= "" and " '#" .. cb.identifier .. "'" or "")
+                .. " has no caption= (add a short explanation).")
+        end
+        if not (a.alt and a.alt ~= "") then
+            warn("figure-alt", "mermaid figure" .. (cb.identifier ~= "" and " '#" .. cb.identifier .. "'" or "")
+                .. " has no alt= text alternative.")
+        end
+        lint_attr(cb.attr, "mermaid fence")
+    end
+end
+
+-- A paragraph that is nothing but a single attributed diagram image did NOT
+-- become a native Figure — pandoc only promotes an image-only paragraph to a
+-- Figure when the image has caption (bracket) text. So `![](src){#id alt=…}`
+-- (empty brackets) silently stays an inline image with no caption. Flag it.
+local function lint_bare_image_para(p)
+    local ins = p.content
+    if #ins ~= 1 or ins[1].t ~= "Image" then return end
+    local img = ins[1]
+    local looks_diagram = (img.attributes and img.attributes.layout)
+        or (img.src and img.src:find("diagram%-assets"))
+        or (img.identifier and img.identifier ~= "")
+    if not looks_diagram then return end
+    local ref = (img.identifier ~= "" and " '#" .. img.identifier .. "'") or ""
+    err("figure-caption", "image" .. ref .. " has no caption, so it is not a figure — "
+        .. "give it bracket text: ![explanation](src){#id alt=\"…\"}.")
+    -- Alt can live either in the bracket text (empty here) or an alt= attribute.
+    local has_alt = (img.caption and #img.caption > 0)
+        or (img.attributes and img.attributes.alt and img.attributes.alt ~= "")
+    if not has_alt then
+        err("figure-alt", "image" .. ref .. " has no text alternative (add alt=\"…\").")
+    end
+    lint_attr(img.attr, "image")
+end
+
+local function lint_table(t)
+    local id = t.attr and t.attr.identifier or ""
+    record_id(id, "table", "table")
+    local cap = t.caption and t.caption.long
+    local has_cap = cap and #cap > 0 and stringify(cap) ~= ""
+    -- A table given an explicit id but no caption cannot show a title; a table
+    -- with neither can't be cross-referenced. Flag a referenced-but-untitled one
+    -- after we know the link set; here we require caption when an id is present.
+    if id ~= "" and not has_cap then
+        err("table-caption", "table '#" .. id .. "' has an id but no caption "
+            .. "(add `: Caption. {#" .. id .. "}`).")
+    end
+    if t.attr then lint_attr(t.attr, "table") end
+end
+
+local function lint_div(d)
+    if d.classes:includes("figure-meta") then
+        figure_meta_seen = true
+        if not allowed("raw-latex") then
+            warn("legacy-figure-meta", "`::: {.figure-meta}` is deprecated — move title/note/"
+                .. "caption onto the figure or table caption.")
+        end
+    end
+    lint_attr(d.attr, "div")
+end
+
+local function lint_span(s)
+    lint_attr(s.attr, "span")
+end
+
+-- unsupported glyphs
+local function lint_str(s)
+    for _, cp in utf8.codes(s.text) do
+        if cp > 0x2FF and not ALLOWED_SYMBOLS[cp] then
+            warn("glyph", string.format(
+                "unsupported glyph U+%04X ('%s') for the font profile — use words or a "
+                .. "supported mark (see docs/CONVENTIONS.md).", cp, utf8.char(cp)))
+        end
+    end
+end
+
+-- ---------- Resolve deferred internal links ----------------------------------
+local function resolve_links()
+    for _, lt in ipairs(link_targets) do
+        if not defined_targets[lt.id] then
+            err("broken-link", "internal link to '#" .. lt.id .. "' ('" .. lt.ctx
+                .. "') has no matching heading/figure/table id.")
+        end
+    end
+end
+
+-- ---------- Output -----------------------------------------------------------
+local function report_and_exit()
+    resolve_links()
+    local n_err, n_warn = 0, 0
+    for _, f in ipairs(findings) do
+        if f.severity == "error" then n_err = n_err + 1 else n_warn = n_warn + 1 end
+    end
+    local function emit(sev, tag)
+        for _, f in ipairs(findings) do
+            if f.severity == sev then
+                io.stderr:write(string.format("  %s [%s] %s\n", tag, f.rule, f.msg))
+            end
+        end
+    end
+    if #findings == 0 then
+        io.stderr:write("nc-lint: clean (no findings).\n")
+        os.exit(0)
+    end
+    io.stderr:write(string.format("nc-lint: %d error(s), %d warning(s)\n", n_err, n_warn))
+    emit("error", "ERROR")
+    emit("warn", "warn ")
+    os.exit(n_err > 0 and 1 or 0)
+end
+
+function Pandoc(doc)
+    load_allowlist(doc.meta)
+    lint_meta(doc.meta)
+    doc:walk({
+        Header = lint_heading,
+        Link = lint_link,
+        Figure = lint_figure,
+        Table = lint_table,
+        Div = lint_div,
+        Span = lint_span,
+        CodeBlock = lint_codeblock_diagram,
+        -- Only Para (top-level image-only paragraph); a real Figure wraps its
+        -- image in a Plain, so handling Para avoids double-reporting.
+        Para = lint_bare_image_para,
+        Str = lint_str,
+        RawInline = function(r) lint_raw(r.format, r.text, false) end,
+        RawBlock = function(r) lint_raw(r.format, r.text, true) end,
+    })
+    report_and_exit()
+    return doc
+end
