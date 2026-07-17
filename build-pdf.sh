@@ -205,12 +205,11 @@ export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config.json"
 # which converts diagram text to paths to keep the report's font set clean).
 export NC_TOOLKIT_DIR="$TOOLKIT_DIR"
 
-# --- Per-document title-page fields -----------------------------------------
-# pandoc includes header files verbatim (no variable interpolation), so the
-# LaTeX header can't read $subtitle$/$footer$ directly. We pull them out of the
-# front matter here and inject them as LaTeX \renewcommand overrides. `title`
-# and `date` need no help — the header reads them via titling's \thetitle /
-# \thedate, which pandoc populates from the front matter.
+# --- Per-document metadata wiring --------------------------------------------
+# Metadata and title-page overrides now move through a single pandoc Lua filter
+# (`metadata.lua`) that injects both `pdf-header.tex` and the per-document
+# macro overrides. This keeps metadata handling in pandoc instead of shell-side
+# rewriting.
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
@@ -224,63 +223,14 @@ if [ "$PROFILE" = "digital" ]; then
     }
 fi
 
-# Read a single front-matter scalar via a tiny pandoc template (portable across
-# pandoc versions; the template file needs a real extension so pandoc doesn't
-# append the writer's default one).
-meta_var() {
-    local name="$1" tpl="$WORK_DIR/var.txt"
-    printf '$%s$' "$name" > "$tpl"
-    pandoc "$INPUT_PATH" -t plain --template "$tpl" 2>/dev/null || true
-}
-
-# Escape the LaTeX specials that plausibly appear in a title/subtitle/footer.
-# (Backslashes and braces are treated as literal text — keep these fields plain.)
-latex_escape() {
-    printf '%s' "$1" | sed \
-        -e 's/&/\\&/g'  -e 's/%/\\%/g'  -e 's/#/\\#/g' \
-        -e 's/\$/\\$/g' -e 's/_/\\_/g'  -e 's/{/\\{/g' -e 's/}/\\}/g'
-}
-
-SUBTITLE="$(meta_var subtitle)"
-AUTHOR="$(meta_var author)"
-EYEBROW="$(meta_var eyebrow)"
-FOOTER="$(meta_var footer)"
-CONTENTSINTRO="$(meta_var contentsintro)"
-CONTENTS="$(meta_var contents | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
-ORGANIZATION="$(meta_var organization)"
-DOCNUMBER="$(meta_var docnumber)"
-CONFIDENTIAL="$(meta_var confidential)"
-CONTACT="$(meta_var contact)"
-PALETTE="$(meta_var palette | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
-# Footer defaults to the title. We inject it as a literal rather than lean on
-# the header's \thetitle fallback, because the titling package clears \thetitle
-# after the title page (so it would be blank in the running footer otherwise).
-[ -n "$FOOTER" ] || FOOTER="$(meta_var title)"
-
-META_TEX="$WORK_DIR/frontmatter.tex"
-: > "$META_TEX"
-[ -n "$SUBTITLE" ] && printf '\\renewcommand{\\ncsubtitle}{%s}\n' "$(latex_escape "$SUBTITLE")" >> "$META_TEX"
-[ -n "$AUTHOR"   ] && printf '\\renewcommand{\\ncauthor}{%s}\n'   "$(latex_escape "$AUTHOR")"   >> "$META_TEX"
-[ -n "$EYEBROW"  ] && printf '\\renewcommand{\\nceyebrow}{%s}\n'  "$(latex_escape "$EYEBROW")"  >> "$META_TEX"
-[ -n "$FOOTER"   ] && printf '\\renewcommand{\\ncfooter}{%s}\n'   "$(latex_escape "$FOOTER")"   >> "$META_TEX"
-[ -n "$CONTENTSINTRO" ] && printf '\\renewcommand{\\nccontentsintro}{%s}\n' "$(latex_escape "$CONTENTSINTRO")" >> "$META_TEX"
-[ -n "$ORGANIZATION" ] && printf '\\renewcommand{\\ncorganization}{%s}\n' "$(latex_escape "$ORGANIZATION")" >> "$META_TEX"
-[ -n "$DOCNUMBER"    ] && printf '\\renewcommand{\\ncdocnumber}{%s}\n'    "$(latex_escape "$DOCNUMBER")"    >> "$META_TEX"
-[ -n "$CONFIDENTIAL" ] && printf '\\renewcommand{\\ncconfidential}{%s}\n' "$(latex_escape "$CONFIDENTIAL")" >> "$META_TEX"
-[ -n "$CONTACT"      ] && printf '\\renewcommand{\\nccontact}{%s}\n'      "$(latex_escape "$CONTACT")"      >> "$META_TEX"
-[ -n "$PALETTE"      ] && printf '\\renewcommand{\\ncpalette}{%s}\n'      "$(latex_escape "$PALETTE")"      >> "$META_TEX"
-case "$CONTENTS" in
-    false|no|0|off) printf '\\ncshowcontentsfalse\n' >> "$META_TEX" ;;
-esac
-
 # --- Render -----------------------------------------------------------------
 # The stable reader extensions, Lua filter order, section numbering, heading
 # shift, and default variables now live in defaults/next-chapter.yaml (the single
 # source of truth shared by build, lint, and the HTML preview). This invocation
 # adds only the dynamic, per-build pieces:
 #   --to pdf / --pdf-engine        the LaTeX target and chosen engine.
-#   Two --include-in-header        the design system, then the per-document
-#                                  front-matter overrides (\renewcommand bridge).
+#   --lua-filter                   injects header include and per-document
+#                                  metadata overrides (`metadata.lua`).
 #   --output                       the resolved output path.
 # See defaults/next-chapter.yaml for the reader extensions and filter order, including
 # why the heading shift lives there and the linter overrides it.
@@ -288,8 +238,7 @@ pandoc "$INPUT_PATH" \
     --defaults "$DEFAULTS_FILE" \
     --to pdf \
     --pdf-engine="$PDF_ENGINE" \
-    --include-in-header "$PANDOC_DIR/pdf-header.tex" \
-    --include-in-header "$META_TEX" \
+    --lua-filter "$PANDOC_DIR/metadata.lua" \
     --output "$OUTPUT_PATH"
 
 echo "Generated PDF: $OUTPUT_PATH"

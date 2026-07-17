@@ -37,3 +37,4 @@ filters:
 variables:
   secnumdepth: 1
   colorlinks: true
+  paper: letter

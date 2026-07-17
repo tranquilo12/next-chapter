@@ -1,7 +1,7 @@
 %==============================================================
 %  Next Chapter — reusable Markdown -> PDF design system
 %  Engine: XeLaTeX / Tectonic (fontspec-aware)
-%  Loaded via pandoc --include-in-header. Document-specific fields
+%  Loaded by the metadata Lua filter. Document-specific fields
 %  (title, subtitle, date, footer) come from each file's YAML front
 %  matter; nothing here is tied to a particular document.
 %==============================================================
@@ -82,7 +82,7 @@
 \definecolor{ncMuted}{HTML}{6B5B4B}    % muted brown (asides)
 
 % Conservative palette variant (muted blue/slate for neutral-brand clients).
-% Activated by \renewcommand{\ncpalette}{conservative} in front matter.
+% Activated by \def\ncpalette{conservative} in front matter.
 % Colors are redefined at \begin{document} so the override takes effect.
 \definecolor{consPrimary}{HTML}{3A5A7A}
 \definecolor{consDark}{HTML}{2A4055}
@@ -190,14 +190,34 @@
 }}
 
 % ---------- Geometry: Tufte-inspired wide outer margin ----------
-\geometry{
-  paperwidth=8.5in, paperheight=11in,
-  top=1in, bottom=1.1in,
-  left=1in,
-  textwidth=5.05in,
-  marginparsep=0.3in,
-  marginparwidth=1.7in,
-  headheight=15pt, headsep=18pt, footskip=14pt
+% Base page size comes from front-matter: `paper:` (defaults to `letter`).
+% The value is defined by metadata.lua as `\ncpaper` and defaults here to
+% letter. A4/Letter switching happens at \begin{document} so the injected
+% override is available before geometry is applied.
+\newcommand{\ncpaper}{letter}
+\newcommand{\ncsetpapergeometry}{%
+  \ifdefstring{\ncpaper}{a4}{%
+    \geometry{
+      paperwidth=8.2677in,
+      paperheight=11.6929in,
+      top=1in, bottom=1.1in,
+      left=1in,
+      textwidth=5.05in,
+      marginparsep=0.3in,
+      marginparwidth=1.7in,
+      headheight=15pt, headsep=18pt, footskip=14pt
+    }%
+  }{%
+    \geometry{
+      paperwidth=8.5in, paperheight=11in,
+      top=1in, bottom=1.1in,
+      left=1in,
+      textwidth=5.05in,
+      marginparsep=0.3in,
+      marginparwidth=1.7in,
+      headheight=15pt, headsep=18pt, footskip=14pt
+    }%
+  }%
 }
 \setlength{\marginparpush}{6pt}
 
@@ -205,6 +225,7 @@
 % Computed at \begin{document} so it uses the final geometry, not defaults.
 \newlength{\ncfullwidth}
 \AtBeginDocument{%
+  \ncsetpapergeometry%
   \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}%
   \ncapplypalette
 }
@@ -329,9 +350,9 @@
 \clubpenalty=10000
 
 % ---------- Running headers / footers ----------
-% Footer text: build-pdf.sh injects the document's `footer:` key (or its title
-% if absent) as a \renewcommand. This \thetitle value is only a fallback for
-% running pandoc directly without the script.
+% Footer text: metadata.lua injects the document's `footer:` key (or its title
+% if absent) as a \def. This \thetitle value is only a fallback for
+% running without the metadata filter.
 \newcommand{\ncfooter}{\thetitle}
 \pagestyle{fancy}
 \fancyhf{}
@@ -386,7 +407,8 @@
   \nobreak\vspace{2.5pt}{\color{ncAccent}\hrule height 1pt}\vspace{4pt}}
 
 % A tinted "how to read this document" note under the Contents title. The text
-% comes from the document's front matter (contentsintro:), injected by build-pdf.sh.
+% comes from the document's front matter (contentsintro:), injected by
+% metadata.lua.
 \newcommand{\nccontentsintro}{}
 \newtcolorbox{nccontentsnote}{
   enhanced, breakable=true,
@@ -509,7 +531,7 @@
 
 % ---------- Title page + TOC (fires via redefined \maketitle) ----------
 % Subtitle/author/eyebrow are empty by default; front-matter keys fill them in
-% (injected as \renewcommand by build-pdf.sh).
+% (injected as \def by metadata.lua).
 \newcommand{\ncsubtitle}{}
 \newcommand{\ncauthor}{}
 \newcommand{\nceyebrow}{}

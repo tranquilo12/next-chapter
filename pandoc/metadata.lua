@@ -1,0 +1,194 @@
+-- metadata.lua
+-- Inject Next Chapter document metadata into the LaTeX stream using a single pandoc
+-- channel: this script adds the shared header include plus all metadata-based
+-- macro overrides directly to header-includes.
+
+local stringify = pandoc.utils.stringify
+
+local function clean_scalar(value)
+    if value == nil then
+        return nil
+    end
+    local text = stringify(value)
+    if text == nil then
+        return nil
+    end
+    text = text:gsub("\r", "")
+    text = text:gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" then
+        return nil
+    end
+    return text
+end
+
+local function latex_escape(value)
+    local replacements = {
+        ["\\"] = "\\textbackslash{}",
+        ["&"] = "\\&",
+        ["%"] = "\\%",
+        ["#"] = "\\#",
+        ["$"] = "\\$",
+        ["^"] = "\\textasciicircum{}",
+        ["~"] = "\\textasciitilde{}",
+        ["_"] = "\\_",
+        ["{"] = "\\{",
+        ["}"] = "\\}",
+    }
+    return value:gsub("[\\&%%#_%{%}%^~%$]", function(ch)
+        return replacements[ch] or ch
+    end)
+end
+
+local function script_dir()
+    local source = debug.getinfo(1, "S").source
+    local script_path = source:match("^@(.+)$")
+    if not script_path then
+        return ""
+    end
+    return script_path:gsub("/[^/]+$", "")
+end
+
+local HEADER_PATH = script_dir() .. "/pdf-header.tex"
+
+local function inject_header_blocks()
+    local header_file = io.open(HEADER_PATH, "r")
+    if not header_file then
+        error("metadata.lua: unable to read pdf-header.tex at " .. HEADER_PATH)
+    end
+
+    local header_contents = header_file:read("*a")
+    header_file:close()
+
+    return {
+        pandoc.RawBlock("tex", header_contents),
+    }
+end
+
+local function append_definition(blocks, name, value, skip_escape)
+    if value == nil or value == "" then
+        return
+    end
+    local safe = value
+    if not skip_escape then
+        safe = latex_escape(value)
+    end
+    table.insert(blocks, pandoc.RawBlock("tex", "\\def\\" .. name .. "{" .. safe .. "}"))
+end
+
+local function meta_text_lines(value)
+    if value == nil then
+        return {}
+    end
+    if type(value) == "table" and value.t == "MetaList" then
+        local out = {}
+        for _, item in ipairs(value.c) do
+            local text = clean_scalar(item)
+            if text then
+                table.insert(out, text)
+            end
+        end
+        return out
+    end
+    if type(value) == "table" and value.t == nil then
+        local out = {}
+        for _, item in ipairs(value) do
+            local text = clean_scalar(item)
+            if text then
+                table.insert(out, text)
+            end
+        end
+        if #out > 0 then
+            return out
+        end
+    end
+    local text = clean_scalar(value)
+    if not text then
+        return {}
+    end
+    return { text }
+end
+
+local function meta_author_text(value)
+    local names = meta_text_lines(value)
+    if #names == 0 then
+        return nil
+    end
+    for i, name in ipairs(names) do
+        names[i] = latex_escape(name)
+    end
+    return table.concat(names, string.char(92, 92))
+end
+
+local function should_show_contents(value)
+    local text = clean_scalar(value)
+    if not text then
+        return true
+    end
+    local normalized = text:lower():gsub("%s", "")
+    if normalized == "" then
+        return true
+    end
+    return not (normalized == "false" or normalized == "0" or normalized == "off" or normalized == "no")
+end
+
+function Meta(meta)
+    if FORMAT ~= "latex" then
+        return nil
+    end
+
+    local blocks = inject_header_blocks()
+    append_definition(blocks, "ncsubtitle", clean_scalar(meta.subtitle))
+    local authors = meta_author_text(meta.author)
+    if authors then
+        append_definition(blocks, "ncauthor", authors, true)
+    end
+    append_definition(blocks, "nceyebrow", clean_scalar(meta.eyebrow))
+    append_definition(blocks, "ncfooter", clean_scalar(meta.footer) or clean_scalar(meta.title))
+    append_definition(blocks, "nccontentsintro", clean_scalar(meta.contentsintro))
+    append_definition(blocks, "ncorganization", clean_scalar(meta.organization))
+    append_definition(blocks, "ncdocnumber", clean_scalar(meta.docnumber))
+    append_definition(blocks, "ncconfidential", clean_scalar(meta.confidential))
+    append_definition(blocks, "nccontact", clean_scalar(meta.contact))
+
+    local palette = clean_scalar(meta.palette)
+    if palette then
+        append_definition(blocks, "ncpalette", palette:lower():gsub("%s", ""))
+    end
+    local paper = clean_scalar(meta.paper)
+    if paper then
+        append_definition(blocks, "ncpaper", paper:lower():gsub("%s", ""), true)
+    else
+        -- Keep the LaTeX-side default (letter) explicit in metadata-only mode.
+        append_definition(blocks, "ncpaper", "letter", true)
+    end
+    table.insert(blocks, pandoc.RawBlock("tex", "\\ncsetpapergeometry"))
+
+    if not should_show_contents(meta.contents) then
+        table.insert(blocks, pandoc.RawBlock("tex", "\\ncshowcontentsfalse"))
+    end
+
+    local existing = meta["header-includes"]
+    if existing then
+        local out = {}
+        if existing.t == "MetaList" then
+            for _, item in ipairs(existing.c) do
+                table.insert(out, item)
+            end
+        else
+            table.insert(out, existing)
+        end
+        -- Inject overrides immediately after existing header blocks if present.
+        local merged = {}
+        for _, item in ipairs(out) do
+            table.insert(merged, item)
+        end
+        for _, item in ipairs(blocks) do
+            table.insert(merged, item)
+        end
+        meta["header-includes"] = pandoc.MetaList(merged)
+    else
+        meta["header-includes"] = pandoc.MetaList(blocks)
+    end
+
+    return meta
+end
