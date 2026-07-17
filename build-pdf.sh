@@ -27,14 +27,16 @@ Usage: build-pdf.sh [--engine ENGINE] [--profile PROFILE] <input.md> [output.pdf
 Options:
   --engine ENGINE    tectonic | xelatex | lualatex.
                      Default: auto (prefers tectonic, then xelatex).
-  --profile PROFILE  compatibility | digital.  Default: compatibility.
+  --profile PROFILE  compatibility | digital | print.  Default: compatibility.
                        compatibility  Minimal local build. TeX Gyre fonts are an
                                       accepted substitute; no font is required.
-                       digital        Client build. The preferred Libertinus
+                        digital        Client build. The preferred Libertinus
                                       faces MUST be present for the chosen
                                       engine, or the build fails (no silent
                                       fallback to a different design). Requires
                                       ghostscript for clean diagram fonts.
+                       print          Client-ready print profile, with restrained
+                                      color and black links.
 EOF
     exit 2
 }
@@ -64,8 +66,8 @@ OUTPUT_PATH="${POS[1]:-$DEFAULT_OUT}"
 ASSET_DIR="${POS[2]:-$(dirname "$OUTPUT_PATH")/pdf-assets}"
 
 case "$PROFILE" in
-    compatibility|digital) ;;
-    *) echo "Unknown --profile '$PROFILE' (expected: compatibility | digital)" >&2; exit 2 ;;
+    compatibility|digital|print) ;;
+    *) echo "Unknown --profile '$PROFILE' (expected: compatibility | digital | print)" >&2; exit 2 ;;
 esac
 
 require_cmd() {
@@ -204,6 +206,7 @@ export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config.json"
 # Toolkit root so filters can find helper scripts (e.g. scripts/flatten-pdf.sh,
 # which converts diagram text to paths to keep the report's font set clean).
 export NC_TOOLKIT_DIR="$TOOLKIT_DIR"
+export NC_PROFILE="$PROFILE"
 
 # --- Per-document metadata wiring --------------------------------------------
 # Metadata and title-page overrides now move through a single pandoc Lua filter

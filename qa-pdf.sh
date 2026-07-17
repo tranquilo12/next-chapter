@@ -17,7 +17,7 @@ OUT_DIR="$ROOT_DIR/build/qa"
 FONT_ALLOWLIST="$ROOT_DIR/fixtures/qa-font-allowlist.txt"
 OVERFULL_TOL="2.0"          # pt; overfull boxes wider than this fail the gate
 declare -a DOCS=()
-declare -a BUILD_OPTS=()    # forwarded to build-pdf.sh (e.g. --profile digital)
+declare -a BUILD_OPTS=()    # forwarded to build-pdf.sh (e.g. --profile print)
 
 usage() {
     cat >&2 <<EOF
@@ -25,7 +25,7 @@ Usage: qa-pdf.sh [--out-dir DIR] [--profile P] [--engine E] [--overfull-tol PT] 
 
 Options:
   --out-dir DIR       Where to write PDFs, PNGs and the QA summary.
-  --profile P         Forwarded to build-pdf.sh (compatibility | digital).
+  --profile P         Forwarded to build-pdf.sh (compatibility | digital | print).
   --engine E          Forwarded to build-pdf.sh (tectonic | xelatex | lualatex).
   --overfull-tol PT   Overfull \\hbox tolerance in points (default: $OVERFULL_TOL).
 

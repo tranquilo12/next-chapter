@@ -131,6 +131,22 @@ local function should_show_contents(value)
     return not (normalized == "false" or normalized == "0" or normalized == "off" or normalized == "no")
 end
 
+local function env_profile()
+    local raw = os.getenv("NC_PROFILE")
+    if not raw then
+        return "compatibility"
+    end
+    local profile = clean_scalar(raw)
+    if not profile then
+        return "compatibility"
+    end
+    profile = profile:lower():gsub("%s", "")
+    if profile == "compatibility" or profile == "digital" or profile == "print" then
+        return profile
+    end
+    return "compatibility"
+end
+
 function Meta(meta)
     if FORMAT ~= "latex" then
         return nil
@@ -149,6 +165,7 @@ function Meta(meta)
     append_definition(blocks, "ncdocnumber", clean_scalar(meta.docnumber))
     append_definition(blocks, "ncconfidential", clean_scalar(meta.confidential))
     append_definition(blocks, "nccontact", clean_scalar(meta.contact))
+    append_definition(blocks, "ncprofile", env_profile(), true)
 
     local palette = clean_scalar(meta.palette)
     if palette then

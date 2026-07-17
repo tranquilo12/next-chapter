@@ -95,6 +95,18 @@
 \definecolor{consTintDeep}{HTML}{D5DCE3}
 \definecolor{consMuted}{HTML}{5A6068}
 
+% Print profile palette: restrained monochrome treatment.
+\definecolor{printPrimary}{HTML}{333333}
+\definecolor{printDark}{HTML}{222222}
+\definecolor{printAccent}{HTML}{4D4D4D}
+\definecolor{printInk}{HTML}{1A1A1A}
+\definecolor{printRule}{gray}{0.45}
+\definecolor{printRowShade}{gray}{0.95}
+\definecolor{printHeadBg}{gray}{0.93}
+\definecolor{printTint}{gray}{0.985}
+\definecolor{printTintDeep}{gray}{0.96}
+\definecolor{printMuted}{gray}{0.56}
+
 \newcommand{\ncapplypalette}{%
   \ifdefstring{\ncpalette}{conservative}{%
     \colorlet{ncPrimary}{consPrimary}%
@@ -107,6 +119,31 @@
     \colorlet{ncTint}{consTint}%
     \colorlet{ncTintDeep}{consTintDeep}%
     \colorlet{ncMuted}{consMuted}%
+  }{}%
+}
+\newcommand{\ncapplyprintpalette}{%
+  \ifdefstring{\ncprofile}{print}{%
+    \colorlet{ncPrimary}{printPrimary}%
+    \colorlet{ncDark}{printDark}%
+    \colorlet{ncAccent}{printAccent}%
+    \colorlet{ncInk}{printInk}%
+    \colorlet{ncRule}{printRule}%
+    \colorlet{ncRowShade}{printRowShade}%
+    \colorlet{ncHeadBg}{printHeadBg}%
+    \colorlet{ncTint}{printTint}%
+    \colorlet{ncTintDeep}{printTintDeep}%
+    \colorlet{ncMuted}{printMuted}%
+    \hypersetup{%
+      colorlinks=true,%
+      linkcolor=black,%
+      citecolor=black,%
+      urlcolor=black,%
+      filecolor=black,%
+      linkbordercolor=black,%
+      urlbordercolor=black,%
+      citebordercolor=black,%
+      filebordercolor=black%
+    }%
   }{}%
 }
 \definecolor{laneCommercial}{HTML}{1D4ED8}
@@ -195,6 +232,7 @@
 % letter. A4/Letter switching happens at \begin{document} so the injected
 % override is available before geometry is applied.
 \newcommand{\ncpaper}{letter}
+\newcommand{\ncprofile}{compatibility}
 \newcommand{\ncsetpapergeometry}{%
   \ifdefstring{\ncpaper}{a4}{%
     \geometry{
@@ -228,6 +266,7 @@
   \ncsetpapergeometry%
   \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}%
   \ncapplypalette
+  \ncapplyprintpalette
 }
 \newenvironment{fullwidth}%
   {\begin{adjustwidth}{0pt}{-\dimexpr\marginparsep+\marginparwidth\relax}}%
