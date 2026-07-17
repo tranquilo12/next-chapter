@@ -21,3 +21,4 @@ TeXGyreCursor
 DejaVuSansMono
 LMMono
 LMRoman
+LatinModernMath

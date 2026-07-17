@@ -2,7 +2,7 @@
 #
 # Build one or more Markdown fixtures through next-chapter and gate the result:
 #   - overfull \hbox above a small tolerance (layout bleeds past the margin),
-#   - unapproved / non-embedded / Type 3 fonts (font-set regressions),
+#   - unapproved / non-embedded / Type 3 / non-Unicode-map fonts (font-set regressions),
 #   - PDF version / page-size sanity,
 #   - near-blank pages,
 # then render page PNGs for visual review. Any gate failure exits non-zero.
@@ -103,9 +103,13 @@ overfull_gate() {
     return 0
 }
 
-# Font gate. Every embedded face must (a) be embedded, (b) not be Type 3, and
-# (c) match a family in the reviewed allowlist. Catches Arial/Type 3 regressions
-# and any unapproved face sneaking in.
+# Font gate.
+# Every embedded face must:
+#   (a) be embedded,
+#   (b) not be Type 3,
+#   (c) include a Unicode map,
+#   (d) match a family in the reviewed allowlist.
+# Catches Arial/Type 3 regressions and unapproved or unmapped faces.
 font_gate() {
     local pdf="$1" allowlist="$2"
     local report
@@ -129,17 +133,22 @@ font_gate() {
         done < "$allowlist"
     fi
 
-    # Walk each embedded font. pdffonts columns are name, type, encoding, emb,
-    # sub, uni, object, ID — but the "type" spans a variable number of tokens
-    # ("CID Type 0C", "Type 3", "TrueType"), so we can't index emb by a fixed
-    # field. emb/sub/uni are the only yes/no columns, so the FIRST yes|no token
-    # on the row is emb. Emit "name emb" for each font.
+    # Walk each embedded font and extract:
+    # - name
+    # - emb (first yes/no token)
+    # - uni (third yes/no token)
+    # pdffonts columns are name, type, encoding, emb, sub, uni, object, ID — but
+    # "type" can span tokens ("CID Type 0C", "Type 3", "TrueType"), so we detect
+    # emb/uni positions by yes/no tokens instead of fixed columns.
     local bad=""
-    while read -r fname femb; do
+    while read -r fname femb funi; do
         [ -n "$fname" ] || continue
         local base="${fname#*+}"                 # strip "ABCDEF+" subset tag
         if [ "$femb" != "yes" ]; then
             bad="${bad:+$bad, }${base}(not-embedded)"; continue
+        fi
+        if [ "$funi" != "yes" ]; then
+            bad="${bad:+$bad, }${base}(no-unicode-map)"; continue
         fi
         local ok=0 a
         for a in "${allow[@]}"; do
@@ -147,9 +156,22 @@ font_gate() {
         done
         [ "$ok" -eq 1 ] || bad="${bad:+$bad, }${base}(unapproved)"
     done < <(printf '%s\n' "$report" | awk 'NR>2 {
-        emb="";
-        for (i=2; i<=NF; i++) if ($i=="yes" || $i=="no") { emb=$i; break }
-        if (emb != "") print $1" "emb
+    n=split($0, f, /[[:space:]]+/)
+    if (n < 2 || f[1] == "") next
+    name=f[1]
+    yesno=0
+    emb=""; uni=""
+    for (i=2; i<=n; i++) {
+        if (f[i] == "yes" || f[i] == "no") {
+            yesno++
+            if (yesno == 1) emb = f[i]
+            else if (yesno == 3) { uni = f[i]; break }
+        }
+    }
+    if (emb != "") {
+        if (uni == "") uni = "no"
+        print name " " emb " " uni
+    }
     }')
 
     if [ -n "$bad" ]; then
