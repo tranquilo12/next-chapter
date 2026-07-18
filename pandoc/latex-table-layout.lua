@@ -348,25 +348,35 @@ local function render_row(cells, ncols, wrap, keep_with_next, pending, numeric_c
                 if j + cspan - 1 > ncols then cspan = ncols - j + 1 end
                 local txt = cell_latex(cell.contents)
                 txt = wrap and wrap(txt) or txt
+                -- A vertically-merged cell (row_span > 1) is wrapped in
+                -- \multirow so the text is set once and vertically centred over
+                -- the spanned rows; the covered rows below emit empty via the
+                -- `pending` accounting. multirow's width `*` means natural width.
+                local body = txt
+                if rspan > 1 then
+                    body = "\\multirow{" .. rspan .. "}{*}{" .. txt .. "}"
+                end
                 if cspan > 1 then
-                    -- A spanning cell is emitted through \multicolumn with a
-                    -- fixed non-S target, so it never confuses an S column.
+                    -- A horizontally-spanning cell is emitted through
+                    -- \multicolumn with a fixed non-S target so it never confuses
+                    -- an S column; a multirow body nests inside it.
                     out[#out + 1] = "\\multicolumn{" .. cspan .. "}{"
-                        .. multicolumn_align(cell.alignment) .. "}{" .. txt .. "}"
+                        .. multicolumn_align(cell.alignment) .. "}{" .. body .. "}"
                 elseif numeric_cols and numeric_cols[j] then
                     -- Single-column cell in a numeric column: brace-wrap text
                     -- (headers/foot/labels) so S treats it as text; let body
                     -- numbers through bare for decimal alignment. An empty cell
-                    -- becomes {} so S does not choke on a blank number.
-                    if text_in_numeric then
-                        out[#out + 1] = "{" .. txt .. "}"
+                    -- becomes {} so S does not choke on a blank number. (A
+                    -- multirow label is already brace-delimited, so it is safe.)
+                    if text_in_numeric or rspan > 1 then
+                        out[#out + 1] = (rspan > 1) and body or ("{" .. txt .. "}")
                     elseif txt == "" then
                         out[#out + 1] = "{}"
                     else
                         out[#out + 1] = txt
                     end
                 else
-                    out[#out + 1] = txt
+                    out[#out + 1] = body
                 end
                 if rspan > 1 then
                     -- reserve the covered columns for the next (rspan-1) rows.
@@ -377,18 +387,6 @@ local function render_row(cells, ncols, wrap, keep_with_next, pending, numeric_c
         end
     end
     return table.concat(out, " & ") .. (keep_with_next and " \\\\*" or " \\\\")
-end
-
--- Any cell with row_span > 1? tabularx cannot vertically merge without
--- multirow (not loaded), so we warn once per table and keep placeholder
--- accounting so no column shifts and no content is lost.
-local function has_row_span(rows)
-    for _, cells in ipairs(rows) do
-        for _, cell in ipairs(cells) do
-            if (cell.row_span or 1) > 1 then return true end
-        end
-    end
-    return false
 end
 
 local function row_line_estimate(cells, ncols, weights, full_width_chars)
@@ -669,16 +667,6 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     -- A landscape table already lives on its own page, so it is not additionally
     -- broken; upright tables promote to a breakable longtable when tall.
     local breakable = (not landscape) and should_break_table(ncols, estimate, span)
-
-    -- tabularx cannot vertically merge cells (multirow is not loaded); warn once
-    -- per table so the loss of a visual merge is visible, then fall back to
-    -- placeholder accounting that keeps every column and cell aligned.
-    if has_row_span(header_rows) or has_row_span(body_rows) or has_row_span(foot_rows) then
-        local warn = (pandoc.log and pandoc.log.warn)
-            or function(m) io.stderr:write("[latex-table-layout] " .. m .. "\n") end
-        warn("table '" .. label .. "' has vertical (row_span) merges; "
-            .. "rendered as separate cells (no \\multirow).")
-    end
 
     local L = {}
     local function push(s) L[#L + 1] = s end

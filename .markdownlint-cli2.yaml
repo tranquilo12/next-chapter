@@ -24,6 +24,10 @@ config:
   # styled story sub-labels, and story-sequence card titles begin **Bold.** —
   # both are emphasis by design, not misused headings.
   MD036: false        # no-emphasis-as-heading
+  # Pandoc grid tables with a multi-row header use a partial rule line
+  # (`+        +----+----+`) that markdownlint misreads as an unspaced list.
+  # Grid-table structure is owned by Pandoc + the AST linter, not markdownlint.
+  MD032: false        # blanks-around-lists — false-positives on grid-table rules
 # Lint only Markdown the toolkit owns; never the vendored deps or build output.
 ignores:
   - ".venv/**"
