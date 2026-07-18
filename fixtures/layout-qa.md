@@ -52,7 +52,7 @@ flowchart LR
 | P5 | Remote | endpoint auth, audit, hosted state | remote cited access | weak auth |
 | P6 | Actions | approvals, dry-run previews, replay | approved mutations | unsafe writes |
 
-: Full-width matrix. Confirms that denser tables can expand to the full Tufte span. {#tbl-matrix width="full"}
+: Full-width matrix. Confirms that denser tables can expand to the full Tufte span, and exercises the operational variant (filled header + zebra). {#tbl-matrix width="full" variant="operational"}
 
 ### Breakable table
 

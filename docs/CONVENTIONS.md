@@ -169,6 +169,15 @@ Plain pipe or grid tables, with a **native Pandoc caption** carrying the id and 
 
 Small lookup tables stay at text width; denser tables expand to the full Tufte span automatically. Use `width="text"` or `width="full"` on the caption to override the automatic choice. Give a table an id + caption whenever it is cross-referenced; the linter flags a table that has an id but no caption.
 
+**Visual variant.** Tables render in one of two styles, chosen with `variant=` on the caption:
+
+- `variant="editorial"` *(default)* — booktabs rules, no header fill, dark bold-sans labels, no zebra. Use for reports and evidence.
+- `variant="operational"` — restrained header fill + zebra rows. Use for dense status matrices where scan speed matters.
+
+```markdown
+: Deployment matrix. {#tbl-deploy width="full" variant="operational"}
+```
+
 > **Deprecated:** setting a table's width/title via a trailing `::: {.figure-meta}` block still works but warns and fails the linter. Put them on the native caption instead.
 
 ## Symbols, currency, and emoji

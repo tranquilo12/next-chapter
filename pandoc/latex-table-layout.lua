@@ -41,6 +41,24 @@ local function native_width(tbl)
     return w
 end
 
+-- Native table visual variant ("editorial" | "operational"), or nil. Editorial
+-- (booktabs, no header fill, no zebra) is the document default; a table opts
+-- into the filled/zebra look with variant="operational". Unknown values warn
+-- once and fall through to the default.
+local function native_variant(tbl)
+    local a = tbl.attr and tbl.attr.attributes
+    local v = a and a.variant or nil
+    if not v or v == "" then return nil end
+    v = v:lower():gsub("%s", "")
+    if v == "editorial" or v == "operational" then
+        return v
+    end
+    warn_once("table-variant",
+        "unknown table variant=\"" .. v .. "\" — expected editorial | operational; "
+        .. "using the editorial default.")
+    return nil
+end
+
 local function latex_escape(s)
     return s:gsub("\\", "\\textbackslash{}")
         :gsub("([%%$&#_{}])", "\\%1")
@@ -414,7 +432,9 @@ local function native_caption_text(tbl)
     return s
 end
 
-local function build_table(tbl, width_override)
+local function build_table(tbl, width_override, variant)
+    variant = variant or "editorial"
+    local operational = (variant == "operational")
     local ncols = #tbl.colspecs
     local header_rows, body_rows, foot_rows = collect_rows(tbl)
     local weights = column_weights(ncols, header_rows, body_rows)
@@ -476,14 +496,22 @@ local function build_table(tbl, width_override)
 
     -- Header. It repeats only for genuinely multi-page tables; one-page
     -- tabularx tables cannot show a duplicate continuation header.
+    -- Variant: operational fills the header band and wraps cells in the white
+    -- \ncheadcell; editorial uses booktabs rules only with a dark-label
+    -- \ncheadcelled and no fill.
+    local head_macro = operational and "\\ncheadcell" or "\\ncheadcelled"
     local hcells = {}
     local head_pending = {}
     for _, cells in ipairs(header_rows) do
         hcells[#hcells + 1] = render_row(cells, ncols,
-            function(t) return "\\ncheadcell{" .. t .. "}" end, false, head_pending)
+            function(t) return head_macro .. "{" .. t .. "}" end, false, head_pending)
     end
     push("\\toprule")
-    push("\\rowcolor{ncHeadBg}" .. table.concat(hcells, "\n"))
+    if operational then
+        push("\\rowcolor{ncHeadBg}" .. table.concat(hcells, "\n"))
+    else
+        push(table.concat(hcells, "\n"))
+    end
     push("\\midrule")
     if breakable then
         push("\\endfirsthead")
@@ -492,11 +520,12 @@ local function build_table(tbl, width_override)
         push("\\endlastfoot")
     end
 
-    -- body with zebra striping (own row_span accounting)
+    -- Body. Operational stripes even rows (zebra); editorial leaves rows plain
+    -- and relies on booktabs rules + spacing for legibility.
     local body_pending = {}
     for idx, cells in ipairs(body_rows) do
         local keep_with_next = breakable and idx == (#body_rows - 1)
-        if idx % 2 == 0 then
+        if operational and idx % 2 == 0 then
             push("\\rowcolor{ncRowShade}" .. render_row(cells, ncols, nil, keep_with_next, body_pending))
         else
             push(render_row(cells, ncols, nil, keep_with_next, body_pending))
@@ -548,7 +577,9 @@ function Pandoc(doc)
             end
             -- Width precedence: native table attribute, else legacy figure-meta.
             local width_override = native_width(b) or (meta and meta.width) or nil
-            local latex, nrows, estimate, breakable, span = build_table(b, width_override)
+            -- Variant: per-table attribute, else the editorial default.
+            local variant = native_variant(b) or "editorial"
+            local latex, nrows, estimate, breakable, span = build_table(b, width_override, variant)
             local lead, header_count, intro = collect_table_lead(out)
             -- Title precedence: explicit figure-meta title, else the native
             -- Pandoc table caption, else none.

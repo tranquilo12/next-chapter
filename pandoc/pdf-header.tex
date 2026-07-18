@@ -564,7 +564,21 @@
 \setlength{\tabcolsep}{7pt}
 \setlength{\LTpre}{8pt}
 \setlength{\LTpost}{10pt}
+% ---------- Table visual variants ----------
+% Two variants, chosen per-table by the layout filter via a `variant=` attribute
+% (default: editorial). Both keep booktabs rules; they differ only in header fill
+% and body zebra, so the filter emits the right \rowcolor / head-cell macro.
+%   editorial    booktabs rules, NO header fill, dark bold-sans labels, no zebra.
+%                For reports and evidence (the default).
+%   operational  restrained header fill + zebra rows. For dense status matrices
+%                where scan speed matters (opt-in: variant="operational").
+% \nctablevariant records the document-level default the filter falls back to
+% when a table carries no explicit variant attribute.
+\newcommand{\nctablevariant}{editorial}
+% Operational header cell: white bold-sans on the filled header band.
 \newcommand{\ncheadcell}[1]{\textcolor{white}{\sffamily\bfseries\small #1}}
+% Editorial header cell: dark bold-sans label, no fill behind it.
+\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\sffamily\bfseries\small #1}}
 % Lining/tabular figures for table numeric columns (body uses oldstyle).
 \newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
 
