@@ -27,6 +27,10 @@ Usage: build-pdf.sh [--engine ENGINE] [--profile PROFILE] <input.md> [output.pdf
 Options:
   --engine ENGINE    tectonic | xelatex | lualatex.
                      Default: auto (prefers tectonic, then xelatex).
+  --paper PAPER      a4 | letter.  Overrides the document's front-matter
+                     'paper:' key (used by QA to build one source at both
+                     paper sizes). Default: unset (front matter wins; else
+                     letter).
   --profile PROFILE  compatibility | digital | print.  Default: compatibility.
                        compatibility  Minimal local build. TeX Gyre fonts are an
                                       accepted substitute; no font is required.
@@ -43,6 +47,7 @@ EOF
 
 ENGINE_OPT=""
 PROFILE="compatibility"
+PAPER_OPT=""
 declare -a POS=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -50,6 +55,8 @@ while [ $# -gt 0 ]; do
         --engine=*) ENGINE_OPT="${1#*=}"; shift ;;
         --profile) [ $# -ge 2 ] || usage; PROFILE="$2"; shift 2 ;;
         --profile=*) PROFILE="${1#*=}"; shift ;;
+        --paper) [ $# -ge 2 ] || usage; PAPER_OPT="$2"; shift 2 ;;
+        --paper=*) PAPER_OPT="${1#*=}"; shift ;;
         -h|--help) usage ;;
         --) shift; while [ $# -gt 0 ]; do POS+=("$1"); shift; done ;;
         -*) echo "Unknown option: $1" >&2; usage ;;
@@ -69,6 +76,15 @@ case "$PROFILE" in
     compatibility|digital|print) ;;
     *) echo "Unknown --profile '$PROFILE' (expected: compatibility | digital | print)" >&2; exit 2 ;;
 esac
+
+# Optional paper override. When set, metadata.lua prefers NC_PAPER over the
+# front-matter 'paper:' key, so QA can build one source at both paper sizes.
+if [ -n "$PAPER_OPT" ]; then
+    case "$PAPER_OPT" in
+        a4|letter) ;;
+        *) echo "Unknown --paper '$PAPER_OPT' (expected: a4 | letter)" >&2; exit 2 ;;
+    esac
+fi
 
 require_cmd() {
     command -v "$1" >/dev/null 2>&1 || { echo "Missing required command: $1" >&2; exit 1; }
@@ -207,6 +223,9 @@ export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config.json"
 # which converts diagram text to paths to keep the report's font set clean).
 export NC_TOOLKIT_DIR="$TOOLKIT_DIR"
 export NC_PROFILE="$PROFILE"
+# Paper override (optional). metadata.lua prefers this over the front-matter
+# 'paper:' key when set; empty means "front matter decides (else letter)".
+export NC_PAPER="$PAPER_OPT"
 
 # --- Per-document metadata wiring --------------------------------------------
 # Metadata and title-page overrides now move through a single pandoc Lua filter

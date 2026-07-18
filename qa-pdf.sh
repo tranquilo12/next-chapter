@@ -18,6 +18,7 @@ FONT_ALLOWLIST="$ROOT_DIR/fixtures/qa-font-allowlist.txt"
 OVERFULL_TOL="2.0"          # pt; overfull boxes wider than this fail the gate
 declare -a DOCS=()
 declare -a BUILD_OPTS=()    # forwarded to build-pdf.sh (e.g. --profile print)
+declare -a PAPERS=("")      # paper sizes to build each fixture at; "" = front matter
 
 usage() {
     cat >&2 <<EOF
@@ -27,6 +28,9 @@ Options:
   --out-dir DIR       Where to write PDFs, PNGs and the QA summary.
   --profile P         Forwarded to build-pdf.sh (compatibility | digital | print).
   --engine E          Forwarded to build-pdf.sh (tectonic | xelatex | lualatex).
+  --paper P           a4 | letter | both. Build each fixture at this paper size,
+                      overriding front matter. 'both' runs the A4xLetter matrix
+                      (paper-suffixed outputs). Default: unset (front matter wins).
   --overfull-tol PT   Overfull \\hbox tolerance in points (default: $OVERFULL_TOL).
 
 If no docs are provided, the script builds:
@@ -55,6 +59,15 @@ while [ $# -gt 0 ]; do
         --engine)
             [ $# -ge 2 ] || usage
             BUILD_OPTS+=(--engine "$2")
+            shift 2
+            ;;
+        --paper)
+            [ $# -ge 2 ] || usage
+            case "$2" in
+                a4|letter) PAPERS=("$2") ;;
+                both) PAPERS=("letter" "a4") ;;
+                *) echo "Unknown --paper '$2' (expected: a4 | letter | both)" >&2; usage ;;
+            esac
             shift 2
             ;;
         --overfull-tol)
@@ -199,56 +212,70 @@ status=0
 for doc in "${DOCS[@]}"; do
     [ -f "$doc" ] || { echo "Fixture not found: $doc" >&2; exit 1; }
 
-    name="$(basename "${doc%.*}")"
-    pdf="$OUT_DIR/$name.pdf"
-    assets="$OUT_DIR/$name-assets"
-    png_prefix="$OUT_DIR/png/$name/page"
-    page_tsv="$OUT_DIR/$name-page-text.tsv"
-    build_log="$OUT_DIR/$name-build.log"
+    base="$(basename "${doc%.*}")"
 
-    mkdir -p "$assets" "$(dirname "$png_prefix")"
-    # Keep the engine's stderr: the overfull gate reads the \hbox warnings from
-    # it. A build failure here is itself a QA failure — report it and move on.
-    if ! "$ROOT_DIR/build-pdf.sh" "${BUILD_OPTS[@]}" "$doc" "$pdf" "$assets" >"$build_log" 2>&1; then
-        echo "BUILD FAILED for $doc (see $build_log)" >&2
-        tail -8 "$build_log" >&2
-        printf "%s\t%s\tBUILD_FAILED\t-\t-\t-\t-\t-\n" "$doc" "$pdf" >> "$SUMMARY_TSV"
-        status=1
-        continue
-    fi
-
-    pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
-    [ -n "$pages" ] || { echo "Could not determine page count for $pdf" >&2; exit 1; }
-    page_size="$(pdfinfo "$pdf" 2>/dev/null | awk -F': +' '/^Page size:/ {print $2}')"
-    pdf_version="$(pdfinfo "$pdf" 2>/dev/null | awk -F': +' '/^PDF version:/ {print $2}')"
-
-    # --- Gate: overfull boxes ---
-    overfull_status="$(overfull_gate "$build_log" "$OVERFULL_TOL")" || status=1
-
-    # --- Gate: fonts (embedded, no Type 3, allowlisted) ---
-    font_status="$(font_gate "$pdf" "$FONT_ALLOWLIST")" || status=1
-
-    blank_pages=()
-    printf "page\tnonspace_chars\n" > "$page_tsv"
-    for page in $(seq 1 "$pages"); do
-        chars="$(pdftotext -f "$page" -l "$page" "$pdf" - | tr -d '[:space:]' | wc -c | tr -d ' ')"
-        printf "%s\t%s\n" "$page" "$chars" >> "$page_tsv"
-        if [ "$chars" -lt 8 ]; then
-            blank_pages+=("$page")
+    # Build each fixture once per requested paper size. With no --paper, PAPERS
+    # holds a single "" entry (front matter decides) and behaviour is unchanged.
+    for paper in "${PAPERS[@]}"; do
+        declare -a paper_opts=()
+        if [ -n "$paper" ]; then
+            name="$base-$paper"          # suffix so A4/Letter outputs don't collide
+            paper_opts=(--paper "$paper")
+        else
+            name="$base"
+            paper_opts=()
         fi
+
+        pdf="$OUT_DIR/$name.pdf"
+        assets="$OUT_DIR/$name-assets"
+        png_prefix="$OUT_DIR/png/$name/page"
+        page_tsv="$OUT_DIR/$name-page-text.tsv"
+        build_log="$OUT_DIR/$name-build.log"
+
+        mkdir -p "$assets" "$(dirname "$png_prefix")"
+        # Keep the engine's stderr: the overfull gate reads the \hbox warnings from
+        # it. A build failure here is itself a QA failure — report it and move on.
+        if ! "$ROOT_DIR/build-pdf.sh" "${BUILD_OPTS[@]}" "${paper_opts[@]}" "$doc" "$pdf" "$assets" >"$build_log" 2>&1; then
+            echo "BUILD FAILED for $doc${paper:+ ($paper)} (see $build_log)" >&2
+            tail -8 "$build_log" >&2
+            printf "%s\t%s\tBUILD_FAILED\t-\t-\t-\t-\t-\n" "$doc" "$pdf" >> "$SUMMARY_TSV"
+            status=1
+            continue
+        fi
+
+        pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
+        [ -n "$pages" ] || { echo "Could not determine page count for $pdf" >&2; exit 1; }
+        page_size="$(pdfinfo "$pdf" 2>/dev/null | awk -F': +' '/^Page size:/ {print $2}')"
+        pdf_version="$(pdfinfo "$pdf" 2>/dev/null | awk -F': +' '/^PDF version:/ {print $2}')"
+
+        # --- Gate: overfull boxes ---
+        overfull_status="$(overfull_gate "$build_log" "$OVERFULL_TOL")" || status=1
+
+        # --- Gate: fonts (embedded, no Type 3, allowlisted) ---
+        font_status="$(font_gate "$pdf" "$FONT_ALLOWLIST")" || status=1
+
+        blank_pages=()
+        printf "page\tnonspace_chars\n" > "$page_tsv"
+        for page in $(seq 1 "$pages"); do
+            chars="$(pdftotext -f "$page" -l "$page" "$pdf" - | tr -d '[:space:]' | wc -c | tr -d ' ')"
+            printf "%s\t%s\n" "$page" "$chars" >> "$page_tsv"
+            if [ "$chars" -lt 8 ]; then
+                blank_pages+=("$page")
+            fi
+        done
+
+        pdftoppm -png "$pdf" "$png_prefix" >/dev/null
+
+        blank_summary="ok"
+        if [ ${#blank_pages[@]} -gt 0 ]; then
+            blank_summary="$(IFS=,; echo "${blank_pages[*]}")"
+            status=1
+        fi
+
+        printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
+            "$doc" "$pdf" "$pages" "$page_size" "$pdf_version" \
+            "$overfull_status" "$font_status" "$blank_summary" >> "$SUMMARY_TSV"
     done
-
-    pdftoppm -png "$pdf" "$png_prefix" >/dev/null
-
-    blank_summary="ok"
-    if [ ${#blank_pages[@]} -gt 0 ]; then
-        blank_summary="$(IFS=,; echo "${blank_pages[*]}")"
-        status=1
-    fi
-
-    printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
-        "$doc" "$pdf" "$pages" "$page_size" "$pdf_version" \
-        "$overfull_status" "$font_status" "$blank_summary" >> "$SUMMARY_TSV"
 done
 
 echo "Wrote QA summary: $SUMMARY_TSV"

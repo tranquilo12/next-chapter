@@ -147,6 +147,27 @@ local function env_profile()
     return "compatibility"
 end
 
+-- Optional paper override from the environment (build-pdf.sh --paper). Returns
+-- a validated "a4"/"letter" or nil (nil = no override; caller falls back to the
+-- front-matter `paper:` key, else letter). Unlike env_profile, an unset or
+-- unrecognized value returns nil rather than a default, so front matter still
+-- decides when no explicit override was passed.
+local function env_paper()
+    local raw = os.getenv("NC_PAPER")
+    if not raw then
+        return nil
+    end
+    local paper = clean_scalar(raw)
+    if not paper then
+        return nil
+    end
+    paper = paper:lower():gsub("%s", "")
+    if paper == "a4" or paper == "letter" then
+        return paper
+    end
+    return nil
+end
+
 function Meta(meta)
     if FORMAT ~= "latex" then
         return nil
@@ -171,7 +192,10 @@ function Meta(meta)
     if palette then
         append_definition(blocks, "ncpalette", palette:lower():gsub("%s", ""))
     end
-    local paper = clean_scalar(meta.paper)
+    -- Paper resolution: an explicit NC_PAPER env override (set by
+    -- build-pdf.sh --paper) wins over the front-matter `paper:` key, so QA can
+    -- build one source at both paper sizes. Absent both, default to letter.
+    local paper = env_paper() or clean_scalar(meta.paper)
     if paper then
         append_definition(blocks, "ncpaper", paper:lower():gsub("%s", ""), true)
     else
