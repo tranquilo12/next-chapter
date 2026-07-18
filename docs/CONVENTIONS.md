@@ -178,6 +178,18 @@ Small lookup tables stay at text width; denser tables expand to the full Tufte s
 : Deployment matrix. {#tbl-deploy width="full" variant="operational"}
 ```
 
+**Numeric columns.** Declare decimal-aligning columns with `numeric=` — a comma-separated list of 1-based column indices. Those columns align on the decimal point (integers align as integers), sized from the actual values; other columns are unaffected. Use it only for genuinely numeric columns — mixed prose/number columns should stay ordinary right-aligned text (`--:`).
+
+```markdown
+| Line item | Qty | Unit price | Amount |
+|:----------|----:|-----------:|-------:|
+| Quay crane | 2 | 4,120.00 | 8,240.00 |
+
+: Charges. {#tbl-charges numeric="2,3,4"}
+```
+
+Decimal alignment uses `siunitx`; where it is unavailable in the build's TeX tree, numeric columns fall back to right-aligned text (no build ever fails over it).
+
 > **Deprecated:** setting a table's width/title via a trailing `::: {.figure-meta}` block still works but warns and fails the linter. Put them on the native caption instead.
 
 ## Symbols, currency, and emoji

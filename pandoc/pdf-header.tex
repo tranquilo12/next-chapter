@@ -14,6 +14,29 @@
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{xltabular}
+% siunitx powers decimal-aligned numeric columns (opt-in via a table's
+% `numeric=` attribute). It is loaded ONLY when present in the current engine's
+% tree (\IfFileExists): tectonic fetches it on demand; a full TeX Live has it;
+% a minimal xelatex tree may not. When absent, numeric columns degrade to plain
+% right-aligned text (see the N column type below) so no build ever breaks.
+\newif\ifncsiunitx
+\IfFileExists{siunitx.sty}{%
+  \ncsiunitxtrue
+  \usepackage{siunitx}%
+  % Parse authored thousands commas ("4,120.00"): drop commas on input, treat
+  % the period as the decimal marker, then re-render the group separator.
+  \sisetup{
+    detect-all,
+    input-ignore = {,},
+    input-decimal-markers = {.},
+    group-separator = {,},
+    group-minimum-digits = 4,
+    table-align-text-before = false,
+    table-align-text-after = false
+  }%
+}{%
+  \ncsiunitxfalse
+}
 \usepackage{ragged2e}
 \usepackage{enumitem}
 \usepackage{amssymb}
@@ -559,6 +582,21 @@
 \newcolumntype{Y}[1]{>{\hsize=#1\hsize\RaggedRight\arraybackslash}X}
 \newcolumntype{Z}[1]{>{\hsize=#1\hsize\centering\arraybackslash}X}
 \newcolumntype{W}[1]{>{\hsize=#1\hsize\RaggedLeft\arraybackslash}X}
+% Numeric column (opt-in via a table's `numeric=` attribute). With siunitx it is
+% a decimal-aligning S column; without it, a plain weighted right-aligned column.
+% Either way the filter emits N{weight}: the S branch ignores the weight and
+% self-sizes (the surrounding X columns absorb the slack), the fallback uses it.
+% Header/foot cells in a numeric column are brace-wrapped by the filter so
+% siunitx treats them as text, which is harmless in the fallback column too.
+% N takes {weight}{table-format}. With siunitx it is a decimal-aligning S column
+% sized by the per-column table-format the filter computes from actual content
+% (so a Qty column does not reserve currency width and squeeze the text column).
+% Without siunitx it degrades to a weighted right-aligned X column (format ignored).
+\ifncsiunitx
+  \newcolumntype{N}[2]{S[table-format=#2]}
+\else
+  \newcolumntype{N}[2]{>{\hsize=#1\hsize\RaggedLeft\arraybackslash}X}
+\fi
 \arrayrulecolor{ncRule}
 \renewcommand{\arraystretch}{1.20}
 \setlength{\tabcolsep}{7pt}

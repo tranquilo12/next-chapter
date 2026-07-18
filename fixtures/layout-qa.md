@@ -70,7 +70,7 @@ flowchart LR
 
 : Breakable table fixture. Confirms that longer tables still promote to the breakable renderer when the estimated height warrants it. {#tbl-breakable}
 
-### Right-aligned numeric column
+### Decimal-aligned numeric columns
 
 | Line item | Qty | Unit price | Amount |
 |:----------|----:|-----------:|-------:|
@@ -78,7 +78,7 @@ flowchart LR
 | Accessorial handling | 14 | 96.50 | 1,351.00 |
 | Expedited freight | 1 | 12,400.75 | 12,400.75 |
 
-: Right-aligned numeric column. Confirms `AlignRight` (`--:`) renders as a right-aligned column, not centered. The three numeric columns should hug the right edge of each cell; the first column stays left. {#tbl-numeric width="text"}
+: Decimal-aligned numeric columns. Columns 2–4 are declared numeric, so siunitx aligns them on the decimal point (Qty aligns as integers, prices/amounts on the point); the first column stays left text. Falls back to right-aligned text where siunitx is unavailable. {#tbl-numeric width="text" numeric="2,3,4"}
 
 ### Native caption and cross-reference
 

@@ -59,6 +59,29 @@ local function native_variant(tbl)
     return nil
 end
 
+-- Native numeric-column declaration: `numeric="2,3"` lists the 1-based column
+-- indices to render as decimal-aligned numeric columns (siunitx S when
+-- available, else right-aligned text). Returns a set {[col]=true} or nil.
+-- Out-of-range or non-integer entries warn once and are skipped.
+local function native_numeric(tbl, ncols)
+    local a = tbl.attr and tbl.attr.attributes
+    local raw = a and a.numeric or nil
+    if not raw or raw == "" then return nil end
+    local set = nil
+    for tok in raw:gmatch("[^,%s]+") do
+        local n = tonumber(tok)
+        if n and n == math.floor(n) and n >= 1 and n <= ncols then
+            set = set or {}
+            set[n] = true
+        else
+            warn_once("table-numeric",
+                "table numeric=\"" .. raw .. "\" has an out-of-range or non-integer "
+                .. "column index (" .. tok .. "); ignoring that entry.")
+        end
+    end
+    return set
+end
+
 local function latex_escape(s)
     return s:gsub("\\", "\\textbackslash{}")
         :gsub("([%%$&#_{}])", "\\%1")
@@ -208,15 +231,50 @@ local function column_weights(ncols, header_rows, body_rows)
     return weights
 end
 
+-- siunitx table-format for a numeric column, derived from its body cells:
+-- the max count of integer digits and of decimal digits actually present, so
+-- the S column reserves only the width it needs. Commas/spaces/currency symbols
+-- are ignored when measuring. Defaults to "3.2" when a column has no parseable
+-- number (keeps a sane width rather than collapsing).
+local function numeric_format(body_rows, col)
+    local max_int, max_dec, seen = 1, 0, false
+    for _, cells in ipairs(body_rows) do
+        local cell = cells[col]
+        if cell then
+            local s = stringify(cell.contents or cell)
+            -- strip grouping and non-numeric decoration, keep digits and the point
+            local num = s:gsub("[,%s]", ""):match("%d[%d%.]*")
+            if num then
+                seen = true
+                local int_part, dec_part = num:match("^(%d*)%.?(%d*)$")
+                int_part = int_part or ""
+                dec_part = dec_part or ""
+                if #int_part > max_int then max_int = #int_part end
+                if #dec_part > max_dec then max_dec = #dec_part end
+            end
+        end
+    end
+    if not seen then return "3.2" end
+    if max_dec == 0 then
+        return tostring(max_int)          -- integer column
+    end
+    return max_int .. "." .. max_dec
+end
+
 -- One wrapping X column per Pandoc alignment: right -> W, centre -> Z,
 -- left/default -> Y. colspecs always has exactly ncols entries (one alignment
 -- each) so this is immune to cell spans; only the mapping matters here.
-local function colspec(tbl, weights)
+local function colspec(tbl, weights, numeric_cols, body_rows)
     local parts = {}
     for j, cs in ipairs(tbl.colspecs) do
         local align = cs[1]
         local w = string.format("%.3f", weights[j])
-        if align == "AlignRight" then
+        if numeric_cols and numeric_cols[j] then
+            -- Decimal-aligned numeric column (siunitx S, else right-aligned X).
+            -- N takes {weight}{table-format}; format sized from the column body.
+            local fmt = numeric_format(body_rows or {}, j)
+            parts[#parts + 1] = "N{" .. w .. "}{" .. fmt .. "}"
+        elseif align == "AlignRight" then
             parts[#parts + 1] = "W{" .. w .. "}"
         elseif align == "AlignCenter" then
             parts[#parts + 1] = "Z{" .. w .. "}"
@@ -240,7 +298,12 @@ end
 -- walk output columns 1..ncols against a column cursor, honouring col_span
 -- (\multicolumn) and carrying row_span coverage across rows via `pending`
 -- (a per-section map: column -> remaining rows to skip).
-local function render_row(cells, ncols, wrap, keep_with_next, pending)
+-- `numeric_cols` (optional set of output-column indices) marks siunitx S
+-- columns. `text_in_numeric` forces any cell landing in such a column to be
+-- brace-wrapped ({txt}) so siunitx treats it as text rather than a number —
+-- used for header/foot rows and any wrapped (label) cell. Body number cells
+-- pass through bare so S can align them on the decimal point.
+local function render_row(cells, ncols, wrap, keep_with_next, pending, numeric_cols, text_in_numeric)
     local out = {}
     local j = 1   -- output column cursor
     local ci = 1  -- index into this row's (possibly short) cell list
@@ -248,14 +311,14 @@ local function render_row(cells, ncols, wrap, keep_with_next, pending)
         if pending[j] and pending[j] > 0 then
             -- covered by a row_span originating above: emit a placeholder so
             -- the following columns stay aligned, and count it down.
-            out[#out + 1] = ""
+            out[#out + 1] = (numeric_cols and numeric_cols[j]) and "{}" or ""
             pending[j] = pending[j] - 1
             j = j + 1
         else
             local cell = cells[ci]
             ci = ci + 1
             if not cell then
-                out[#out + 1] = ""   -- malformed / short row: pad
+                out[#out + 1] = (numeric_cols and numeric_cols[j]) and "{}" or ""   -- pad
                 j = j + 1
             else
                 local cspan = cell.col_span or 1
@@ -266,8 +329,22 @@ local function render_row(cells, ncols, wrap, keep_with_next, pending)
                 local txt = cell_latex(cell.contents)
                 txt = wrap and wrap(txt) or txt
                 if cspan > 1 then
+                    -- A spanning cell is emitted through \multicolumn with a
+                    -- fixed non-S target, so it never confuses an S column.
                     out[#out + 1] = "\\multicolumn{" .. cspan .. "}{"
                         .. multicolumn_align(cell.alignment) .. "}{" .. txt .. "}"
+                elseif numeric_cols and numeric_cols[j] then
+                    -- Single-column cell in a numeric column: brace-wrap text
+                    -- (headers/foot/labels) so S treats it as text; let body
+                    -- numbers through bare for decimal alignment. An empty cell
+                    -- becomes {} so S does not choke on a blank number.
+                    if text_in_numeric then
+                        out[#out + 1] = "{" .. txt .. "}"
+                    elseif txt == "" then
+                        out[#out + 1] = "{}"
+                    else
+                        out[#out + 1] = txt
+                    end
                 else
                     out[#out + 1] = txt
                 end
@@ -432,13 +509,13 @@ local function native_caption_text(tbl)
     return s
 end
 
-local function build_table(tbl, width_override, variant)
+local function build_table(tbl, width_override, variant, numeric_cols)
     variant = variant or "editorial"
     local operational = (variant == "operational")
     local ncols = #tbl.colspecs
     local header_rows, body_rows, foot_rows = collect_rows(tbl)
     local weights = column_weights(ncols, header_rows, body_rows)
-    local spec = colspec(tbl, weights)
+    local spec = colspec(tbl, weights, numeric_cols, body_rows)
     local longest, row_sum_max = table_profile(ncols, header_rows, body_rows)
     local span = table_span(width_override, ncols, #body_rows, longest, row_sum_max)
     local target_width = width_latex_for(span)
@@ -504,7 +581,8 @@ local function build_table(tbl, width_override, variant)
     local head_pending = {}
     for _, cells in ipairs(header_rows) do
         hcells[#hcells + 1] = render_row(cells, ncols,
-            function(t) return head_macro .. "{" .. t .. "}" end, false, head_pending)
+            function(t) return head_macro .. "{" .. t .. "}" end, false, head_pending,
+            numeric_cols, true)   -- header labels are text in a numeric column
     end
     push("\\toprule")
     if operational then
@@ -525,10 +603,12 @@ local function build_table(tbl, width_override, variant)
     local body_pending = {}
     for idx, cells in ipairs(body_rows) do
         local keep_with_next = breakable and idx == (#body_rows - 1)
+        -- Body cells in a numeric column pass through bare (text_in_numeric=false)
+        -- so siunitx aligns them on the decimal point.
         if operational and idx % 2 == 0 then
-            push("\\rowcolor{ncRowShade}" .. render_row(cells, ncols, nil, keep_with_next, body_pending))
+            push("\\rowcolor{ncRowShade}" .. render_row(cells, ncols, nil, keep_with_next, body_pending, numeric_cols, false))
         else
-            push(render_row(cells, ncols, nil, keep_with_next, body_pending))
+            push(render_row(cells, ncols, nil, keep_with_next, body_pending, numeric_cols, false))
         end
     end
 
@@ -538,7 +618,8 @@ local function build_table(tbl, width_override, variant)
         local foot_pending = {}
         for _, cells in ipairs(foot_rows) do
             push(render_row(cells, ncols,
-                function(t) return "\\textbf{" .. t .. "}" end, false, foot_pending))
+                function(t) return "\\textbf{" .. t .. "}" end, false, foot_pending,
+                numeric_cols, true))   -- foot totals rendered as bold text
         end
     end
 
@@ -579,7 +660,10 @@ function Pandoc(doc)
             local width_override = native_width(b) or (meta and meta.width) or nil
             -- Variant: per-table attribute, else the editorial default.
             local variant = native_variant(b) or "editorial"
-            local latex, nrows, estimate, breakable, span = build_table(b, width_override, variant)
+            -- Numeric columns: opt-in set of 1-based indices, else nil.
+            local numeric_cols = native_numeric(b, #b.colspecs)
+            local latex, nrows, estimate, breakable, span =
+                build_table(b, width_override, variant, numeric_cols)
             local lead, header_count, intro = collect_table_lead(out)
             -- Title precedence: explicit figure-meta title, else the native
             -- Pandoc table caption, else none.

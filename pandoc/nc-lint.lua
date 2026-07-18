@@ -38,7 +38,8 @@ local KNOWN_CLASSES = {
 -- Attribute keys allowed on Next Chapter blocks/spans/figures/tables.
 local KNOWN_ATTRS = {
     layout = true, maxh = true, title = true, note = true, caption = true,
-    alt = true, width = true, variant = true, src = true, path = true, tone = true,
+    alt = true, width = true, variant = true, numeric = true, src = true,
+    path = true, tone = true,
     desc = true, part = true, reflow = true, ["lint-allow"] = true,
 }
 -- Lane tones the lane-block box understands.
