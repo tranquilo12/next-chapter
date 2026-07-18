@@ -41,6 +41,26 @@ local function native_width(tbl)
     return w
 end
 
+-- Native table layout override ("text"|"full"|"landscape"|"transpose"|"split"|
+-- "appendix"), or nil. This is the author's explicit intent for how a wide
+-- table degrades; it takes precedence over the automatic ladder. Unknown values
+-- warn once and fall through to the automatic policy.
+local TABLE_LAYOUTS = {
+    text = true, full = true, landscape = true,
+    transpose = true, split = true, appendix = true,
+}
+local function native_layout(tbl)
+    local a = tbl.attr and tbl.attr.attributes
+    local v = a and a.layout or nil
+    if not v or v == "" then return nil end
+    v = v:lower():gsub("%s", "")
+    if TABLE_LAYOUTS[v] then return v end
+    warn_once("table-layout",
+        "unknown table layout=\"" .. v .. "\" — expected text | full | landscape "
+        .. "| transpose | split | appendix; using the automatic policy.")
+    return nil
+end
+
 -- Native table visual variant ("editorial" | "operational"), or nil. Editorial
 -- (booktabs, no header fill, no zebra) is the document default; a table opts
 -- into the filled/zebra look with variant="operational". Unknown values warn
@@ -403,19 +423,124 @@ local function table_profile(ncols, header_rows, body_rows)
     return longest, row_sum_max
 end
 
-local function table_span(width_override, ncols, nrows, longest, row_sum_max)
-    if width_override == "text" or width_override == "full" then
-        return width_override
+-- ---------- Explicit width/layout policy (bounded, legibility-first) ---------
+--
+-- The available character budget of each rendering surface, empirically grounded
+-- in the real preamble geometry (all papers share the text measure; landscape is
+-- constrained by the narrower Letter page):
+--   text       \textwidth       = 5.05in  ~= 74 chars
+--   full       \ncfullwidth  = 7.05in  ~= 104 chars
+--   landscape  rotated page     = 9.5in   ~= 132 chars (Letter is the binding case)
+-- These are documented caps, not open heuristics: the resolver climbs this
+-- ladder until a surface holds every column at a legible width, then stops.
+local SURFACE_CHARS = { text = 74, full = 104, landscape = 132 }
+
+-- The legibility floor: the narrowest data column must be able to show at least
+-- this many characters per line, or the table is judged too cramped for the
+-- surface and the resolver climbs to the next one. Below this, text wraps to a
+-- sliver — the "illegible" state the spec forbids us from papering over with
+-- scale-to-fit. Chosen so a short label/number ("12,400.75", "Story pass")
+-- stays on a small number of lines rather than one glyph per line.
+local MIN_COL_CHARS = 8
+
+-- Narrowest column's character capacity at a surface of `surface_chars` total.
+-- weights are normalized to sum≈ncols, so a column's share is weight/ncols.
+local function min_col_chars(weights, surface_chars, ncols)
+    local min_chars = nil
+    for j = 1, ncols do
+        local weight = weights[j] or 1
+        local chars = surface_chars * weight / ncols
+        if not min_chars or chars < min_chars then min_chars = chars end
     end
-    if ncols <= 3 and nrows <= 8 and longest <= 44 and row_sum_max <= 108 then
+    return min_chars or surface_chars
+end
+
+-- Is every column legible (>= MIN_COL_CHARS) on the named surface?
+local function fits_surface(weights, ncols, surface)
+    return min_col_chars(weights, SURFACE_CHARS[surface], ncols) >= MIN_COL_CHARS
+end
+
+-- The bounded DEFAULT span for a table with no explicit width/layout: small,
+-- shallow, short-celled tables stay in the readable text measure; anything
+-- denser gets the full Tufte span. These are documented bounds (not open
+-- heuristics), preserved from the original policy so existing tables keep their
+-- span. The legibility ladder below only ESCALATES from here, never narrows.
+local DEFAULT_TEXT_MAX_COLS = 3
+local DEFAULT_TEXT_MAX_ROWS = 8
+local DEFAULT_TEXT_MAX_CELL = 44     -- longest single cell (chars)
+local DEFAULT_TEXT_MAX_ROWSUM = 108  -- widest row's summed cell length (chars)
+local function preferred_span(ncols, nrows, longest, row_sum_max)
+    if ncols <= DEFAULT_TEXT_MAX_COLS
+        and nrows <= DEFAULT_TEXT_MAX_ROWS
+        and longest <= DEFAULT_TEXT_MAX_CELL
+        and row_sum_max <= DEFAULT_TEXT_MAX_ROWSUM then
         return "text"
     end
     return "full"
 end
 
+-- Resolve the rendering surface for a table. Precedence:
+--   1. An explicit author `layout=` wins outright (text|full|landscape|
+--      transpose|split|appendix) — authors own their intent, even a tight one.
+--   2. Else start from the bounded default span (or an explicit `width=`), then
+--      climb text -> full -> landscape until every column is legible
+--      (>= MIN_COL_CHARS). The ladder only ever ESCALATES from the starting
+--      span, so a table never renders NARROWER than the bounded default chose.
+--      A loud warning fires whenever we auto-escalate to landscape.
+--   3. If even landscape cannot hold it and no explicit layout was given, mark
+--      it failed: the caller emits a hard error rather than an illegible table.
+-- Returns { span=text|full, landscape=bool, transpose=bool, failed=bool,
+--           mode=<resolved layout string> }.
+local SPAN_LADDER = { "text", "full", "landscape" }
+local function resolve_layout(layout_override, width_override, start_span, weights, ncols, label)
+    -- Explicit author layout takes precedence over everything.
+    if layout_override then
+        if layout_override == "landscape" then
+            return { span = "full", landscape = true, mode = "landscape" }
+        elseif layout_override == "transpose" then
+            return { span = "full", landscape = false, transpose = true, mode = "transpose" }
+        elseif layout_override == "text" or layout_override == "full" then
+            return { span = layout_override, landscape = false, mode = layout_override }
+        end
+        -- split / appendix are recognized intents but not yet distinct renders;
+        -- treat as landscape (the widest legible non-relocating surface) and note it.
+        warn_once("table-layout-" .. layout_override,
+            "table layout=\"" .. layout_override .. "\" is accepted but currently "
+            .. "renders as landscape; split/transpose/appendix relocation is staged "
+            .. "for a later step.")
+        return { span = "full", landscape = true, mode = layout_override }
+    end
+
+    -- Where to start climbing: an explicit width= pins the floor, else the
+    -- bounded default span. We never descend below this starting surface.
+    local floor = width_override or start_span or "full"
+    local start_idx = 1
+    for idx, name in ipairs(SPAN_LADDER) do
+        if name == floor then start_idx = idx; break end
+    end
+
+    for idx = start_idx, #SPAN_LADDER do
+        local surface = SPAN_LADDER[idx]
+        if fits_surface(weights, ncols, surface) then
+            if surface == "landscape" then
+                warn_once("table-auto-landscape",
+                    "table " .. (label or "(unnamed)") .. " is too wide to stay legible "
+                    .. "in the text/full column, so it was rotated to a landscape page. "
+                    .. "Pin this with layout=\"landscape\" (or split/transpose) to "
+                    .. "silence this notice.")
+                return { span = "full", landscape = true, mode = "landscape" }
+            end
+            return { span = surface, landscape = false, mode = surface }
+        end
+    end
+
+    -- Nothing legible and no explicit override: fail rather than shrink.
+    return { span = "full", landscape = true, failed = true, mode = "overflow" }
+end
+
 local function width_chars_for(span)
-    if span == "text" then return 74 end
-    return 108
+    if span == "text" then return SURFACE_CHARS.text end
+    return SURFACE_CHARS.full
 end
 
 local function width_latex_for(span)
@@ -509,7 +634,7 @@ local function native_caption_text(tbl)
     return s
 end
 
-local function build_table(tbl, width_override, variant, numeric_cols)
+local function build_table(tbl, width_override, variant, numeric_cols, layout_override, inner_title)
     variant = variant or "editorial"
     local operational = (variant == "operational")
     local ncols = #tbl.colspecs
@@ -517,19 +642,38 @@ local function build_table(tbl, width_override, variant, numeric_cols)
     local weights = column_weights(ncols, header_rows, body_rows)
     local spec = colspec(tbl, weights, numeric_cols, body_rows)
     local longest, row_sum_max = table_profile(ncols, header_rows, body_rows)
-    local span = table_span(width_override, ncols, #body_rows, longest, row_sum_max)
-    local target_width = width_latex_for(span)
+    local start_span = preferred_span(ncols, #body_rows, longest, row_sum_max)
+
+    -- Resolve the rendering surface with the explicit-first, then legibility-
+    -- driven auto-degrade policy. A table that cannot be held legibly on any
+    -- surface, with no explicit layout override, is a hard error (never shrunk).
+    local id0 = tbl.attr and tbl.attr.identifier
+    if id0 == "" then id0 = nil end
+    local label = native_caption_text(tbl) or id0 or "(unnamed)"
+    local plan = resolve_layout(layout_override, width_override, start_span, weights, ncols, label)
+    if plan.failed then
+        error("[latex-table-layout] table " .. label .. " has " .. ncols
+            .. " columns that cannot be shown legibly even on a landscape page. "
+            .. "Reduce columns, split the table, or set an explicit layout= "
+            .. "(landscape|transpose|split|appendix) to choose how it degrades. "
+            .. "Refusing to scale-to-fit into illegible text.")
+    end
+    local landscape = plan.landscape or false
+    local span = plan.span
+    -- Inside a landscape page the margin column collapses, so a wide table uses
+    -- the (rotated) \textwidth; upright tables keep the text/full distinction.
+    local target_width = landscape and "\\textwidth" or width_latex_for(span)
+    local surface_chars = landscape and SURFACE_CHARS.landscape or width_chars_for(span)
     local estimate = table_height_estimate(
-        ncols, header_rows, body_rows, weights, width_chars_for(span))
-    local breakable = should_break_table(ncols, estimate, span)
+        ncols, header_rows, body_rows, weights, surface_chars)
+    -- A landscape table already lives on its own page, so it is not additionally
+    -- broken; upright tables promote to a breakable longtable when tall.
+    local breakable = (not landscape) and should_break_table(ncols, estimate, span)
 
     -- tabularx cannot vertically merge cells (multirow is not loaded); warn once
     -- per table so the loss of a visual merge is visible, then fall back to
     -- placeholder accounting that keeps every column and cell aligned.
     if has_row_span(header_rows) or has_row_span(body_rows) or has_row_span(foot_rows) then
-        local id = tbl.attr and tbl.attr.identifier
-        if id == "" then id = nil end
-        local label = native_caption_text(tbl) or id or "(unnamed)"
         local warn = (pandoc.log and pandoc.log.warn)
             or function(m) io.stderr:write("[latex-table-layout] " .. m .. "\n") end
         warn("table '" .. label .. "' has vertical (row_span) merges; "
@@ -548,6 +692,18 @@ local function build_table(tbl, width_override, variant, numeric_cols)
         push("\\hypertarget{" .. tbl.attr.identifier .. "}{}\\label{" .. tbl.attr.identifier .. "}")
     end
 
+    -- A landscape table gets its own rotated page. Inside it the margin column
+    -- collapses (marginparwidth=0), so the table uses the full rotated
+    -- \textwidth with no fullwidth/adjustwidth bleed and no longtable breaking.
+    if landscape then
+        push("\\begin{nclandscapepage}")
+        -- Keep the table's title WITH the table on the rotated page (otherwise it
+        -- strands on the preceding portrait page). The caller passes the already
+        -- rendered heading LaTeX; upright tables emit their heading in the block
+        -- stream instead (see Pandoc()).
+        if inner_title then push(inner_title) end
+    end
+
     push("\\begingroup")
     push("\\footnotesize\\setlength{\\tabcolsep}{4.7pt}\\renewcommand{\\arraystretch}{1.18}")
     push("\\emergencystretch=1.5em\\relax")
@@ -556,9 +712,11 @@ local function build_table(tbl, width_override, variant, numeric_cols)
     -- text box must widen to \ncfullwidth. Non-breaking (tabularx) does that
     -- with the `fullwidth` adjustwidth environment; a breakable longtable can't
     -- live inside a list, so it balances its own outer glue with a negative
-    -- \LTright instead. Text-width tables need neither.
-    local full = (span ~= "text")
-    if breakable then
+    -- \LTright instead. Text-width and landscape tables need neither.
+    local full = (span ~= "text") and not landscape
+    if landscape then
+        push("\\noindent\\begin{tabularx}{" .. target_width .. "}{" .. spec .. "}")
+    elseif breakable then
         if full then
             push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{-\\dimexpr\\marginparsep+\\marginparwidth\\relax}")
         else
@@ -631,8 +789,11 @@ local function build_table(tbl, width_override, variant, numeric_cols)
         if full then push("\\end{fullwidth}") end
     end
     push("\\endgroup")
+    if landscape then
+        push("\\end{nclandscapepage}")
+    end
 
-    return table.concat(L, "\n"), #body_rows, estimate, breakable, span
+    return table.concat(L, "\n"), #body_rows, estimate, breakable, span, landscape
 end
 
 -- Block-level pass so a table can carry the heading immediately above it onto
@@ -662,41 +823,57 @@ function Pandoc(doc)
             local variant = native_variant(b) or "editorial"
             -- Numeric columns: opt-in set of 1-based indices, else nil.
             local numeric_cols = native_numeric(b, #b.colspecs)
-            local latex, nrows, estimate, breakable, span =
-                build_table(b, width_override, variant, numeric_cols)
-            local lead, header_count, intro = collect_table_lead(out)
+            -- Layout override (text|full|landscape|transpose|split|appendix).
+            local layout_override = native_layout(b)
             -- Title precedence: explicit figure-meta title, else the native
-            -- Pandoc table caption, else none.
+            -- Pandoc table caption, else none. Computed BEFORE build_table so a
+            -- landscape table can carry its heading onto the rotated page.
             local title = (meta and meta.title) or native_caption_text(b)
             local note = meta and meta.note or nil
             local explanation = meta and meta.body or nil
-
-            -- Keep a heading/short intro/table opening together. Non-breaking
-            -- tables reserve the estimated full table; long xltabular tables
-            -- reserve only the heading, intro, header row, and first body rows.
-            local lead_need = 0.06 * header_count
-            if intro then lead_need = lead_need + 0.07 end
-            if title or note then lead_need = lead_need + 0.06 end
-            if explanation then lead_need = lead_need + 0.04 end
-            local need
-            if breakable then
-                need = 0.22 + lead_need
-                if nrows <= 3 then need = need + nrows * 0.035 end
-                if need > 0.58 then need = 0.58 end
-            else
-                need = estimate + lead_need
-                if span == "text" and need < 0.20 then need = 0.20 end
-                if span ~= "text" and need < 0.26 then need = 0.26 end
-                if need > 0.86 then need = 0.86 end
-            end
-            out[#out + 1] = pandoc.RawBlock("latex",
-                "\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
-            for _, block in ipairs(lead) do out[#out + 1] = block end
             local heading = figure_title(title, note, "Table")
-            if heading then out[#out + 1] = heading end
-            out[#out + 1] = pandoc.RawBlock("latex", latex)
-            local expl = figure_explanation(explanation)
-            if expl then out[#out + 1] = expl end
+            local heading_tex = heading and heading.text or nil
+            local latex, nrows, estimate, breakable, span, landscape =
+                build_table(b, width_override, variant, numeric_cols, layout_override, heading_tex)
+            local lead, header_count, intro = collect_table_lead(out)
+
+            if landscape then
+                -- A landscape table owns its own rotated page (the environment
+                -- issues its own page break), so a \needspace reservation is
+                -- meaningless. The lead heading/intro stay on the preceding page;
+                -- the table's own title is emitted INSIDE the rotated block by
+                -- build_table (heading_tex), so it is not repeated here.
+                for _, block in ipairs(lead) do out[#out + 1] = block end
+                out[#out + 1] = pandoc.RawBlock("latex", latex)
+                local expl = figure_explanation(explanation)
+                if expl then out[#out + 1] = expl end
+            else
+                -- Keep a heading/short intro/table opening together. Non-breaking
+                -- tables reserve the estimated full table; long xltabular tables
+                -- reserve only the heading, intro, header row, and first body rows.
+                local lead_need = 0.06 * header_count
+                if intro then lead_need = lead_need + 0.07 end
+                if title or note then lead_need = lead_need + 0.06 end
+                if explanation then lead_need = lead_need + 0.04 end
+                local need
+                if breakable then
+                    need = 0.22 + lead_need
+                    if nrows <= 3 then need = need + nrows * 0.035 end
+                    if need > 0.58 then need = 0.58 end
+                else
+                    need = estimate + lead_need
+                    if span == "text" and need < 0.20 then need = 0.20 end
+                    if span ~= "text" and need < 0.26 then need = 0.26 end
+                    if need > 0.86 then need = 0.86 end
+                end
+                out[#out + 1] = pandoc.RawBlock("latex",
+                    "\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
+                for _, block in ipairs(lead) do out[#out + 1] = block end
+                if heading then out[#out + 1] = heading end
+                out[#out + 1] = pandoc.RawBlock("latex", latex)
+                local expl = figure_explanation(explanation)
+                if expl then out[#out + 1] = expl end
+            end
         else
             out[#out + 1] = b
         end

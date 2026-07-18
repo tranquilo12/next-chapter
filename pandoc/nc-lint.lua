@@ -22,7 +22,12 @@ local REQUIRED_META = { "title" }
 local ENUMS = {
     paper = { a4 = true, letter = true },
     palette = { default = true, conservative = true },
-    layout = { portrait = true, landscape = true },
+    -- layout= is shared by diagrams (portrait|landscape) and tables
+    -- (text|full|landscape|transpose|split|appendix); accept the union.
+    layout = {
+        portrait = true, landscape = true,
+        text = true, full = true, transpose = true, split = true, appendix = true,
+    },
     width = { text = true, full = true },
     variant = { editorial = true, operational = true },
     reflow = { lr = true },

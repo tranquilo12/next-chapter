@@ -190,6 +190,18 @@ Small lookup tables stay at text width; denser tables expand to the full Tufte s
 
 Decimal alignment uses `siunitx`; where it is unavailable in the build's TeX tree, numeric columns fall back to right-aligned text (no build ever fails over it).
 
+**Wide tables.** By default a table stays in the text measure when it is small, widens to the full Tufte span when denser, and — only if its narrowest column would otherwise become illegibly thin — rotates onto a landscape page (with a build warning). Tables are never shrunk to fit. To pin the behaviour, set `layout=` on the caption:
+
+- `layout="text"` / `layout="full"` — force the text measure or the full span.
+- `layout="landscape"` — always rotate onto a dedicated landscape page.
+- `layout="transpose"` / `layout="split"` / `layout="appendix"` — accepted intents for very wide tables (currently render as landscape; dedicated handling is staged).
+
+```markdown
+: Quarterly plan by workstream. {#tbl-plan layout="landscape"}
+```
+
+A table too wide to stay legible even in landscape, with no explicit `layout=`, fails the build with an actionable message — reduce columns, split it, or choose an explicit `layout=`.
+
 > **Deprecated:** setting a table's width/title via a trailing `::: {.figure-meta}` block still works but warns and fails the linter. Put them on the native caption instead.
 
 ## Symbols, currency, and emoji
