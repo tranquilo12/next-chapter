@@ -220,6 +220,7 @@ A table too wide to stay legible even in landscape, with no explicit `layout=`, 
 - **Currency `$`** renders literally (e.g. `$20`, `$1.88`). Dollar-math is disabled, so you don't need to escape currency amounts.
 - **Math/rating symbols render** and are safe anywhere, including inside table cells: `≥ ≤ ≠ ≈ × ÷ ± · → ← ↔ … ★ ☆ ✓ ✗`. These are mapped to always-available glyphs, so they survive even if the preferred fonts aren't installed.
 - **Pictographic emoji are not rendered** (🚀, ☕, 🎉, ✅, ❌ and friends). Use words or the supported marks above instead — e.g. `✓`/`✗` rather than `✅`/`❌`, or plain "Yes"/"No". The linter warns on unsupported glyphs. (`✅`/`❌` are mapped to `✓`/`✗` as a fallback, but prefer the plain marks.)
+- **Task-list checkboxes** work: `- [x]` renders as a ruled box with a paprika check (done) and `- [ ]` as an empty ruled box (todo). The raw ballot glyphs `☐ ☑ ☒` map to the same marks, so a checklist reads cleanly rather than as the font's default boxed-times.
 - **Strikethrough** (`~~text~~`), **superscript** (`^x^`) and **subscript** (`~x~`) work, including inside tables.
 
 ## Horizontal rules

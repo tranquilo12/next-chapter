@@ -92,6 +92,20 @@
 \newunicodechar{✘}{\ding{55}}
 \newunicodechar{✅}{\ding{51}}
 \newunicodechar{❌}{\ding{55}}
+% Task-list checkboxes. Pandoc's LaTeX writer emits `- [x]`/`- [ ]` list items
+% as \item[$\boxtimes$] / \item[$\square$] (math-mode markers), NOT the Unicode
+% char — so we override those two commands rather than \newunicodechar. The
+% default \boxtimes reads as a "cancelled" boxed-times; map done -> a ruled box
+% with a paprika check, todo -> an empty ruled box. Sized to sit inline in the
+% list label. \AtBeginDocument so amssymb's originals are defined first.
+\newcommand{\nccheckedbox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
+  \fcolorbox{ncRule}{white}{\scriptsize\color{ncPrimary}\ding{51}}}}
+\newcommand{\ncemptybox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
+  \fcolorbox{ncRule}{white}{\scriptsize\phantom{\ding{51}}}}}
+\AtBeginDocument{%
+  \renewcommand{\boxtimes}{\mbox{\nccheckedbox}}%
+  \renewcommand{\square}{\mbox{\ncemptybox}}%
+}
 
 % ---------- Next Chapter palette ----------
 \definecolor{ncPrimary}{HTML}{A63A1E}  % paprika red
