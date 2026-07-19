@@ -49,11 +49,16 @@ local function script_dir()
 end
 
 local HEADER_PATH = script_dir() .. "/pdf-header.tex"
+-- The accessible profile injects a parallel, tagging-safe preamble subset
+-- instead of the full production header (which loads tagging-incompatible
+-- constructs — titlesec/tcolorbox/marginnote/fancyhdr — and luatex deps the
+-- subset avoids). Selected in Meta() by build profile.
+local HEADER_PATH_ACCESSIBLE = script_dir() .. "/pdf-header-accessible.tex"
 
-local function inject_header_blocks()
-    local header_file = io.open(HEADER_PATH, "r")
+local function inject_header_blocks(header_path)
+    local header_file = io.open(header_path, "r")
     if not header_file then
-        error("metadata.lua: unable to read pdf-header.tex at " .. HEADER_PATH)
+        error("metadata.lua: unable to read header at " .. header_path)
     end
 
     local header_contents = header_file:read("*a")
@@ -174,7 +179,15 @@ function Meta(meta)
         return nil
     end
 
-    local blocks = inject_header_blocks()
+    -- Select the preamble by build profile: the accessible profile gets the
+    -- tagging-safe subset; every other profile gets the full production header.
+    local profile = env_profile()
+    local header_path = HEADER_PATH
+    if profile == "accessible" then
+        header_path = HEADER_PATH_ACCESSIBLE
+    end
+
+    local blocks = inject_header_blocks(header_path)
     append_definition(blocks, "ncsubtitle", clean_scalar(meta.subtitle))
     local authors = meta_author_text(meta.author)
     if authors then
@@ -187,7 +200,6 @@ function Meta(meta)
     append_definition(blocks, "ncdocnumber", clean_scalar(meta.docnumber))
     append_definition(blocks, "ncconfidential", clean_scalar(meta.confidential))
     append_definition(blocks, "nccontact", clean_scalar(meta.contact))
-    local profile = env_profile()
     append_definition(blocks, "ncprofile", profile, true)
 
     -- Accessible profile: turn on Pandoc's `pdfstandard` support so the STOCK

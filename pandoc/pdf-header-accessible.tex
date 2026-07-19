@@ -1,0 +1,507 @@
+%==============================================================
+%  Next Chapter — ACCESSIBLE (tagged PDF/UA-2) preamble subset
+%  Engine: LuaLaTeX ONLY (tagging is LuaLaTeX-only).
+%  Loaded by metadata.lua INSTEAD of pdf-header.tex when the build
+%  profile is `accessible`. Pandoc's stock template emits
+%  \DocumentMetadata{pdfstandard=ua-2,tagging=on,xmp=true} before
+%  \documentclass (driven by the pdfstandard variable metadata.lua sets),
+%  so this file is a normal preamble chunk — its only job is to provide a
+%  TAGGING-SAFE implementation of the Next Chapter design-system macro interface.
+%
+%  This is deliberately a PARALLEL file to pdf-header.tex, not a fork of it.
+%  The production header loads constructs the LaTeX tagging project lists as
+%  incompatible (titlesec, tcolorbox, marginnote, fancyhdr, changepage,
+%  pdflscape) and pulls luatex deps the accessible subset avoids. Here those
+%  families are re-expressed with plain, well-tagged primitives:
+%    * headings   -> default LaTeX sectioning (tags cleanly; no titlesec)
+%    * callouts   -> titled paragraph blocks with a colour rule (no tcolorbox)
+%    * asides     -> inline parentheticals (no marginnote / out-of-flow notes)
+%    * page style -> plain (page number auto-artifacted; no fancyhdr)
+%    * full width -> plain text-width block (no changepage)
+%    * landscape  -> upright full-width block (rotation is a reading-order
+%                    hazard; no pdflscape)
+%  The SAFE families — fontspec cascade, xcolor palette, geometry, the
+%  booktabs/tabularx/xltabular/multirow/array/colortbl table stack, and the
+%  Unicode/robustness mappings — are reused VERBATIM from the production header
+%  because the tagging project lists them as compatible.
+%==============================================================
+
+% ---------- Packages (tagging-compatible subset) ----------
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{multirow}   % genuine vertical cell merges (row_span > 1)
+% siunitx: same \IfFileExists guard as production. The tagging project lists
+% siunitx as only partially compatible, so numeric columns stay opt-in; when the
+% package is absent the N column degrades to plain right-aligned text.
+\newif\ifncsiunitx
+\IfFileExists{siunitx.sty}{%
+  \ncsiunitxtrue
+  \usepackage{siunitx}%
+  \sisetup{
+    detect-all,
+    input-ignore = {,},
+    input-decimal-markers = {.},
+    group-separator = {,},
+    group-minimum-digits = 4,
+    table-align-text-before = false,
+    table-align-text-after = false
+  }%
+}{%
+  \ncsiunitxfalse
+}
+\usepackage{ragged2e}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage{needspace}
+\usepackage{graphicx}
+\usepackage{etoolbox}
+\usepackage{fontspec}
+% titling only for its storage macros (\thetitle/\thedate/\theauthor), which our
+% custom \maketitle reads. We override \maketitle entirely, so titling's own
+% title typesetting never runs — no tagging impact.
+\usepackage{titling}
+% NOTE: hyperref is loaded by Pandoc's stock template (as in the production
+% path); we only \hypersetup it below. Do NOT load it here — double-loading
+% under \DocumentMetadata risks option clashes.
+
+% ---------- Robustness: symbols, strikeout, filter-safe macros ----------
+% Identical to production: the table filter renders cells to raw LaTeX, hiding
+% some inline features from Pandoc's feature detection, so we provide them
+% unconditionally, and map common Unicode symbols to always-present glyphs.
+\usepackage{newunicodechar}
+\usepackage{pifont}
+\usepackage[normalem]{ulem}
+\AtBeginDocument{%
+  \providecommand{\st}[1]{\sout{#1}}%
+  \providecommand{\passthrough}[1]{#1}%
+}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≠}{\ensuremath{\neq}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{÷}{\ensuremath{\div}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{·}{\ensuremath{\cdot}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+\newunicodechar{…}{\ldots}
+\newunicodechar{★}{\ding{72}}
+\newunicodechar{☆}{\ding{73}}
+\newunicodechar{✓}{\ding{51}}
+\newunicodechar{✔}{\ding{51}}
+\newunicodechar{✗}{\ding{55}}
+\newunicodechar{✘}{\ding{55}}
+\newunicodechar{✅}{\ding{51}}
+\newunicodechar{❌}{\ding{55}}
+% Task-list checkboxes — same override strategy as production (Pandoc emits
+% \item[$\boxtimes$] / \item[$\square$] math markers, not the Unicode char).
+\newcommand{\nccheckedbox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
+  \fcolorbox{ncRule}{white}{\scriptsize\color{ncPrimary}\ding{51}}}}
+\newcommand{\ncemptybox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
+  \fcolorbox{ncRule}{white}{\scriptsize\phantom{\ding{51}}}}}
+\AtBeginDocument{%
+  \renewcommand{\boxtimes}{\mbox{\nccheckedbox}}%
+  \renewcommand{\square}{\mbox{\ncemptybox}}%
+}
+
+% ---------- Next Chapter palette (verbatim — xcolor is tagging-safe) ----------
+\definecolor{ncPrimary}{HTML}{A63A1E}
+\definecolor{ncDark}{HTML}{7A2412}
+\definecolor{ncAccent}{HTML}{DE9A00}
+\definecolor{ncInk}{HTML}{26282C}
+\definecolor{ncRule}{HTML}{BFBDB5}
+\definecolor{ncRowShade}{HTML}{F7EFE4}
+\definecolor{ncHeadBg}{HTML}{A63A1E}
+\definecolor{ncTint}{HTML}{FBEAD6}
+\definecolor{ncTintDeep}{HTML}{F1DCC0}
+\definecolor{ncMuted}{HTML}{6B5B4B}
+% Conservative palette variant.
+\definecolor{consPrimary}{HTML}{3A5A7A}
+\definecolor{consDark}{HTML}{2A4055}
+\definecolor{consAccent}{HTML}{7A8A9A}
+\definecolor{consInk}{HTML}{2C2E33}
+\definecolor{consRule}{HTML}{B5B8BD}
+\definecolor{consRowShade}{HTML}{EEF0F3}
+\definecolor{consHeadBg}{HTML}{3A5A7A}
+\definecolor{consTint}{HTML}{E8EDF1}
+\definecolor{consTintDeep}{HTML}{D5DCE3}
+\definecolor{consMuted}{HTML}{5A6068}
+% Print palette (kept so \ncapplyprintpalette is well-defined; the accessible
+% profile does not use it, but documents/macros reference the command).
+\definecolor{printPrimary}{HTML}{333333}
+\definecolor{printDark}{HTML}{222222}
+\definecolor{printAccent}{HTML}{4D4D4D}
+\definecolor{printInk}{HTML}{1A1A1A}
+\definecolor{printRule}{gray}{0.45}
+\definecolor{printRowShade}{gray}{0.95}
+\definecolor{printHeadBg}{gray}{0.93}
+\definecolor{printTint}{gray}{0.985}
+\definecolor{printTintDeep}{gray}{0.96}
+\definecolor{printMuted}{gray}{0.56}
+% Source-map lane colours (used by lanebox).
+\definecolor{laneCommercial}{HTML}{1D4ED8}
+\definecolor{laneRegulatory}{HTML}{15803D}
+\definecolor{laneExecution}{HTML}{B45309}
+\definecolor{laneLogistics}{HTML}{6D28D9}
+\definecolor{laneAsset}{HTML}{B91C1C}
+\definecolor{laneProcurement}{HTML}{0369A1}
+\definecolor{laneEvidence}{HTML}{374151}
+
+\newcommand{\ncprofile}{compatibility}
+\newcommand{\ncpalette}{}
+\newcommand{\ncapplypalette}{%
+  \ifdefstring{\ncpalette}{conservative}{%
+    \colorlet{ncPrimary}{consPrimary}%
+    \colorlet{ncDark}{consDark}%
+    \colorlet{ncAccent}{consAccent}%
+    \colorlet{ncInk}{consInk}%
+    \colorlet{ncRule}{consRule}%
+    \colorlet{ncRowShade}{consRowShade}%
+    \colorlet{ncHeadBg}{consHeadBg}%
+    \colorlet{ncTint}{consTint}%
+    \colorlet{ncTintDeep}{consTintDeep}%
+    \colorlet{ncMuted}{consMuted}%
+  }{}%
+}
+% Print palette/link helpers are defined as (effectively) no-ops for accessible —
+% the accessible profile is never `print`, so the \ifdefstring guards fall
+% through. They exist only so documents that reference the commands compile.
+\newcommand{\ncapplyprintlinks}{%
+  \ifdefstring{\ncprofile}{print}{%
+    \hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black,%
+      filecolor=black,linkbordercolor=black,urlbordercolor=black,%
+      citebordercolor=black,filebordercolor=black}%
+  }{}%
+}
+\newcommand{\ncapplyprintpalette}{%
+  \ifdefstring{\ncprofile}{print}{%
+    \colorlet{ncPrimary}{printPrimary}%
+    \colorlet{ncDark}{printDark}%
+    \colorlet{ncAccent}{printAccent}%
+    \colorlet{ncInk}{printInk}%
+    \colorlet{ncRule}{printRule}%
+    \colorlet{ncRowShade}{printRowShade}%
+    \colorlet{ncHeadBg}{printHeadBg}%
+    \colorlet{ncTint}{printTint}%
+    \colorlet{ncTintDeep}{printTintDeep}%
+    \colorlet{ncMuted}{printMuted}%
+    \ncapplyprintlinks%
+  }{}%
+}
+
+% ---------- Context-aware fonts (verbatim cascade — fontspec is engine-agnostic
+% and embeds Libertinus identically under lualatex) ----------
+\IfFontExistsTF{TeX Gyre Pagella}{%
+  \setmainfont{TeX Gyre Pagella}[Numbers=OldStyle]%
+}{\IfFontExistsTF{texgyrepagella-regular.otf}{%
+  \setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,%
+    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic,Numbers=OldStyle]%
+}{}}
+\IfFontExistsTF{Libertinus Sans}{%
+  \setsansfont{Libertinus Sans}[Scale=0.92]%
+}{\IfFontExistsTF{libertinussans-regular.otf}{%
+  \setsansfont{libertinussans}[Extension=.otf,UprightFont=*-regular,%
+    ItalicFont=*-italic,BoldFont=*-bold,Scale=0.92]%
+}{\IfFontExistsTF{TeX Gyre Heros}{%
+  \setsansfont{TeX Gyre Heros}[Scale=0.92]%
+}{\IfFontExistsTF{texgyreheros-regular.otf}{%
+  \setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,%
+    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic,Scale=0.92]%
+}{}}}}
+\IfFontExistsTF{Libertinus Display}{%
+  \newfontfamily\ncdisplay{Libertinus Display}[AutoFakeBold=2.5]%
+}{\IfFontExistsTF{libertinusserifdisplay-regular.otf}{%
+  \newfontfamily\ncdisplay{libertinusserifdisplay}[Extension=.otf,%
+    UprightFont=*-regular,AutoFakeBold=2.5,%
+    ItalicFont=libertinusserif-italic.otf,%
+    BoldItalicFont=libertinusserif-bolditalic.otf]%
+}{\IfFontExistsTF{TeX Gyre Adventor}{%
+  \newfontfamily\ncdisplay{TeX Gyre Adventor}%
+}{\IfFontExistsTF{texgyreadventor-regular.otf}{%
+  \newfontfamily\ncdisplay{texgyreadventor}[Extension=.otf,UprightFont=*-regular,%
+    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic]%
+}{%
+  \newcommand{\ncdisplay}{\sffamily}%
+}}}}
+\IfFontExistsTF{Libertinus Serif}{%
+  \newfontfamily\ncserif{Libertinus Serif}%
+}{\IfFontExistsTF{libertinusserif-regular.otf}{%
+  \newfontfamily\ncserif{libertinusserif}[Extension=.otf,%
+    UprightFont=*-regular,ItalicFont=*-italic,%
+    BoldFont=*-bold,BoldItalicFont=*-bolditalic]%
+}{%
+  \newcommand{\ncserif}{\rmfamily}%
+}}
+\IfFontExistsTF{DejaVu Sans Mono}{%
+  \setmonofont{DejaVu Sans Mono}[Scale=0.80]%
+}{\IfFontExistsTF{DejaVuSansMono.ttf}{%
+  \setmonofont{DejaVuSansMono}[Extension=.ttf,UprightFont=*,BoldFont=*-Bold,%
+    ItalicFont=*-Oblique,BoldItalicFont=*-BoldOblique,Scale=0.80]%
+}{%
+  \IfFontExistsTF{TeX Gyre Cursor}{\setmonofont{TeX Gyre Cursor}[Scale=0.86]}{}%
+}}
+
+% ---------- Geometry (verbatim; geometry is tagging-safe) ----------
+% The accessible profile keeps the same page/measure as production so long-report
+% pagination stays comparable (the promotion gate compares pagination to digital).
+% With no margin notes the wide outer margin is mostly whitespace here; that is a
+% visual-quality item for the promotion gate, not a correctness issue.
+\newcommand{\ncpaper}{letter}
+\newcommand{\ncsetpapergeometry}{%
+  \ifdefstring{\ncpaper}{a4}{%
+    \geometry{paperwidth=8.2677in,paperheight=11.6929in,top=1in,bottom=1.1in,%
+      left=1in,textwidth=5.05in,marginparsep=0.3in,marginparwidth=1.7in,%
+      headheight=15pt,headsep=18pt,footskip=14pt}%
+  }{%
+    \geometry{paperwidth=8.5in,paperheight=11in,top=1in,bottom=1.1in,%
+      left=1in,textwidth=5.05in,marginparsep=0.3in,marginparwidth=1.7in,%
+      headheight=15pt,headsep=18pt,footskip=14pt}%
+  }%
+}
+\newlength{\ncfullwidth}
+\AtBeginDocument{%
+  \ncsetpapergeometry%
+  \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}%
+  \ncapplypalette%
+  \ncapplyprintpalette%
+}
+% fullwidth / \ncfullbox: plain text-width block (no changepage). Content that
+% was full-bleed in production stays within the text measure here, in reading
+% order. \ncfullwidth is available for widths that referenced it.
+\newenvironment{fullwidth}{\par\begingroup}{\par\endgroup}
+\newcommand{\ncfullbox}[1]{\par\noindent\begin{center}#1\end{center}\par}
+
+% ---------- Body text ----------
+\linespread{1.08}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+\color{ncInk}
+\setlist[itemize]{leftmargin=1.3em, topsep=3pt, itemsep=2.5pt, parsep=0pt}
+\setlist[enumerate]{leftmargin=1.6em, topsep=3pt, itemsep=2.5pt, parsep=0pt}
+
+% ---------- Section numbering + headings (DEFAULT sectioning — no titlesec) ----------
+% The LaTeX tagging project lists titlesec as incompatible. The accessible profile
+% therefore uses standard LaTeX sectioning, which the tagging code hooks to emit
+% correct H1/H2/H3 structure. We recolour via the standard font hooks only (this
+% does not touch the sectioning tag structure). \ncsecnum is provided as a
+% harmless no-op for any document/filter that references it.
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{1}
+\providecommand{\ncsecnum}[1]{#1}
+% Colour the default headings without replacing the sectioning commands: patch the
+% internal format hooks that \@startsection already calls, so tagging is untouched.
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {1.7\baselineskip}{0.7\baselineskip}%
+  {\ncserif\LARGE\bfseries\color{ncDark}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {1.15\baselineskip}{0.35\baselineskip}%
+  {\sffamily\large\bfseries\color{ncDark}}}
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}%
+  {0.8\baselineskip}{0.25\baselineskip}%
+  {\sffamily\normalsize\bfseries\color{ncPrimary}}}
+\makeatother
+% Keep headings off page feet (same reservations as production B2).
+\preto{\section}{\needspace{8\baselineskip}}
+\preto{\subsection}{\needspace{4\baselineskip}}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+
+% ---------- Page style: plain (no fancyhdr) ----------
+% Running headers/footers are page furniture; under tagging the plain page number
+% is emitted as an artifact automatically. \ncfooter is provided for documents
+% that reference it (rendered nowhere by default on the accessible path).
+\newcommand{\ncfooter}{\thetitle}
+\pagestyle{plain}
+
+% ---------- Links ----------
+\AtBeginDocument{%
+  \hypersetup{colorlinks=true,linkcolor=ncDark,urlcolor=ncPrimary,%
+    citecolor=ncPrimary,linktoc=all}%
+  \ncapplyprintlinks%
+}
+
+% ---------- Contents (default \tableofcontents — no titletoc) ----------
+% The annotated-TOC helpers (\nctocdesc / \nctocpart) write extra paragraphs
+% into the .toc in production. On the accessible path they are NO-OPS so the tagged
+% TOC stays a clean, well-structured reading-order list. \nctocdescline is
+% provided in case a previously-written .toc/.aux still references it.
+\newcommand{\nctocdescline}[1]{}
+\newcommand{\nctocdesc}[1]{}
+\newcommand{\nctocpart}[1]{}
+
+% ---------- Callout blocks (titled paragraph + colour rule — no tcolorbox) ----------
+% Each production tcolorbox becomes a tagging-safe titled block: a thin colour rule,
+% an optional bold title, then the body as ordinary tagged paragraphs. No floating,
+% no box internals for the tagger to choke on; reading order is exactly as authored.
+% (No `@` in these internal names — this preamble chunk is injected without
+% \makeatletter, so `@` would not be a letter here and the definition would break.)
+\newcommand{\nccalloutrule}[1]{\par\addvspace{6pt}%
+  {\color{#1}\hrule height 2pt}\addvspace{4pt}}
+\newcommand{\nccalloutclose}{\par\addvspace{8pt}}
+% nccontentsnote: the "how to read this" intro block under Contents.
+\newenvironment{nccontentsnote}{%
+  \nccalloutrule{ncAccent}\begingroup\sffamily\small\color{ncInk}%
+}{\endgroup\nccalloutclose}
+% gatebox: a "GATE" labelled block.
+\newenvironment{gatebox}{%
+  \nccalloutrule{ncPrimary}%
+  {\sffamily\bfseries\scriptsize\color{ncPrimary}GATE}\par\addvspace{2pt}%
+  \begingroup\color{ncInk}%
+}{\endgroup\nccalloutclose}
+% calloutbox[title]: a generic "At a glance" panel.
+\newenvironment{calloutbox}[1][At a glance]{%
+  \nccalloutrule{ncPrimary}%
+  {\sffamily\bfseries\normalsize\color{ncDark}#1}\par\addvspace{2pt}%
+  \begingroup\color{ncInk}%
+}{\endgroup\nccalloutclose}
+% lanebox{color}{title}: a source-map lane explanation.
+\newenvironment{lanebox}[2]{%
+  \nccalloutrule{#1}%
+  {\sffamily\bfseries\normalsize\color{#1}#2}\par\addvspace{2pt}%
+  \begingroup\color{ncInk}%
+}{\endgroup\nccalloutclose}
+
+% ---------- Story steps / labels (plain titled blocks — no tcolorbox) ----------
+% \storystep{num}{title}{body}{deeper}: number + title on one line, body below.
+% The "go deeper" pointer (#4) is appended inline as a muted note so no content is
+% lost from the reading order.
+\newcommand{\storystep}[4]{%
+  \par\addvspace{8pt}\noindent
+  {\sffamily\bfseries\color{ncDark}#1.\hspace{0.4em}#2}\par\addvspace{2pt}%
+  {\color{ncInk}#3\par}%
+  \ifstrempty{#4}{}{\addvspace{2pt}{\sffamily\footnotesize\color{ncMuted}%
+    Go deeper: #4\par}}%
+  \addvspace{6pt}}
+\newcommand{\storylabel}[1]{%
+  \par\addvspace{5pt}\noindent{\sffamily\bfseries\footnotesize\color{ncPrimary}%
+  \MakeUppercase{#1}}\par\addvspace{1pt}}
+
+% ---------- Asides (INLINE — no marginnote / out-of-flow notes) ----------
+% Margin notes are out-of-flow, a classic reading-order hazard. On the accessible
+% path every aside is set inline as a muted parenthetical, in reading order.
+\newcommand{\ncinlineaside}[1]{%
+  \begingroup\itshape\footnotesize\color{ncMuted}%
+  \,(#1)\,\endgroup}
+\newcommand{\aside}[1]{\ncinlineaside{#1}}
+\providecommand{\marginnote}[2][]{\ncinlineaside{#2}}
+% Margin figure -> inline centred figure with caption (in reading order).
+\newcommand{\marginfig}[2]{\par\begin{center}%
+  \includegraphics[width=0.6\linewidth]{#1}\par\vspace{2pt}%
+  {\sffamily\scriptsize\color{ncMuted}#2}\end{center}\par}
+% Figure title helpers -> bold title paragraph (drop the margin note variant's note
+% into an inline aside so nothing is lost).
+\newcommand{\ncfiguretitle}[1]{%
+  \par\addvspace{6pt}\noindent{\sffamily\bfseries\small\color{ncPrimary}#1}%
+  \par\addvspace{4pt}}
+\newcommand{\ncfiguretitlewithnote}[2]{%
+  \par\addvspace{6pt}\noindent{\sffamily\bfseries\small\color{ncPrimary}#2}%
+  \ \ncinlineaside{#1}\par\addvspace{4pt}}
+\newenvironment{ncfigureexplanation}{%
+  \par\addvspace{4pt}\begingroup\small\color{ncMuted}\RaggedRight
+}{\par\endgroup\addvspace{3pt}}
+
+% ---------- Landscape -> upright full-width block (no pdflscape rotation) ----------
+% A rotated page breaks logical reading order for assistive tech, so wide content
+% is rendered upright and full-measure here, in order. The environments keep the
+% same names/arities the table+diagram filters emit.
+\newenvironment{nclandscapepage}{%
+  \par\addvspace{8pt}\begingroup\setlength{\parindent}{0pt}\RaggedRight
+}{\par\endgroup\addvspace{8pt}}
+\newcommand{\nclandscapediagram}[2][0.80\textheight]{%
+  \par\addvspace{8pt}\begin{center}%
+    \includegraphics[width=\linewidth,keepaspectratio]{#2}%
+  \end{center}\par\addvspace{8pt}}
+\newenvironment{nclandscapecaption}{%
+  \par\addvspace{4pt}\begingroup\small\color{ncMuted}\RaggedRight
+}{\par\endgroup\addvspace{3pt}}
+
+% ---------- Table helpers (verbatim — the whole stack is tagging-compatible) ----------
+\newcolumntype{Y}[1]{>{\hsize=#1\hsize\RaggedRight\arraybackslash}X}
+\newcolumntype{Z}[1]{>{\hsize=#1\hsize\centering\arraybackslash}X}
+\newcolumntype{W}[1]{>{\hsize=#1\hsize\RaggedLeft\arraybackslash}X}
+\ifncsiunitx
+  \newcolumntype{N}[2]{S[table-format=#2]}
+\else
+  \newcolumntype{N}[2]{>{\hsize=#1\hsize\RaggedLeft\arraybackslash}X}
+\fi
+\arrayrulecolor{ncRule}
+\renewcommand{\arraystretch}{1.20}
+\setlength{\tabcolsep}{7pt}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{10pt}
+% Force the editorial variant on the accessible path (booktabs rules, no header
+% fill, no zebra) — the tagging-friendlier of the two Phase 3 variants.
+\newcommand{\nctablevariant}{editorial}
+\newcommand{\ncheadcell}[1]{\textcolor{white}{\sffamily\bfseries\small #1}}
+\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\sffamily\bfseries\small #1}}
+\newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
+
+% ---------- Front-matter macro defaults + simplified tagged title page ----------
+\newcommand{\ncsubtitle}{}
+\newcommand{\ncauthor}{}
+\newcommand{\nceyebrow}{}
+\newcommand{\ncorganization}{}
+\newcommand{\ncdocnumber}{}
+\newcommand{\ncconfidential}{}
+\newcommand{\nccontact}{}
+\newcommand{\nccontentsintro}{}
+\newif\ifncshowcontents
+\ncshowcontentstrue
+% A tagging-safe title page: real, tagged text (no hand-built decorative boxes that
+% would need artifacting). Decorative rules are minimal. Contents uses the default
+% \tableofcontents (well-tagged), not \@starttoc with injected paragraphs.
+\makeatletter
+\renewcommand{\maketitle}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \pagenumbering{roman}%
+  \begingroup
+  \setlength{\parindent}{0pt}\RaggedRight
+  \vspace*{1.2in}
+  \ifdefempty{\nceyebrow}{}{%
+    {\sffamily\bfseries\small\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
+    \vspace{0.75em}}
+  \ifdefempty{\ncconfidential}{}{%
+    {\sffamily\bfseries\footnotesize\color{ncPrimary}\MakeUppercase{\ncconfidential}\par}%
+    \vspace{0.4em}}
+  \ifdefempty{\ncdocnumber}{}{%
+    {\sffamily\footnotesize\color{ncMuted}\ncdocnumber\par}\vspace{0.6em}}
+  {\color{ncAccent}\rule{\linewidth}{2.6pt}}\par\vspace{1.0em}
+  {\ncdisplay\bfseries\fontsize{34}{42}\selectfont\color{ncDark}\thetitle\par}
+  \ifdefempty{\ncsubtitle}{}{%
+    \vspace{0.9em}{\itshape\fontsize{14}{17}\selectfont\color{ncMuted}\ncsubtitle\par}}
+  \ifdefempty{\ncorganization}{}{%
+    \vspace{0.6em}{\sffamily\fontsize{11}{13}\selectfont\color{ncMuted}\ncorganization\par}}
+  \vspace{1.4em}{\color{ncRule}\rule{\linewidth}{0.9pt}}\par
+  \ifdefempty{\ncauthor}{}{%
+    \vspace{1.0em}{\sffamily\bfseries\fontsize{12.5}{15}\selectfont\color{ncInk}\ncauthor\par}}
+  \vspace{0.4em}{\sffamily\normalsize\color{ncMuted}\thedate\par}
+  \ifdefempty{\nccontact}{}{%
+    \vspace{0.6em}{\sffamily\footnotesize\color{ncMuted}\nccontact\par}}
+  \endgroup
+  \end{titlepage}
+  \ifncshowcontents
+    \clearpage
+    \pagenumbering{roman}%
+    {\ncserif\LARGE\bfseries\color{ncDark}\contentsname}\par\vspace{0.4em}
+    \ifdefempty{\nccontentsintro}{}{%
+      \begin{nccontentsnote}\nccontentsintro\end{nccontentsnote}}%
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}%
+  \else
+    \clearpage
+    \pagenumbering{arabic}%
+  \fi
+}
+\makeatother
+\renewcommand{\contentsname}{Contents}
