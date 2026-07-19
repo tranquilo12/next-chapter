@@ -402,12 +402,16 @@
   {}{0em}{}
 \titlespacing*{\subsubsection}{0pt}{0.8\baselineskip}{0.25\baselineskip}
 
-% Keep headings with following content. The reserve must cover the title AND
-% enough of what follows (an epic's title is often 2 lines + a "Goal"
-% subheading), or the following block breaks over and strands the title.
-% Ragged bottom stops vertical stretching from the resulting short pages.
-\preto{\section}{\needspace{16\baselineskip}}
-\preto{\subsection}{\needspace{7\baselineskip}}
+% Keep a heading with a useful amount of following text so it never strands at
+% a page foot. Re-baselined in Phase 3 (spec: "reduce the 16-baseline section
+% and 7-baseline subsection reservations to the minimum needed"): 8 baselines
+% covers a 1-2 line section title + its before-skip + the first ~4 lines of body
+% or a subheading; 4 covers a subsection title + its first ~2 lines. The old
+% 16/7 reserves were sized for a now-removed per-section clearpage regime and
+% left large blank page feet once sections began flowing continuously (B1).
+% Ragged bottom absorbs the remaining slack without stretching short pages.
+\preto{\section}{\needspace{8\baselineskip}}
+\preto{\subsection}{\needspace{4\baselineskip}}
 \raggedbottom
 \widowpenalty=10000
 \clubpenalty=10000
