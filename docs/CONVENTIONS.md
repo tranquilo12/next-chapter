@@ -237,3 +237,24 @@ uv run next-chapter-qa    [--profile digital] [doc.md ...]      # build + gate +
 ````
 
 The PDF is the primary deliverable; the HTML preview is a supported secondary artifact that carries the same content, styled more simply. `--profile digital` requires the preferred Libertinus fonts to be genuinely embedded (see `README.md`).
+
+## Build profiles
+
+`--profile` selects how a document is rendered. All four take the same Markdown; the profile only changes the engine, fonts, and preamble.
+
+| Profile | Engine | Purpose |
+|:--------|:-------|:--------|
+| `compatibility` | tectonic | Minimal local build; TeX Gyre fonts accepted (default). |
+| `digital` | xelatex | Client build; Libertinus embedded, full design system. |
+| `print` | xelatex | Client-ready print; restrained colour, black links. |
+| `accessible` | **lualatex** | Tagged **PDF/UA-2** pilot (opt-in; see below). |
+
+### The accessible profile (tagged PDF/UA-2)
+
+`--profile accessible` produces a tagged, PDF/UA-2 document with a structure tree, XMP metadata, figure text alternatives, and reading-order-safe layout — for readers who use assistive technology. It is **additive and opt-in**: it does not change the other profiles or the default build.
+
+- **Engine:** LuaLaTeX only (LaTeX PDF tagging is LuaLaTeX-only). Requires `lualatex` plus `lualatex-math` (`sudo tlmgr install lualatex-math`).
+- **What changes vs. digital:** margin notes (`.aside`) render **inline** as parentheticals rather than in the margin (out-of-flow notes break reading order); callouts/story-steps/lanes become titled paragraph blocks; wide tables/diagrams stay upright and full-measure (no landscape rotation); tables force the editorial variant; flattened diagrams are marked as decorative artifacts and their `alt=` text is emitted as real, readable text. Keep authoring the document exactly as normal — the profile handles the accessible rendering.
+- **Always provide `alt=`** on figures/diagrams — it becomes the screen-reader text alternative.
+- **Validate** with veraPDF: `uv run next-chapter-qa --profile accessible <doc.md>` runs the PDF/UA-2 gate (requires `verapdf` on `PATH`: `brew install verapdf`). `fixtures/tagging.md` is the reference fixture.
+- **Status:** a validated pilot. It is not promoted to the default until its long-report pagination and visual quality match the digital profile.
