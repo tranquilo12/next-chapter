@@ -255,15 +255,23 @@
 % pagination stays comparable (the promotion gate compares pagination to digital).
 % With no margin notes the wide outer margin is mostly whitespace here; that is a
 % visual-quality item for the promotion gate, not a correctness issue.
+% Geometry: FULL-MEASURE, symmetric margins. The production/digital profiles
+% reserve a wide (~2in) outer column for Tufte margin notes; the accessible
+% profile renders those notes INLINE, so that column would be pure empty
+% whitespace. We reclaim it here: a single centred text block with balanced
+% side margins and a comfortable ~6in measure. (This is why accessible pagination
+% differs from digital — it is a different, wider measure by design; the
+% deferred promotion-to-default decision accounts for that.) marginpar width is
+% zeroed since nothing uses the margin, so \ncfullwidth == \textwidth.
 \newcommand{\ncpaper}{letter}
 \newcommand{\ncsetpapergeometry}{%
   \ifdefstring{\ncpaper}{a4}{%
     \geometry{paperwidth=8.2677in,paperheight=11.6929in,top=1in,bottom=1.1in,%
-      left=1in,textwidth=5.05in,marginparsep=0.3in,marginparwidth=1.7in,%
+      left=1.13in,textwidth=6.0in,marginparsep=0pt,marginparwidth=0pt,%
       headheight=15pt,headsep=18pt,footskip=14pt}%
   }{%
     \geometry{paperwidth=8.5in,paperheight=11in,top=1in,bottom=1.1in,%
-      left=1in,textwidth=5.05in,marginparsep=0.3in,marginparwidth=1.7in,%
+      left=1.25in,textwidth=6.0in,marginparsep=0pt,marginparwidth=0pt,%
       headheight=15pt,headsep=18pt,footskip=14pt}%
   }%
 }
@@ -509,10 +517,14 @@
   \ifncshowcontents
     \clearpage
     \pagenumbering{roman}%
-    {\ncserif\LARGE\bfseries\color{ncDark}\contentsname}\par\vspace{0.4em}
+    % Emit the Contents title once, as a real tagged heading (\section* tags as a
+    % heading and records the bookmark), then stream the TOC list itself with the
+    % low-level \@starttoc — which prints NO title of its own, so "Contents" does
+    % not appear twice. (\tableofcontents would print \contentsname again.)
+    \section*{\contentsname}%
     \ifdefempty{\nccontentsintro}{}{%
       \begin{nccontentsnote}\nccontentsintro\end{nccontentsnote}}%
-    \tableofcontents
+    \@starttoc{toc}%
     \clearpage
     \pagenumbering{arabic}%
   \else
