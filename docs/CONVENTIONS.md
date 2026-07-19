@@ -77,6 +77,8 @@ Write an aside as a bracketed span at the **start of a prose paragraph**:
 
 Only use asides next to plain prose — not beside a table or a diagram, or they collide with the full-width content bleeding into the margin. For diagrams/tables, use the toolkit-owned `note=` metadata described below instead.
 
+**Keep asides short.** A note is a brief remark beside the text, not a second column of prose, and it must not carry essential content that appears nowhere else. A note longer than ~280 characters risks overlapping the next note, so the build warns and sets that note **inline** (a small muted parenthetical) instead — nothing ever overlaps silently. If you see that warning, shorten the note or move the content into the body.
+
 > **Deprecated:** the old raw `` `\aside{...}`{=latex} `` pattern still renders but emits a build-time deprecation warning and fails the linter. Use `[…]{.aside}`.
 
 ## Stories and gates

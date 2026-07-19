@@ -103,10 +103,31 @@ local function inlines_latex(inlines)
     return s:gsub("%s+$", ""):gsub("^%s+", "")
 end
 
+-- Margin-note length limit. A Tufte aside is a brief note beside the text, not
+-- a second column of prose: past this many characters it runs long enough to
+-- collide with the next note (non-floating \marginnote cannot push a neighbour
+-- out of the way). We warn rather than truncate — the author decides whether to
+-- shorten or inline — and the \aside macro itself degrades an over-long note to
+-- an inline footnote-style aside so nothing overlaps silently (see pdf-header).
+local ASIDE_CHAR_LIMIT = 280
+
 -- [text]{.aside} -> \aside{text}. The macro (pdf-header.tex) already sets the
--- Tufte margin-note style; any native links inside serialise as \hyperref.
+-- Tufte margin-note style and handles over-long degradation; any native links
+-- inside serialise as \hyperref.
 local function aside_span(s)
     if not s.classes:includes("aside") then return nil end
+    local len = #stringify(s.content)
+    if len > ASIDE_CHAR_LIMIT then
+        warn_once("aside-length",
+            "a margin aside is " .. len .. " characters (limit "
+            .. ASIDE_CHAR_LIMIT .. "); long notes risk colliding with the next "
+            .. "note. Shorten it, or move essential content into the body — a "
+            .. "note must not hold content that appears nowhere else. Over-limit "
+            .. "notes are set inline to avoid a silent overlap.")
+        -- Degrade: an over-long note is set as an inline parenthetical aside
+        -- rather than a margin note, so it can never overlap a neighbour.
+        return pandoc.RawInline("latex", "\\ncinlineaside{" .. inlines_latex(s.content) .. "}")
+    end
     return pandoc.RawInline("latex", "\\aside{" .. inlines_latex(s.content) .. "}")
 end
 

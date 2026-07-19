@@ -157,6 +157,15 @@
     \colorlet{ncTint}{printTint}%
     \colorlet{ncTintDeep}{printTintDeep}%
     \colorlet{ncMuted}{printMuted}%
+    \ncapplyprintlinks%
+  }{}%
+}
+% Print-safe black links. Factored out so it can be RE-ASSERTED in the final
+% AtBeginDocument hook, after the base coloured-link \hypersetup — otherwise that
+% later hook re-overrides print's links to grey (the palette colour-lets make
+% ncDark/ncPrimary near-black, not the pure black print needs).
+\newcommand{\ncapplyprintlinks}{%
+  \ifdefstring{\ncprofile}{print}{%
     \hypersetup{%
       colorlinks=true,%
       linkcolor=black,%
@@ -281,7 +290,9 @@
     }%
   }%
 }
-\setlength{\marginparpush}{6pt}
+\setlength{\marginparpush}{8pt}  % min vertical gap between stacked margin notes
+                                 % (raised from 6pt in Phase 3 for a clearer
+                                 % separation between adjacent asides)
 
 % Full-width span: text column + margin column (for wide tables & diagrams).
 % Computed at \begin{document} so it uses the final geometry, not defaults.
@@ -291,6 +302,10 @@
   \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}%
   \ncapplypalette
   \ncapplyprintpalette
+  % \ncapplyprintpalette sets both the print colour-lets AND print's black
+  % link \hypersetup here, but the base \hypersetup below runs in a LATER hook
+  % and would re-override the links to grey. \ncapplyprintlinks re-asserts the
+  % black links in the final hook so print wins (see "Links").
 }
 \newenvironment{fullwidth}%
   {\begin{adjustwidth}{0pt}{-\dimexpr\marginparsep+\marginparwidth\relax}}%
@@ -356,6 +371,13 @@
 % Margin aside helper (Tufte-style note) — italic serif to set it apart.
 % Local \baselinestretch prevents the global \linespread from inflating notes.
 \newcommand{\aside}[1]{\marginnote{\RaggedRight\itshape\footnotesize\color{ncMuted}\renewcommand{\baselinestretch}{1.0}\selectfont\begingroup\hypersetup{linkcolor=ncMuted,urlcolor=ncMuted}#1\endgroup}}
+% Inline aside — the degrade target for an over-long note (story-style.lua warns
+% and routes here). Set as a small muted parenthetical in the text flow so it can
+% never overlap a neighbouring margin note. Essential content should live in the
+% body, not a note, so an over-long note reading inline is the safe failure mode.
+\newcommand{\ncinlineaside}[1]{%
+  \begingroup\itshape\footnotesize\color{ncMuted}%
+  \hypersetup{linkcolor=ncMuted,urlcolor=ncMuted}\,(#1)\,\endgroup}
 \newcommand{\marginfig}[2]{\marginnote{%
   \RaggedRight%
   \includegraphics[width=\marginparwidth]{#1}\par\vspace{2pt}%
@@ -446,6 +468,9 @@
     citecolor=ncPrimary,
     linktoc=all
   }%
+  % Re-assert print's black links LAST so they win over the coloured defaults
+  % above (this hook is defined after the palette hook, so it fires after it).
+  \ncapplyprintlinks%
 }
 
 % ---------- Table of contents styling ----------
