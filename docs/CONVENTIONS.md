@@ -46,7 +46,16 @@ A heading's optional attributes:
 
 - `{#id}` — the cross-reference target. Link to it with a native `[text](#id)`.
 - `desc="…"` — a one-line summary shown under the section in the annotated contents.
-- `part="…"` — draws a Part divider above the section in the contents list.
+- `part="…"` — draws a Part divider above the section in the contents list **and starts the section on a fresh page** (a part is a designed opener).
+
+**Page flow.** Sections flow continuously — a section no longer forces a page break just because it is numbered; the heading reserves enough space to stay with the text that follows it. To force a break explicitly, use the page-break escape hatch:
+
+```markdown
+::: {.pagebreak}
+:::
+```
+
+This is the only way to force a `\clearpage`; use it sparingly, for genuine designed breaks.
 
 ## Native internal links
 

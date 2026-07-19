@@ -37,6 +37,7 @@ local ENUMS = {
 local KNOWN_CLASSES = {
     aside = true, ["story-sequence"] = true, gate = true, callout = true,
     ["lane-block"] = true, mermaid = true, ["nc-figure"] = true,
+    pagebreak = true, -- explicit page-break escape hatch: `::: {.pagebreak}`
     ["figure-meta"] = true, ["asset-diagram"] = true, -- legacy (also flagged separately)
     unnumbered = true, -- pandoc's own
 }

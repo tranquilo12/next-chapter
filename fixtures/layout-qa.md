@@ -128,3 +128,16 @@ uv run next-chapter-qa --profile digital fixtures/layout-qa.md
 ```
 
 :::
+
+### Explicit page break
+
+The `.pagebreak` fenced div below forces a `\clearpage`; the heading that
+follows it must start at the top of a fresh page.
+
+::: {.pagebreak}
+:::
+
+### After the page break {#after-pagebreak}
+
+This heading confirms the explicit page-break escape hatch: it should appear at
+the top of a new page, not derived from any section number.

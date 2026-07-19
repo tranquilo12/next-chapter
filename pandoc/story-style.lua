@@ -59,13 +59,6 @@ local LANE_COLORS = {
 -- bleed) without leaving a blank page before the very first one.
 local seen_section = false
 
--- A "## N. Title" section: level-2 header whose first token is "digits."
-local function is_numbered_section(h)
-    if h.level ~= 2 then return false end
-    local ins = h.content
-    return ins[1] and ins[1].t == "Str" and ins[1].text:match("^%d+%.$") ~= nil
-end
-
 -- Is the block a diagram fence (asset-diagram or mermaid)? A section led
 -- directly by one gets its own page from the diagram's landscape/needspace
 -- machinery, so we neither add a \clearpage (would risk a blank page) nor a
@@ -212,27 +205,42 @@ local function process(blocks)
             -- redundant now that sections are strongly delineated
             i = i + 1
 
-        elseif b.t == "Header" and is_numbered_section(b) then
-            local part = b.attributes and b.attributes.part
-            local desc = b.attributes and b.attributes.desc
-            local diagram_led = is_diagram_block(blocks[i + 1])
-            if part and part ~= "" then
-                out[#out + 1] = pandoc.RawBlock("latex",
-                    "\\addtocontents{toc}{\\protect\\nctocpart{" .. tex_escape(part) .. "}}")
-            end
-            if seen_section and not diagram_led then
-                out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
-            end
-            out[#out + 1] = strip_manual_number(b)
-            if desc and desc ~= "" and not diagram_led then
-                out[#out + 1] = pandoc.RawBlock("latex",
-                    "\\addtocontents{toc}{\\protect\\nctocdescline{" .. tex_escape(desc) .. "}}")
-            end
-            seen_section = true
+        elseif b.t == "Div" and b.classes:includes("pagebreak") then
+            -- Explicit, validated page-break escape hatch: `::: {.pagebreak}`.
+            -- Replaces deriving hard breaks from a manual section number. Any
+            -- content inside the div is processed after the break (normally
+            -- empty). This is the ONLY author-facing way to force a \clearpage.
+            out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
+            for _, inner in ipairs(process(b.content)) do out[#out + 1] = inner end
             i = i + 1
 
         elseif b.t == "Header" then
+            -- Section-level headings (level 2) may carry a `part=` opener and a
+            -- `desc=` annotated-contents line. A diagram-led heading is pulled
+            -- onto the diagram's page by mermaid-to-pdf.lua, which emits its
+            -- part/desc there; we skip those here to avoid double emission.
+            local part = b.attributes and b.attributes.part
+            local desc = b.attributes and b.attributes.desc
+            local diagram_led = is_diagram_block(blocks[i + 1])
+            local is_section = (b.level == 2)
+            -- Page flow (Phase 3): a `part=` heading is a designed opener and
+            -- starts a fresh page. We NO LONGER derive a hard break from the
+            -- mere presence of a manual section number — ordinary sections flow
+            -- continuously (the heading \needspace keeps them with their text),
+            -- and `::: {.pagebreak}` is the explicit escape hatch.
+            if is_section and part and part ~= "" and not diagram_led then
+                if seen_section then
+                    out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
+                end
+                out[#out + 1] = pandoc.RawBlock("latex",
+                    "\\addtocontents{toc}{\\protect\\nctocpart{" .. tex_escape(part) .. "}}")
+            end
             out[#out + 1] = strip_manual_number(b)
+            if is_section and desc and desc ~= "" and not diagram_led then
+                out[#out + 1] = pandoc.RawBlock("latex",
+                    "\\addtocontents{toc}{\\protect\\nctocdescline{" .. tex_escape(desc) .. "}}")
+            end
+            if is_section then seen_section = true end
             i = i + 1
 
         elseif b.t == "Div" and b.classes:includes("story-sequence") then
