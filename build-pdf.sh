@@ -31,7 +31,8 @@ Options:
                      'paper:' key (used by QA to build one source at both
                      paper sizes). Default: unset (front matter wins; else
                      letter).
-  --profile PROFILE  compatibility | digital | print.  Default: compatibility.
+  --profile PROFILE  compatibility | digital | print | accessible.
+                     Default: compatibility.
                        compatibility  Minimal local build. TeX Gyre fonts are an
                                       accepted substitute; no font is required.
                         digital        Client build. The preferred Libertinus
@@ -41,6 +42,11 @@ Options:
                                       ghostscript for clean diagram fonts.
                        print          Client-ready print profile, with restrained
                                       color and black links.
+                       accessible     Tagged-PDF pilot (PDF/UA-2). LuaLaTeX-only:
+                                      emits \\DocumentMetadata + a structure tree
+                                      via a tagging-safe preamble subset. Opt-in;
+                                      not promoted to default. Validate with
+                                      veraPDF.
 EOF
     exit 2
 }
@@ -73,8 +79,8 @@ OUTPUT_PATH="${POS[1]:-$DEFAULT_OUT}"
 ASSET_DIR="${POS[2]:-$(dirname "$OUTPUT_PATH")/pdf-assets}"
 
 case "$PROFILE" in
-    compatibility|digital|print) ;;
-    *) echo "Unknown --profile '$PROFILE' (expected: compatibility | digital | print)" >&2; exit 2 ;;
+    compatibility|digital|print|accessible) ;;
+    *) echo "Unknown --profile '$PROFILE' (expected: compatibility | digital | print | accessible)" >&2; exit 2 ;;
 esac
 
 # Optional paper override. When set, metadata.lua prefers NC_PAPER over the
@@ -118,6 +124,19 @@ elif [ "$PROFILE" = "digital" ]; then
         echo "Profile 'digital' needs xelatex or lualatex to embed the local Libertinus" >&2
         echo "fonts (tectonic's sealed bundle can't see ~/Library/texmf and would ship" >&2
         echo "TeX Gyre instead). Install xelatex, or use --profile compatibility." >&2
+        exit 1
+    fi
+elif [ "$PROFILE" = "accessible" ]; then
+    # The accessible profile produces a tagged PDF/UA-2 document. LaTeX's tagging
+    # engine (\DocumentMetadata{tagging=on}) is only supported under LuaLaTeX, so
+    # this profile REQUIRES lualatex — it must never fall through to the tectonic
+    # default below (which would silently ship an untagged PDF). Hard-fail instead.
+    if command -v lualatex >/dev/null 2>&1; then
+        PDF_ENGINE="lualatex"
+    else
+        echo "Profile 'accessible' requires lualatex: LaTeX PDF tagging" >&2
+        echo "(\\DocumentMetadata{tagging=on}) is LuaLaTeX-only. Install lualatex" >&2
+        echo "(TeX Live), or use --profile digital for an untagged client build." >&2
         exit 1
     fi
 elif command -v tectonic >/dev/null 2>&1; then

@@ -141,7 +141,8 @@ local function env_profile()
         return "compatibility"
     end
     profile = profile:lower():gsub("%s", "")
-    if profile == "compatibility" or profile == "digital" or profile == "print" then
+    if profile == "compatibility" or profile == "digital"
+        or profile == "print" or profile == "accessible" then
         return profile
     end
     return "compatibility"
@@ -186,7 +187,19 @@ function Meta(meta)
     append_definition(blocks, "ncdocnumber", clean_scalar(meta.docnumber))
     append_definition(blocks, "ncconfidential", clean_scalar(meta.confidential))
     append_definition(blocks, "nccontact", clean_scalar(meta.contact))
-    append_definition(blocks, "ncprofile", env_profile(), true)
+    local profile = env_profile()
+    append_definition(blocks, "ncprofile", profile, true)
+
+    -- Accessible profile: turn on Pandoc's `pdfstandard` support so the STOCK
+    -- LaTeX template emits `\DocumentMetadata{pdfstandard=...,tagging=on,xmp=true}`
+    -- as the first source line, before \documentclass (verified: Pandoc 3.10
+    -- places it there when this variable is set). This is the whole reason a
+    -- template fork is unnecessary for tagging. Only the accessible profile sets
+    -- it; every other profile leaves the document untagged and byte-identical.
+    -- The explicit PDF/UA-2 target value is pinned here (ua-2 == PDF/UA-2).
+    if profile == "accessible" and meta.pdfstandard == nil then
+        meta.pdfstandard = pandoc.MetaString("ua-2")
+    end
 
     local palette = clean_scalar(meta.palette)
     if palette then
