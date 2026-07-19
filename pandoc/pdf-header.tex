@@ -359,10 +359,19 @@
   \end{landscape}%
   \restoregeometry%
 }
+% Diagram image emitter (used by the table+diagram filter). On the production
+% path it is a plain \includegraphics; the accessible header overrides it to mark
+% the flattened, decorative diagram as a PDF /Artifact. Optional first arg carries
+% graphicx options (e.g. the portrait-slice trim/clip).
+\newcommand{\ncdiagramgraphic}[2][]{\includegraphics[#1]{#2}}
+% Diagram accessibility description (the `alt=` text). On the production path the
+% visible caption/explanation already conveys the diagram, so this is a no-op; the
+% accessible header renders it as real tagged description text.
+\newcommand{\ncdiagramalt}[1]{}
 \newcommand{\nclandscapediagram}[2][0.80\textheight]{%
   \par\addvspace{8pt}%
   \begin{center}%
-    \adjustbox{width=\linewidth,totalheight=#1,keepaspectratio}{\includegraphics{#2}}%
+    \adjustbox{width=\linewidth,totalheight=#1,keepaspectratio}{\ncdiagramgraphic{#2}}%
   \end{center}%
   \par\addvspace{8pt}}
 \newenvironment{nclandscapecaption}{%

@@ -395,7 +395,7 @@
 \providecommand{\marginnote}[2][]{\ncinlineaside{#2}}
 % Margin figure -> inline centred figure with caption (in reading order).
 \newcommand{\marginfig}[2]{\par\begin{center}%
-  \includegraphics[width=0.6\linewidth]{#1}\par\vspace{2pt}%
+  \ncdiagramgraphic[width=0.6\linewidth]{#1}\par\vspace{2pt}%
   {\sffamily\scriptsize\color{ncMuted}#2}\end{center}\par}
 % Figure title helpers -> bold title paragraph (drop the margin note variant's note
 % into an inline aside so nothing is lost).
@@ -416,9 +416,24 @@
 \newenvironment{nclandscapepage}{%
   \par\addvspace{8pt}\begingroup\setlength{\parindent}{0pt}\RaggedRight
 }{\par\endgroup\addvspace{8pt}}
+% Diagram image -> PDF /Artifact. The diagrams are flattened to vector PATHS
+% (Phase 0), so their internal text is not real tagged text; presenting the image
+% to assistive tech would surface nothing useful and fails PDF/UA (figure without
+% alternative text). We therefore mark the decorative image as an artifact and
+% carry the meaning in \ncdiagramalt (real tagged text) instead — the locked
+% Phase 4 policy (spec 431-433: artifact + Markdown text alternative). Optional
+% first arg carries graphicx options (portrait-slice trim/clip).
+\newcommand{\ncdiagramgraphic}[2][]{%
+  \tagstructbegin{tag=Artifact}\tagmcbegin{artifact}%
+  \includegraphics[#1]{#2}%
+  \tagmcend\tagstructend}
+% Diagram accessibility description: render the alt text as a real, tagged,
+% muted caption paragraph so a screen reader reads the diagram's meaning.
+\newcommand{\ncdiagramalt}[1]{%
+  \par\addvspace{2pt}{\sffamily\footnotesize\color{ncMuted}#1\par}\addvspace{4pt}}
 \newcommand{\nclandscapediagram}[2][0.80\textheight]{%
   \par\addvspace{8pt}\begin{center}%
-    \includegraphics[width=\linewidth,keepaspectratio]{#2}%
+    \ncdiagramgraphic[width=\linewidth,keepaspectratio]{#2}%
   \end{center}\par\addvspace{8pt}}
 \newenvironment{nclandscapecaption}{%
   \par\addvspace{4pt}\begingroup\small\color{ncMuted}\RaggedRight

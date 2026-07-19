@@ -248,6 +248,19 @@ local function figure_title(title, note, fallback)
     return "\\ncfiguretitle{" .. latex_escape(shown) .. "}"
 end
 
+-- Emit the diagram's accessibility description (the `alt=` text) as a
+-- \ncdiagramalt{...} call placed right after the image. The header decides
+-- what it means per profile: the production header defines it as a no-op (the
+-- flattened diagram already shows its visible caption/explanation), while the
+-- accessible header renders it as real tagged description text AND marks the
+-- decorative flattened image as a PDF /Artifact — so a screen reader hears the
+-- description instead of an untagged, un-alt'd image (a veraPDF failure). The
+-- filter stays profile-agnostic; it always carries the alt through when present.
+local function figure_alt(alt)
+    if not alt or alt == "" then return nil end
+    return "\\ncdiagramalt{" .. latex_escape(alt) .. "}"
+end
+
 local function figure_explanation(blocks)
     if not blocks or #blocks == 0 then return nil end
     return raw("\\begin{ncfigureexplanation}\n"
@@ -348,7 +361,7 @@ local function portrait_img(path, max_frac)
     return "\\par\\addvspace{8pt}\\begingroup\\centering"
         .. "\\ncfullbox{\\adjustbox{width=\\ncfullwidth,"
         .. " totalheight=" .. string.format("%.2f", max_frac) .. "\\textheight,"
-        .. " keepaspectratio}{\\includegraphics{" .. path .. "}}}"
+        .. " keepaspectratio}{\\ncdiagramgraphic{" .. path .. "}}}"
         .. "\\par\\endgroup\\addvspace{10pt}"
 end
 
@@ -363,7 +376,7 @@ local function portrait_slice_img(path, trim_bottom, trim_top, height_frac)
     return "\\par\\addvspace{8pt}\\begingroup\\centering"
         .. "\\ncfullbox{\\adjustbox{width=\\ncfullwidth,"
         .. " totalheight=" .. string.format("%.2f", height_frac) .. "\\textheight,"
-        .. " keepaspectratio}{\\includegraphics[trim=0 "
+        .. " keepaspectratio}{\\ncdiagramgraphic[trim=0 "
         .. string.format("%.1f", trim_bottom) .. "bp 0 "
         .. string.format("%.1f", trim_top) .. "bp,clip]{" .. path .. "}}}"
         .. "\\par\\endgroup\\addvspace{10pt}"
@@ -526,6 +539,8 @@ local function place_latex(spec, out)
         end
         local default_max = explanation and LANDSCAPE_CAPTION_MAXH_FRAC or LANDSCAPE_MAXH_FRAC
         parts[#parts + 1] = landscape_img(path, frac(spec.maxh_raw, default_max))
+        local altl = figure_alt(spec.alt)
+        if altl then parts[#parts + 1] = altl end
         if explanation then
             parts[#parts + 1] = "\\begin{nclandscapecaption}"
             parts[#parts + 1] = blocks_latex(explanation)
@@ -547,6 +562,8 @@ local function place_latex(spec, out)
         if heading then out[#out + 1] = raw(heading) end
         local maxh = frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
         out[#out + 1] = raw(anchor .. portrait_sliced_img(path, w, h, slices, #headers > 0, maxh))
+        local altp = figure_alt(spec.alt)
+        if altp then out[#out + 1] = raw(altp) end
         local expl = figure_explanation(explanation)
         if expl then out[#out + 1] = expl end
     end
