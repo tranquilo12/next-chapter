@@ -26,7 +26,10 @@ Usage: qa-pdf.sh [--out-dir DIR] [--profile P] [--engine E] [--overfull-tol PT] 
 
 Options:
   --out-dir DIR       Where to write PDFs, PNGs and the QA summary.
-  --profile P         Forwarded to build-pdf.sh (compatibility | digital | print).
+  --profile P         Forwarded to build-pdf.sh
+                      (compatibility | digital | print | accessible). The
+                      accessible profile additionally runs the veraPDF PDF/UA-2
+                      gate (requires veraPDF on PATH; skipped with a note if absent).
   --engine E          Forwarded to build-pdf.sh (tectonic | xelatex | lualatex).
   --paper P           a4 | letter | both. Build each fixture at this paper size,
                       overriding front matter. 'both' runs the A4xLetter matrix
@@ -195,6 +198,38 @@ font_gate() {
     return 0
 }
 
+# veraPDF tagged-PDF gate (accessible profile only). Validates the file against
+# the declared PDF/UA-2 (ua2) machine-verifiable rule set. A "Tagged: yes" line is
+# NOT conformance — this is the real gate. Returns non-zero on any veraPDF failure
+# so a tagging regression fails CI. Prints a short token for the summary column.
+verapdf_gate() {
+    local pdf="$1"
+    if ! which verapdf >/dev/null 2>&1; then
+        echo "SKIP:verapdf-absent"
+        return 0   # not installed: skip rather than fail (provisioning, not a regression)
+    fi
+    local report
+    report="$(verapdf -f ua2 --format text "$pdf" 2>/dev/null)"
+    case "$report" in
+        PASS*) echo "ok"; return 0 ;;
+        FAIL*) echo "FAIL:ua2"; return 1 ;;
+        *)     echo "FAIL:verapdf-error"; return 1 ;;
+    esac
+}
+
+# Is the requested build profile the accessible (tagged) one? The veraPDF gate
+# only applies there; other profiles are intentionally untagged.
+is_accessible_profile() {
+    local i
+    for ((i = 0; i < ${#BUILD_OPTS[@]}; i++)); do
+        if [ "${BUILD_OPTS[$i]}" = "--profile" ] \
+            && [ "${BUILD_OPTS[$((i+1))]:-}" = "accessible" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 if [ ${#DOCS[@]} -eq 0 ]; then
     DOCS+=("$ROOT_DIR/fixtures/layout-qa.md")
     DOCS+=("$ROOT_DIR/fixtures/table-matrix.md")
@@ -207,7 +242,7 @@ fi
 
 mkdir -p "$OUT_DIR" "$OUT_DIR/png"
 SUMMARY_TSV="$OUT_DIR/summary.tsv"
-printf "fixture\tpdf\tpages\tpage_size\tpdf_version\toverfull\tfonts\tnear_blank_pages\n" > "$SUMMARY_TSV"
+printf "fixture\tpdf\tpages\tpage_size\tpdf_version\toverfull\tfonts\tverapdf\tnear_blank_pages\n" > "$SUMMARY_TSV"
 
 status=0
 
@@ -256,6 +291,15 @@ for doc in "${DOCS[@]}"; do
         # --- Gate: fonts (embedded, no Type 3, allowlisted) ---
         font_status="$(font_gate "$pdf" "$FONT_ALLOWLIST")" || status=1
 
+        # --- Gate: veraPDF PDF/UA-2 (accessible profile only) ---
+        # Other profiles are intentionally untagged, so the tagged-PDF gate only
+        # runs for the accessible profile; elsewhere it records "n/a".
+        if is_accessible_profile; then
+            verapdf_status="$(verapdf_gate "$pdf")" || status=1
+        else
+            verapdf_status="n/a"
+        fi
+
         blank_pages=()
         printf "page\tnonspace_chars\n" > "$page_tsv"
         for page in $(seq 1 "$pages"); do
@@ -274,15 +318,15 @@ for doc in "${DOCS[@]}"; do
             status=1
         fi
 
-        printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
+        printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
             "$doc" "$pdf" "$pages" "$page_size" "$pdf_version" \
-            "$overfull_status" "$font_status" "$blank_summary" >> "$SUMMARY_TSV"
+            "$overfull_status" "$font_status" "$verapdf_status" "$blank_summary" >> "$SUMMARY_TSV"
     done
 done
 
 echo "Wrote QA summary: $SUMMARY_TSV"
 column -t -s $'\t' "$SUMMARY_TSV" 2>/dev/null || cat "$SUMMARY_TSV"
 if [ "$status" -ne 0 ]; then
-    echo "QA gates FAILED — see the 'overfull' / 'fonts' / 'near_blank_pages' columns above." >&2
+    echo "QA gates FAILED — see the 'overfull' / 'fonts' / 'verapdf' / 'near_blank_pages' columns above." >&2
 fi
 exit "$status"
