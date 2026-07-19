@@ -198,6 +198,7 @@ font_gate() {
 if [ ${#DOCS[@]} -eq 0 ]; then
     DOCS+=("$ROOT_DIR/fixtures/layout-qa.md")
     DOCS+=("$ROOT_DIR/fixtures/table-matrix.md")
+    DOCS+=("$ROOT_DIR/fixtures/margin-density.md")
     MASTER_PLAN="$ROOT_DIR/../GAutomations/Spice-Devis-Automation-Master-Plan.md"
     if [ -f "$MASTER_PLAN" ]; then
         DOCS+=("$MASTER_PLAN")
