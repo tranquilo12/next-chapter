@@ -251,6 +251,24 @@ local function column_weights(ncols, header_rows, body_rows)
     return weights
 end
 
+-- Does a cell's text read as a number siunitx can parse AS WRITTEN? siunitx's
+-- S/N column parses the WHOLE cell, so it must contain only a number with the
+-- decoration siunitx itself understands: digits, grouping commas/spaces, one
+-- decimal point, an optional leading sign. Anything else — a currency WORD
+-- ("AED 42,000"), a range ("35-50"), a "k"/"%" suffix, a second number, a ";",
+-- stray letters — makes it choke ("Invalid number 'ED42,000'"), so it must be
+-- brace-wrapped and rendered as literal text instead of crashing the build.
+-- (A currency-worded column is therefore treated as text: it right-aligns rather
+-- than decimal-aligns, which is the correct outcome for "AED 42,000" cells.)
+local function looks_numeric(s)
+    if s == nil then return false end
+    -- keep only what siunitx tolerates around a bare number: grouping and spaces.
+    local t = s:gsub("[%s,]", "")
+    t = t:gsub("^[%+%-]", "")
+    -- what remains must be exactly one integer or decimal number, nothing else
+    return t ~= "" and t:match("^%d+%.?%d*$") ~= nil
+end
+
 -- siunitx table-format for a numeric column, derived from its body cells:
 -- the max count of integer digits and of decimal digits actually present, so
 -- the S column reserves only the width it needs. Commas/spaces/currency symbols
@@ -368,12 +386,18 @@ local function render_row(cells, ncols, wrap, keep_with_next, pending, numeric_c
                     -- numbers through bare for decimal alignment. An empty cell
                     -- becomes {} so S does not choke on a blank number. (A
                     -- multirow label is already brace-delimited, so it is safe.)
+                    -- A body cell that is NOT a parseable number (a range, a "k"
+                    -- suffix, prose in a mis-declared numeric column) is also
+                    -- brace-wrapped, so siunitx renders it literally instead of
+                    -- halting the build on "Invalid number".
                     if text_in_numeric or rspan > 1 then
                         out[#out + 1] = (rspan > 1) and body or ("{" .. txt .. "}")
                     elseif txt == "" then
                         out[#out + 1] = "{}"
-                    else
+                    elseif looks_numeric(stringify(cell.contents)) then
                         out[#out + 1] = txt
+                    else
+                        out[#out + 1] = "{" .. txt .. "}"
                     end
                 else
                     out[#out + 1] = body
@@ -621,6 +645,31 @@ local function collect_table_lead(out)
     return lead, #headers, intro
 end
 
+-- Annotated-contents toc lines (part divider + desc summary) for a heading that
+-- was pulled onto this table's page. story-style.lua deliberately skips them for
+-- a table-led section (emitting them there would insert a RawBlock between the
+-- heading and the table and break the pull's adjacency scan), so we re-emit them
+-- here — mirroring mermaid-to-pdf.lua's landscape_headers — right after the
+-- \section, keeping the .toc ordering (part, then entry, then description).
+local function header_toc_blocks(lead)
+    local pre, post = {}, {}
+    for _, hd in ipairs(lead) do
+        if hd.t == "Header" and hd.level <= 2 then
+            local part = hd.attributes and hd.attributes.part
+            local desc = hd.attributes and hd.attributes.desc
+            if part and part ~= "" then
+                pre[#pre + 1] = pandoc.RawBlock("latex",
+                    "\\addtocontents{toc}{\\protect\\nctocpart{" .. latex_escape(part) .. "}}")
+            end
+            if desc and desc ~= "" then
+                post[#post + 1] = pandoc.RawBlock("latex",
+                    "\\addtocontents{toc}{\\protect\\nctocdescline{" .. latex_escape(desc) .. "}}")
+            end
+        end
+    end
+    return pre, post
+end
+
 -- Native caption text (plain), or nil. Pandoc exposes tbl.caption.long as a
 -- list of blocks; figure-meta titles take precedence over this (resolved by
 -- the caller). Phase-0 keeps it plain text, matching figure-meta titles.
@@ -824,6 +873,10 @@ function Pandoc(doc)
             local latex, nrows, estimate, breakable, span, landscape =
                 build_table(b, width_override, variant, numeric_cols, layout_override, heading_tex)
             local lead, header_count, intro = collect_table_lead(out)
+            -- Re-emit the annotated-contents part/desc for a pulled heading that
+            -- story-style.lua skipped (table-led section). `pre` (part divider)
+            -- goes before the heading; `post` (desc) right after it.
+            local toc_pre, toc_post = header_toc_blocks(lead)
 
             if landscape then
                 -- A landscape table owns its own rotated page (the environment
@@ -831,7 +884,13 @@ function Pandoc(doc)
                 -- meaningless. The lead heading/intro stay on the preceding page;
                 -- the table's own title is emitted INSIDE the rotated block by
                 -- build_table (heading_tex), so it is not repeated here.
-                for _, block in ipairs(lead) do out[#out + 1] = block end
+                for _, block in ipairs(toc_pre) do out[#out + 1] = block end
+                for _, block in ipairs(lead) do
+                    out[#out + 1] = block
+                    if block.t == "Header" then
+                        for _, tb in ipairs(toc_post) do out[#out + 1] = tb end
+                    end
+                end
                 out[#out + 1] = pandoc.RawBlock("latex", latex)
                 local expl = figure_explanation(explanation)
                 if expl then out[#out + 1] = expl end
@@ -854,9 +913,17 @@ function Pandoc(doc)
                     if span ~= "text" and need < 0.26 then need = 0.26 end
                     if need > 0.86 then need = 0.86 end
                 end
+                -- part divider (if any) goes outside the needspace group; the
+                -- needspace then binds the heading + desc + table together.
+                for _, block in ipairs(toc_pre) do out[#out + 1] = block end
                 out[#out + 1] = pandoc.RawBlock("latex",
                     "\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
-                for _, block in ipairs(lead) do out[#out + 1] = block end
+                for _, block in ipairs(lead) do
+                    out[#out + 1] = block
+                    if block.t == "Header" then
+                        for _, tb in ipairs(toc_post) do out[#out + 1] = tb end
+                    end
+                end
                 if heading then out[#out + 1] = heading end
                 out[#out + 1] = pandoc.RawBlock("latex", latex)
                 local expl = figure_explanation(explanation)

@@ -1,89 +1,234 @@
-# Authoring conventions
+# Authoring guide for next-chapter reports
 
-The `next-chapter` styling is driven entirely by markdown structure — there is no per-document configuration beyond the YAML front matter. Follow the conventions below and any document renders with the full design system. The fastest start is to copy `templates/starter.md`.
+**Audience: an agent (or person) generating a report for this repo.** Read this
+document top to bottom, then produce the Markdown file. If you follow the rules
+and copy the shapes of the examples, the document compiles to a fully-designed
+PDF on the first build. The design system is driven **entirely by Markdown
+structure** — there is no per-document layout code, no CSS, no LaTeX to write.
 
-Authors write **meaning, not layout**: semantic spans and fenced divs (`.aside`, `.story-sequence`, `.gate`), native Pandoc figures and tables, and native internal links. The toolkit turns those into the designed PDF, and into an HTML preview. Run `uv run next-chapter-lint <doc.md>` to check a document against the dialect before building.
+The one habit that matters most: **write meaning, not layout.** You choose
+semantic constructs (a callout, a story sequence, a lane, a figure, a table with
+a caption); the toolkit owns every visual and pagination decision. Never reach
+for raw LaTeX or manual spacing — there is a semantic construct for what you
+need, and the "Never do this" rules below tell you what breaks if you don't use
+it.
 
-## Front matter
+> **How to use this guide.** §1 is a copy-paste skeleton. §2–§11 are the
+> constructs, each with a *correct* example. §13 is the **Lessons learned** list —
+> concrete failures we have already hit and the rule that prevents each; read it
+> before you write, not after. §14 is a **pre-flight checklist** to run against
+> your draft. §12 is how to build and lint.
 
-A YAML block at the very top of the file supplies the title page and footer:
+---
+
+## 1. Quick start — the document skeleton
+
+Copy this, then replace the content. It already obeys every rule.
+
+````markdown
+---
+title: "Unified Process and Data Architecture for a Port Group"
+subtitle: "An optional subtitle"
+eyebrow: "Research Report"
+date: "Last updated 21 July 2026"
+author: "Author Name"
+paper: letter
+---
+
+::: {.callout title="At a glance"}
+
+**What this is.** One short paragraph orienting the reader — scope, and the
+single most important takeaway.
+
+:::
+
+## First Section {#first-section desc="One-line summary shown in the contents."}
+
+Ordinary prose. Sections are numbered automatically — never type the number.
+
+### A subsection
+
+More prose. Subsections are unnumbered.
+
+## Second Section {#second-section desc="Another one-line contents summary."}
+
+Prose, a table, a figure, a callout — whatever the section needs.
+````
+
+Build it with `uv run next-chapter-build your-doc.md`. Lint it with
+`uv run next-chapter-lint your-doc.md`. Both must pass before you hand it over.
+
+---
+
+## 2. Front matter
+
+A YAML block at the very top supplies the title page and running footer. Only
+`title` is strictly required.
 
 ````yaml
 ---
-title: "Document Title Here"        # required — shown large on the title page
+title: "Document Title Here"        # required — large on the title page
 subtitle: "An optional subtitle"    # optional — italic serif under the title
 eyebrow: "Research Report"          # optional — small-caps label above the title
-date: "Last updated 5 July 2026"    # optional — shown at the bottom of the title page
-author: "Author Name"              # optional — bold, above the date
+date: "Last updated 21 July 2026"   # optional — bottom of the title page
+author: "Author Name"               # optional — bold, above the date
 footer: "Custom footer text"        # optional — defaults to the title
-organization: "Org Name"           # optional — below subtitle, muted sans
-docnumber: "DOC-2026-001"          # optional — upper-right of title page
-confidential: "Confidential"       # optional — upper-right tracked label
-contact: "contact@example.com"     # optional — bottom of title page, muted
-palette: "default"                 # optional — "default" (warm) or "conservative" (muted blue/slate)
+organization: "Org Name"            # optional — below the subtitle, muted
+docnumber: "DOC-2026-001"           # optional — upper-right of title page
+confidential: "Confidential"        # optional — upper-right tracked label
+contact: "name@example.com"         # optional — very bottom of title page
+paper: "letter"                     # optional — "letter" (default) or "a4"
+palette: "default"                  # optional — "default" (warm) or "conservative"
 ---
 ````
 
-`title` and `date` are read directly by the LaTeX header. All other keys are pulled from the front matter by `build-pdf.sh` and injected, so keep them to plain text (avoid raw backslashes and braces). The `eyebrow` renders as a small-caps label in paprika above the accent rule on the title page — use it for document type (e.g. "Research Report", "Technical Brief", "Decision Memo").
+Rules:
 
-The `organization`, `docnumber`, `confidential`, and `contact` keys are optional consulting-grade metadata. `docnumber` and `confidential` appear in the upper-right of the title page; `organization` appears below the subtitle; `contact` appears at the very bottom. Documents without these keys render exactly as before.
+- Keep every value **plain text** — no raw backslashes, `{`, or `}`. These
+  strings are injected into LaTeX; braces and backslashes will break the build.
+- `eyebrow` is the document type ("Research Report", "Technical Brief",
+  "Decision Memo"). It renders as a small-caps paprika label.
+- `palette` ∈ {`default`, `conservative`}. `paper` ∈ {`letter`, `a4`}. The
+  linter rejects any other value.
+- Do **not** invent front-matter keys. Unknown keys are ignored at best and
+  flagged by the linter.
 
-The `palette` key selects the colour scheme: `default` (warm paprika/saffron) or `conservative` (muted blue/slate for neutral-brand clients). Omitting it defaults to `default`.
+---
 
-The linter validates enum-valued keys and rejects unknown values: `palette` ∈ {default, conservative}, `paper` ∈ {a4, letter}. `lint-allow: [rule, ...]` waives named linter rules for a single file (used only by fixtures with deliberate violations).
-
-## Sections and headings
+## 3. Sections and headings
 
 | Markdown | Renders as |
 |----------|------------|
-| `## Title {#id}` | A **numbered section** with a paprika number chip and saffron rule. Numbering is supplied automatically — never write a manual `N.`. Give each section a stable `{#id}` so links and reorders are safe. Sections are the only level shown in the table of contents. |
-| `### Title` | An **unnumbered subsection** with a saffron tick. |
+| `## Title {#id}` | A **numbered section** — paprika number chip + saffron rule. The only level in the table of contents. |
+| `### Title` | An **unnumbered subsection** (saffron tick). |
 | `#### Title` | A **sub-subsection** (smaller paprika heading). |
 
-There is no H1 in the body — the document title comes from the front matter. The linter rejects body H1s, heading-level jumps (e.g. `##` then `####`), and obsolete manual `N.` numbers.
+Hard rules (all enforced by the linter):
 
-A heading's optional attributes:
+- **No H1 (`#`) in the body.** The title comes from front matter. `body-h1` fails.
+- **Never write a manual number** — not `## 3. Foo`, not `### 3.1 Bar`.
+  Numbering is automatic. `manual-number` fails.
+- **No heading-level jumps** — `##` may be followed by `###`, never straight to
+  `####`. `heading-jump` fails.
+- **Give every section a stable `{#id}`** so links survive reordering.
 
-- `{#id}` — the cross-reference target. Link to it with a native `[text](#id)`.
-- `desc="…"` — a one-line summary shown under the section in the annotated contents.
-- `part="…"` — draws a Part divider above the section in the contents list **and starts the section on a fresh page** (a part is a designed opener).
+Optional heading attributes:
 
-**Page flow.** Sections flow continuously — a section no longer forces a page break just because it is numbered; the heading reserves enough space to stay with the text that follows it. To force a break explicitly, use the page-break escape hatch:
+- `{#id}` — the cross-reference target.
+- `desc="…"` — a one-line summary shown under the section in the annotated
+  contents. Put it on every `##` section; it is what makes the contents page
+  useful.
+- `part="…"` — draws a **Part divider** in the contents and **starts the section
+  on a fresh page**. Use it only for genuine top-level openers (e.g.
+  `part="Part I — The reading path"`), not for ordinary sections.
 
-```markdown
+### Page flow
+
+Sections **flow continuously** — a section does not force a page break just for
+being numbered. The heading reserves enough space to stay with the text (or the
+figure/table) that follows it. To force a break deliberately, use the **only**
+supported escape hatch:
+
+````markdown
 ::: {.pagebreak}
 :::
+````
+
+Use it sparingly, for designed breaks. Never simulate a break with blank lines
+or raw `\clearpage`.
+
+---
+
+## 4. Internal links
+
+Link to any `#id` (section, figure, or table) with an ordinary Markdown link:
+
+````markdown
+See the [decision packet](#decision-packet) and [the source map](#fig-source-map).
+````
+
+- Works in both PDF and HTML.
+- **Never** write raw `\hyperlink` / `\hypertarget`. A native `{#id}` is its own
+  anchor; the toolkit emits the target. `raw-latex` fails the linter.
+- A link to an id with no matching target is flagged (`broken-link`).
+
+---
+
+## 5. Margin notes (Tufte asides)
+
+Write an aside as a bracketed span at the **very start of a prose paragraph**:
+
+````markdown
+[Short note in the right margin. A [link](#some-id) inside it works.]{.aside} The paragraph text continues here.
+````
+
+Rules:
+
+- **Only beside plain prose.** Never place an aside next to a table, a figure, or
+  a list — the full-width content bleeds into the margin and collides with the
+  note. (For a figure/table remark, use its `note=` metadata instead — §7, §8.)
+- **Keep it short** (under ~280 characters). A longer note risks overlapping the
+  next one, so the build warns and sets it *inline* as a small parenthetical. If
+  you see that warning, shorten it or move the content into the body.
+- An aside must not carry essential information found nowhere else — it is a
+  remark, not a second column.
+- The old `` `\aside{...}`{=latex} `` form is deprecated and fails the linter.
+
+---
+
+## 6. Callouts, lanes, stories, and gates
+
+These are the semantic panels. Use them instead of hand-formatting.
+
+**Callout** — a tinted "at a glance" panel:
+
+````markdown
+::: {.callout title="Reader checkpoint"}
+
+**Scope.** One or two short paragraphs.
+
+:::
+````
+
+`title=` is optional (defaults to "At a glance").
+
+**Lane block** — a coloured source-map lane. `tone` ∈ {`commercial`,
+`regulatory`, `execution`, `logistics`, `asset`, `procurement`, `evidence`}:
+
+````markdown
+::: {.lane-block tone="commercial" title="Commercial demand"}
+Rates, tariffs, contracts, and bookings define what the customer was promised.
+:::
+````
+
+An unknown `tone` fails the linter (`unknown-tone`).
+
+**Story sequence** — a narrative of steps. Wrap an **ordered list**; each item's
+leading **bold phrase** becomes the card title, the rest becomes the body:
+
+````markdown
+::: {.story-sequence}
+
+1. **Asset signal.** A quay crane shows abnormal vibration. See the [source map](#fig-source-map).
+2. **Specification ambiguity.** The part has three descriptions across systems.
+
+:::
+````
+
+**Gate** — wrap a command in a `.gate` div:
+
+````markdown
+::: {.gate}
+
+```bash
+uv run pytest tests/test_thing.py
 ```
 
-This is the only way to force a `\clearpage`; use it sparingly, for genuine designed breaks.
-
-## Native internal links
-
-Link between sections, figures, and tables with ordinary Markdown links to an `#id`:
-
-````markdown
-See the [decision packet](#decision-packet) and [Figure 3](#fig-graph).
+:::
 ````
 
-These resolve in both PDF and HTML. Do not write raw `\hyperlink`/`\hypertarget` — a native `{#id}` on a heading, figure, or table caption is its own target, and the toolkit emits the anchors for you. The linter reports a link to an id that has no matching target.
-
-## Margin notes (Tufte asides)
-
-Write an aside as a bracketed span at the **start of a prose paragraph**:
-
-````markdown
-[Short note that sits in the right margin. Links [like this](#some-id) work.]{.aside} The paragraph text continues here.
-````
-
-Only use asides next to plain prose — not beside a table or a diagram, or they collide with the full-width content bleeding into the margin. For diagrams/tables, use the toolkit-owned `note=` metadata described below instead.
-
-**Keep asides short.** A note is a brief remark beside the text, not a second column of prose, and it must not carry essential content that appears nowhere else. A note longer than ~280 characters risks overlapping the next note, so the build warns and sets that note **inline** (a small muted parenthetical) instead — nothing ever overlaps silently. If you see that warning, shorten the note or move the content into the body.
-
-> **Deprecated:** the old raw `` `\aside{...}`{=latex} `` pattern still renders but emits a build-time deprecation warning and fails the linter. Use `[…]{.aside}`.
-
-## Stories and gates
-
-For roadmap-style work items, `**Tasks**` and `**Acceptance criteria**` become styled uppercase labels:
+**Story/roadmap labels** — inside a subsection, the bold phrases `**Tasks**` and
+`**Acceptance criteria**` render as styled uppercase labels:
 
 ````markdown
 ### Story S3.1 — Do the thing
@@ -97,78 +242,65 @@ For roadmap-style work items, `**Tasks**` and `**Acceptance criteria**` become s
 - [ ] What must be true to call it done.
 ````
 
-Wrap a gate command in a `.gate` fenced div:
+The deprecated `**Gate**` + code-block pair and the raw `\storystep{…}` /
+`\storylabel{…}` macros still render but warn and fail the linter. Use the divs
+above.
+
+---
+
+## 7. Figures (diagrams and pre-rendered assets)
+
+There are two forms. **Both must carry a caption and an `alt=` text alternative**
+— the linter fails a figure missing either (`figure-caption`, `figure-alt`).
+
+**A) Mermaid diagram** — identity lives on the fence:
 
 ````markdown
-::: {.gate}
-
-```bash
-uv run pytest tests/test_thing.py
-```
-
-:::
-````
-
-For a narrative sequence of steps, wrap an **ordered list** in a `.story-sequence` div. Each item's leading **bold phrase** becomes the card title; the rest (including inline links) is the card body:
-
-````markdown
-::: {.story-sequence}
-
-1. **Asset signal.** A quay crane shows abnormal vibration. See the [source map](#source-map).
-2. **Specification ambiguity.** The part has three descriptions across systems.
-
-:::
-````
-
-> **Deprecated:** the old `**Gate**` + code-block pair and the raw `\storystep{…}` macro still render but warn and fail the linter. Use `::: {.gate}` and `::: {.story-sequence}`.
-
-## Callout and lane panels
-
-A tinted "at a glance" panel:
-
-````markdown
-::: {.callout title="At a glance"}
-
-**Scope.** One or two short paragraphs.
-
-:::
-````
-
-The `title=` is optional (defaults to "At a glance"). A `::: {.lane-block tone="…"}` div renders a coloured source-map lane; `tone` ∈ {commercial, regulatory, execution, logistics, asset, procurement, evidence}.
-
-## Diagrams (Mermaid and assets)
-
-Fence a Mermaid diagram and carry its identity on the fence itself:
-
-````markdown
-```{.mermaid #fig-system layout=landscape title="System picture" note="Optional short margin note." caption="An explanation rendered below the figure." alt="A text alternative for accessibility."}
+```{.mermaid #fig-system layout=portrait title="System sketch" caption="An explanation rendered below the figure." alt="A three-step vertical flow: input, process, output."}
 %%{init: {"themeVariables": {"fontSize": "24px"}, "flowchart": {"padding": 18}}}%%
-flowchart LR
-    A["Start"] --> B["End"]
+flowchart TB
+    A["Input"] --> B["Process step"]
+    B --> C["Output"]
 ```
 ````
 
-For a **pre-rendered asset** (a PDF/SVG under `diagram-assets/`), write a native figure — the bracket text is the caption, `alt=` is the text alternative:
+**B) Pre-rendered asset** (a PDF/SVG under `diagram-assets/`) — a native figure,
+where the **bracket text is the caption** and `alt=` is the text alternative:
 
 ````markdown
 ![A federated overlay, not a replacement platform.](diagram-assets/main-federated-architecture.pdf){#fig-federated alt="Source systems feed a governed evidence plane." layout="landscape"}
 ````
 
-- `layout=landscape` — the diagram gets its own true landscape page. Best for **wide** left-to-right diagrams.
-- `layout=portrait` (default) — flows inline, width-filled. Best for **tall** top-to-bottom diagrams.
-- `reflow=lr` is optional and **opt-in**: only for a simple `flowchart TD/TB` you explicitly want compacted to left-to-right in portrait layout.
-- `title=` renders a short label above the diagram; `note=` reserves the right-margin note area (portrait) or a short inline note (landscape); `caption=` (mermaid) / the image bracket text (asset) becomes the explanation below the figure; `alt=` / the bracket text is the accessibility description carried into the HTML preview.
-- The optional `%%{init}%%` first line is the per-diagram **font/box-size dial**, preserved as written; if a portrait diagram has none, the filter injects a default portrait-tuned one. Because diagrams fill their box, the levers that enlarge on-page text are box choice (landscape vs portrait) and a higher text-to-whitespace ratio (bigger `fontSize`, tighter spacing).
+Layout and metadata attributes:
 
-The linter requires every figure to have a caption and a text alternative.
+- `layout="landscape"` — the figure gets its **own true landscape page**. Use for
+  **wide** left-to-right diagrams.
+- `layout="portrait"` *(default)* — flows inline, width-filled. Use for **tall**
+  top-to-bottom diagrams.
+- `title=` — a short label above the figure. `caption=` (mermaid) or the image
+  bracket text (asset) — the explanation below it. `note=` — a short margin/inline
+  remark owned by the figure (use this, never a `.aside`, next to a figure).
+- `alt=` — **always provide it.** It is the screen-reader text alternative and is
+  carried into the HTML preview and the accessible (tagged) PDF.
+- Mermaid's optional `%%{init}%%` first line is the per-diagram font/box-size dial;
+  it is preserved as written. Because a diagram fills its box, the way to make its
+  text bigger is a bigger `fontSize` and tighter spacing, not a bigger box.
 
-Rendering Mermaid needs `mmdc` with headless Chromium, so build on a machine that has it (not a headless sandbox).
+**Aspect ratio matters for page placement.** The toolkit chooses portrait vs
+landscape partly from the asset's width:height. Keep a wide diagram genuinely
+wide and a tall one genuinely tall; do not ship a near-square asset and expect a
+specific orientation — set `layout=` explicitly.
 
-> **Deprecated:** the `.asset-diagram` fence and the trailing `::: {.figure-meta}` block still render but warn and fail the linter. Use a native figure (or a captioned mermaid fence).
+Rendering Mermaid needs `mmdc` + headless Chromium, so build on a machine that
+has it. The deprecated `.asset-diagram` fence and trailing `::: {.figure-meta}`
+block fail the linter — use the native forms above.
 
-## Tables
+---
 
-Plain pipe or grid tables, with a **native Pandoc caption** carrying the id and width:
+## 8. Tables
+
+A plain pipe table with a **native Pandoc caption** that carries the id and
+options:
 
 ````markdown
 | Gate | Meaning | Evidence |
@@ -178,83 +310,251 @@ Plain pipe or grid tables, with a **native Pandoc caption** carrying the id and 
 : Gate evidence. {#tbl-gates width="text"}
 ````
 
-Small lookup tables stay at text width; denser tables expand to the full Tufte span automatically. Use `width="text"` or `width="full"` on the caption to override the automatic choice. Give a table an id + caption whenever it is cross-referenced; the linter flags a table that has an id but no caption.
+- Small lookup tables stay at text width; denser tables widen to the full span
+  automatically. Override with `width="text"` or `width="full"`.
+- Give a table an `{#id}` + caption whenever it is cross-referenced. A table with
+  an id but no caption is flagged (`table-caption`).
 
-**Visual variant.** Tables render in one of two styles, chosen with `variant=` on the caption:
+**Visual variant** — `variant=` on the caption:
 
-- `variant="editorial"` *(default)* — booktabs rules, no header fill, dark bold-sans labels, no zebra. Use for reports and evidence.
-- `variant="operational"` — restrained header fill + zebra rows. Use for dense status matrices where scan speed matters.
+- `variant="editorial"` *(default)* — booktabs rules, no fill, no zebra. Use for
+  reports and evidence tables.
+- `variant="operational"` — restrained header fill + zebra rows. Use for dense
+  status matrices where scan speed matters.
 
-```markdown
-: Deployment matrix. {#tbl-deploy width="full" variant="operational"}
-```
+**Numeric (decimal-aligned) columns** — `numeric=` is a comma-separated list of
+1-based column indices:
 
-**Numeric columns.** Declare decimal-aligning columns with `numeric=` — a comma-separated list of 1-based column indices. Those columns align on the decimal point (integers align as integers), sized from the actual values; other columns are unaffected. Use it only for genuinely numeric columns — mixed prose/number columns should stay ordinary right-aligned text (`--:`).
-
-```markdown
+````markdown
 | Line item | Qty | Unit price | Amount |
 |:----------|----:|-----------:|-------:|
-| Quay crane | 2 | 4,120.00 | 8,240.00 |
+| Quay crane inspection | 2 | 4,120.00 | 8,240.00 |
+| Accessorial handling | 14 | 96.50 | 1,351.00 |
 
-: Charges. {#tbl-charges numeric="2,3,4"}
-```
-
-Decimal alignment uses `siunitx`; where it is unavailable in the build's TeX tree, numeric columns fall back to right-aligned text (no build ever fails over it).
-
-**Wide tables.** By default a table stays in the text measure when it is small, widens to the full Tufte span when denser, and — only if its narrowest column would otherwise become illegibly thin — rotates onto a landscape page (with a build warning). Tables are never shrunk to fit. To pin the behaviour, set `layout=` on the caption:
-
-- `layout="text"` / `layout="full"` — force the text measure or the full span.
-- `layout="landscape"` — always rotate onto a dedicated landscape page.
-- `layout="transpose"` / `layout="split"` / `layout="appendix"` — accepted intents for very wide tables (currently render as landscape; dedicated handling is staged).
-
-```markdown
-: Quarterly plan by workstream. {#tbl-plan layout="landscape"}
-```
-
-A table too wide to stay legible even in landscape, with no explicit `layout=`, fails the build with an actionable message — reduce columns, split it, or choose an explicit `layout=`.
-
-> **Deprecated:** setting a table's width/title via a trailing `::: {.figure-meta}` block still works but warns and fails the linter. Put them on the native caption instead.
-
-## Symbols, currency, and emoji
-
-- **Currency `$`** renders literally (e.g. `$20`, `$1.88`). Dollar-math is disabled, so you don't need to escape currency amounts.
-- **Math/rating symbols render** and are safe anywhere, including inside table cells: `≥ ≤ ≠ ≈ × ÷ ± · → ← ↔ … ★ ☆ ✓ ✗`. These are mapped to always-available glyphs, so they survive even if the preferred fonts aren't installed.
-- **Pictographic emoji are not rendered** (🚀, ☕, 🎉, ✅, ❌ and friends). Use words or the supported marks above instead — e.g. `✓`/`✗` rather than `✅`/`❌`, or plain "Yes"/"No". The linter warns on unsupported glyphs. (`✅`/`❌` are mapped to `✓`/`✗` as a fallback, but prefer the plain marks.)
-- **Task-list checkboxes** work: `- [x]` renders as a ruled box with a paprika check (done) and `- [ ]` as an empty ruled box (todo). The raw ballot glyphs `☐ ☑ ☒` map to the same marks, so a checklist reads cleanly rather than as the font's default boxed-times.
-- **Strikethrough** (`~~text~~`), **superscript** (`^x^`) and **subscript** (`~x~`) work, including inside tables.
-
-## Horizontal rules
-
-`---` lines between blocks are treated as visual separators in the source and dropped from the output; use them freely to keep the markdown readable.
-
-## Build, lint, and preview
-
-````bash
-uv run next-chapter-build <input.md> [output.pdf] [asset-dir]   # the PDF (primary artifact)
-uv run next-chapter-lint  <input.md> [more.md ...]              # check the dialect
-uv run next-chapter-html  [--check] <input.md> [output.html]    # the HTML preview
-uv run next-chapter-qa    [--profile digital] [doc.md ...]      # build + gate + render PNGs
+: Charges. {#tbl-charges width="text" numeric="2,3,4"}
 ````
 
-The PDF is the primary deliverable; the HTML preview is a supported secondary artifact that carries the same content, styled more simply. `--profile digital` requires the preferred Libertinus fonts to be genuinely embedded (see `README.md`).
+**Critical rule for numeric columns** (this has crashed the build before):
 
-## Build profiles
+- A `numeric=` column aligns on the decimal point **only when every body cell is
+  a bare number** — digits, grouping commas, one decimal point, optional sign.
+  Write `4,120.00`, **not** `AED 4,120.00`. Put the currency word in the **header
+  or caption** ("Unit price (AED)"), never in the cell.
+- A cell that is *not* a bare number — a range like `35–50`, a `k`/`%` suffix,
+  prose, or a currency-worded amount like `AED 42,000` — is now rendered as
+  literal right-aligned text instead of crashing, but it **will not
+  decimal-align**. So: declare `numeric=` **only for genuinely numeric columns**.
+  A column of `AED 35k–50k` or `Senior AED 30k–50k` is a **prose column** — leave
+  it as ordinary right-aligned text (`--:`) and do not list it in `numeric=`.
 
-`--profile` selects how a document is rendered. All four take the same Markdown; the profile only changes the engine, fonts, and preamble.
+**Wide tables** — by default a table stays in the text measure when small, widens
+to full span when denser, and only rotates onto a landscape page if its narrowest
+column would otherwise be illegible (with a build warning). Tables are never
+shrunk to fit. Pin the behaviour with `layout=` on the caption:
+
+- `layout="text"` / `layout="full"` — force the measure.
+- `layout="landscape"` — always rotate onto a dedicated landscape page.
+
+A table too wide to be legible even in landscape, with no explicit `layout=`,
+**fails the build with an actionable message** — reduce columns, split it, or set
+an explicit `layout=`.
+
+Decimal alignment uses `siunitx`; where it is unavailable, numeric columns fall
+back to right-aligned text (the build never fails over it).
+
+---
+
+## 9. Code blocks, verbatim, and long prose
+
+A fenced code block renders as a monospace verbatim block:
+
+````markdown
+```bash
+uv run next-chapter-build report.md
+```
+````
+
+- Long lines now **wrap** at the text margin (a subtle grey `↪` marks a continued
+  line), so a block no longer runs off the right edge. But wrapping is a safety
+  net, not a license — a block that needs heavy wrapping reads poorly.
+- **Do not fence prose as a code block.** A code fence is for commands, code, or
+  data you intend the reader to copy verbatim. Long English sentences,
+  instructions, or LLM prompts fenced as ```` ```text ```` become a wall of
+  monospace that wraps awkwardly and fights the page (this caused visible
+  overflow before wrapping was added). Instead:
+  - If it is **reference prose the reader should read**, write it as ordinary
+    Markdown — paragraphs, `###` sub-headings, and lists. It then sets in the
+    body serif, wraps naturally, and flows across pages.
+  - If it is a **reusable block the reader will copy** (a prompt, a template),
+    keep it in a fence but **keep the lines short** — hard-wrap the source at a
+    sane width (≈ 80 chars) and split long paragraphs into short lines, so each
+    line fits the measure without relying on the wrapper.
+  - If it is a **quotation or an at-a-glance aside**, use a `> blockquote` or a
+    `::: {.callout}` (§6), not a code fence.
+- A `.gate` command block (§6) is the one place a short command belongs in
+  monospace; keep gate commands to a single short line.
+
+Tufte test: monospace is a *signal* ("this is literal code/data"). If the content
+is not literal code the reader will copy, it should be prose, not verbatim.
+
+---
+
+## 10. Symbols, currency, and emoji
+
+- **Currency `$` renders literally** (`$20`, `$1.88`) — dollar-math is disabled,
+  so you never escape currency.
+- **These marks are safe everywhere, including table cells:**
+  `≥ ≤ ≠ ≈ × ÷ ± · → ← ↔ … ★ ☆ ✓ ✗`. They are mapped to always-available glyphs.
+- **Pictographic emoji do NOT render** (🚀 ☕ 🎉 ✅ ❌ …). Use words or the marks
+  above — `✓`/`✗`, not `✅`/`❌`; "Yes"/"No" over an emoji. The linter warns on
+  unsupported glyphs (`glyph`).
+- **Task checkboxes** work: `- [x]` → ruled box with a paprika check, `- [ ]` →
+  empty box.
+- **Strikethrough** `~~x~~`, **superscript** `^x^`, **subscript** `~x~` all work.
+- For a numeric **range**, prefer an en dash `35–50` over a hyphen; either reads,
+  but never put a range in a `numeric=` column (§8).
+
+---
+
+## 11. Horizontal rules
+
+`---` lines between blocks are treated as source-only separators and dropped from
+the output. Use them freely to keep the Markdown readable.
+
+---
+
+## 12. Build, lint, and preview
+
+````bash
+uv run next-chapter-build <input.md> [output.pdf]   # the PDF (primary artifact)
+uv run next-chapter-lint  <input.md> [more.md ...]   # check the dialect — run this
+uv run next-chapter-html  [--check] <input.md>       # the HTML preview
+uv run next-chapter-qa    [--profile digital] <doc.md>  # build + gate + render PNGs
+````
+
+The PDF is the primary deliverable. Always run the linter and fix everything it
+reports before considering the document done.
+
+### Build profiles (`--profile`)
 
 | Profile | Engine | Purpose |
 |:--------|:-------|:--------|
-| `compatibility` | tectonic | Minimal local build; TeX Gyre fonts accepted (default). |
+| `compatibility` | tectonic | Minimal local build; TeX Gyre fonts (default). |
 | `digital` | xelatex | Client build; Libertinus embedded, full design system. |
 | `print` | xelatex | Client-ready print; restrained colour, black links. |
-| `accessible` | **lualatex** | Tagged **PDF/UA-2** pilot (opt-in; see below). |
+| `accessible` | lualatex | Tagged **PDF/UA-2** (opt-in; needs `lualatex-math`). |
 
-### The accessible profile (tagged PDF/UA-2)
+The `accessible` profile is additive: it produces a tagged, screen-reader-ready
+PDF from the *same* Markdown (asides become inline parentheticals, panels become
+titled blocks, wide tables/diagrams stay upright, diagrams become decorative
+artifacts with their `alt=` emitted as real text). Author normally; the profile
+handles the rest. Validate it with `uv run next-chapter-qa --profile accessible
+<doc.md>` (needs `verapdf` on `PATH`).
 
-`--profile accessible` produces a tagged, PDF/UA-2 document with a structure tree, XMP metadata, figure text alternatives, and reading-order-safe layout — for readers who use assistive technology. It is **additive and opt-in**: it does not change the other profiles or the default build.
+---
 
-- **Engine:** LuaLaTeX only (LaTeX PDF tagging is LuaLaTeX-only). Requires `lualatex` plus `lualatex-math` (`sudo tlmgr install lualatex-math`).
-- **What changes vs. digital:** margin notes (`.aside`) render **inline** as parentheticals rather than in the margin (out-of-flow notes break reading order); callouts/story-steps/lanes become titled paragraph blocks; wide tables/diagrams stay upright and full-measure (no landscape rotation); tables force the editorial variant; flattened diagrams are marked as decorative artifacts and their `alt=` text is emitted as real, readable text. Keep authoring the document exactly as normal — the profile handles the accessible rendering.
-- **Always provide `alt=`** on figures/diagrams — it becomes the screen-reader text alternative.
-- **Validate** with veraPDF: `uv run next-chapter-qa --profile accessible <doc.md>` runs the PDF/UA-2 gate (requires `verapdf` on `PATH`: `brew install verapdf`). `fixtures/tagging.md` is the reference fixture.
-- **Status:** a validated pilot. It is not promoted to the default until its long-report pagination and visual quality match the digital profile.
+## 13. Lessons learned — read before you write
+
+Every item below is a real failure we have already hit. The **Rule** prevents it.
+
+1. **A section heading right before a figure or table must have nothing between
+   them.** The toolkit *pulls* such a heading onto the figure/table's page so it
+   never strands on a near-empty page. That pull depends on the heading being
+   **immediately** followed by the figure/table block.
+   - **Rule:** put the `## Heading {#id desc="…"}` on the line directly above the
+     figure or table, separated only by one blank line. Do **not** insert a
+     paragraph, an aside, a callout, or a `::: {.pagebreak}` between a heading and
+     the figure/table it introduces. (If you *want* intro prose, put it **after**
+     the figure/table, or make the prose its own thing under a different heading.)
+
+2. **Currency words in a `numeric=` column crash or mis-render.** `AED 35,000`
+   made `siunitx` halt with `Invalid number 'ED35'`.
+   - **Rule:** numeric columns contain bare numbers only (`35,000`, `42.5`). Put
+     the unit in the header/caption. A column of money-with-words or ranges is a
+     prose column — don't declare it `numeric=` (§8).
+
+3. **Ranges and `k`/`%` suffixes are not numbers.** `35k–50k`, `15%`, `30–50`
+   don't decimal-align and don't belong in `numeric=`.
+   - **Rule:** if a column mixes numbers with any letters, symbols, or ranges,
+     leave it as ordinary right-aligned text (`--:`).
+
+4. **Emoji silently vanish or turn into tofu.** ✅/❌/🚀 do not render.
+   - **Rule:** use `✓`/`✗` and words. Reserve pictographs for nothing.
+
+5. **Asides beside non-prose collide.** An `.aside` next to a table/figure/list
+   bleeds into the margin content.
+   - **Rule:** asides only at the start of a **prose** paragraph. For a
+     figure/table remark use its `note=`.
+
+6. **Manual numbers and body H1s fight the design.** `## 3. Foo` double-numbers;
+   a `#` H1 collides with the title page.
+   - **Rule:** no manual numbers, no body H1 — `##`/`###`/`####` only, numbered
+     automatically.
+
+7. **Raw LaTeX breaks portability and the linter.** `\clearpage`, `\hyperlink`,
+   `\vspace`, `\aside{}` in the source.
+   - **Rule:** use the semantic equivalent — `::: {.pagebreak}`, a native
+     `[link](#id)`, a construct that owns its own spacing.
+
+8. **A near-square diagram lands in the wrong orientation.** Orientation is
+   inferred from aspect ratio when `layout=` is absent.
+   - **Rule:** keep wide diagrams wide and tall ones tall, and set `layout=`
+     explicitly (landscape for wide, portrait for tall).
+
+9. **A figure without `alt=` or caption fails the linter** and produces an
+   inaccessible PDF.
+   - **Rule:** every figure gets both. Write a genuine one-sentence `alt=`, not a
+     restatement of the title.
+
+10. **Front-matter braces/backslashes break the build.** Values are injected into
+    LaTeX.
+    - **Rule:** plain text only in front matter.
+
+11. **Over-long asides overlap.** A note longer than ~280 chars can collide with
+    the next.
+    - **Rule:** keep asides to a sentence; move real content into the body.
+
+12. **Prose fenced as a code block overflows.** Long English sentences (e.g. LLM
+    prompts) fenced as ```` ```text ```` ran off the right margin, because
+    verbatim did not wrap. Wrapping is now on, but heavily-wrapped monospace still
+    reads badly.
+    - **Rule:** fence only literal code/commands/data the reader will copy, and
+      keep those lines short (≈ 80 chars). Write reference prose as ordinary
+      Markdown (paragraphs, `###`, lists); use `>` or `::: {.callout}` for a
+      quotation or aside. See §9.
+
+---
+
+## 14. Pre-flight checklist
+
+Run this against your draft before building:
+
+- [ ] Front matter has `title`; every value is plain text (no `\`, `{`, `}`).
+- [ ] No body `#` H1; no manual `N.` numbers; no heading-level jumps.
+- [ ] Every `##` section has a `{#id}` and a `desc="…"`.
+- [ ] **Every heading that introduces a figure or table is immediately above it**
+      — nothing (no prose, aside, callout, or pagebreak) in between. (Lesson 1.)
+- [ ] Every figure has a caption **and** a genuine `alt=`.
+- [ ] Wide diagrams use `layout="landscape"`, tall ones `layout="portrait"`.
+- [ ] Every cross-referenced table has `{#id}` + caption.
+- [ ] `numeric=` lists only columns whose every cell is a bare number; currency
+      words and ranges are NOT in those columns. (Lessons 2–3.)
+- [ ] No pictographic emoji; only `✓ ✗ → ≥` -style marks and words. (Lesson 4.)
+- [ ] Asides only at the start of prose paragraphs, short, non-essential. (Lesson 5.)
+- [ ] Code fences hold only literal code/commands the reader copies, with short
+      lines; reference prose is Markdown, not a fenced block. (Lesson 12.)
+- [ ] No raw LaTeX anywhere in the source. (Lesson 7.)
+- [ ] `uv run next-chapter-lint <doc.md>` reports **no errors**.
+- [ ] `uv run next-chapter-build <doc.md>` completes and the PDF looks right —
+      spot-check that no section heading sits alone at a page bottom.
+
+---
+
+## 15. Deprecated forms (the linter fails these)
+
+- `` `\aside{...}`{=latex} `` → use `[…]{.aside}`.
+- `**Gate**` + code block, `\storystep{…}` → use `::: {.gate}` /
+  `::: {.story-sequence}`.
+- `.asset-diagram` fence and trailing `::: {.figure-meta}` block → use a native
+  figure or a captioned mermaid fence, with id/caption/alt on the block itself.
+- Manual section numbers, body H1s, raw hyperref macros — see §3, §4, §12.

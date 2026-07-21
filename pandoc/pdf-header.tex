@@ -56,6 +56,23 @@
 \usepackage{etoolbox}
 \usepackage{fontspec}
 
+% ---------- Wrapping code / verbatim blocks ----------
+% Fenced code blocks are pandoc's Verbatim (fancyvrb), which by default does NOT
+% wrap: a long line runs straight off the right margin (seen with copy-paste
+% prose blocks like LLM prompts fenced as ```text). fvextra adds line breaking;
+% because this header is injected via header-includes it loads AFTER the
+% template's fancyvrb setup and \DefineVerbatimEnvironment{Highlighting}, so the
+% \fvset below applies to every fenced block. breakanywhere handles the rare long
+% token; a small hanging indent + a subtle grey ⤷ marks a continued line so a
+% wrapped block still reads as verbatim rather than as broken prose (Tufte: the
+% wrap is legible, never silent overflow). Guarded so a minimal TeX tree without
+% fvextra simply keeps the old non-wrapping behaviour instead of failing.
+\IfFileExists{fvextra.sty}{%
+  \usepackage{fvextra}%
+  \fvset{breaklines=true, breakanywhere=true, breakindent=1.4em,
+         breaksymbolleft={\footnotesize\color{ncMuted}\ensuremath{\hookrightarrow}\,}}%
+}{}
+
 % ---------- Robustness: symbols, strikeout, filter-safe macros ----------
 % The table filter renders cell content to raw LaTeX, which hides some inline
 % features (e.g. ~~strikethrough~~, sub/superscript) from pandoc's feature

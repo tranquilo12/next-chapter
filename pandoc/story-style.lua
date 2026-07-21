@@ -260,19 +260,25 @@ local function process(blocks)
 
         elseif b.t == "Header" then
             -- Section-level headings (level 2) may carry a `part=` opener and a
-            -- `desc=` annotated-contents line. A diagram-led heading is pulled
-            -- onto the diagram's page by mermaid-to-pdf.lua, which emits its
-            -- part/desc there; we skip those here to avoid double emission.
+            -- `desc=` annotated-contents line. A heading immediately followed by
+            -- a diagram OR a table is PULLED onto that block's page by the
+            -- downstream filter (mermaid-to-pdf.lua / latex-table-layout.lua),
+            -- which re-emits its part/desc there; we skip those here so we do not
+            -- (a) double-emit and (b) insert a toc RawBlock between the heading
+            -- and the block, which would break the pull's heading-adjacency scan
+            -- and strand the heading on a near-empty page above the figure/table.
             local part = b.attributes and b.attributes.part
             local desc = b.attributes and b.attributes.desc
             local diagram_led = is_diagram_block(blocks[i + 1])
+            local table_led = blocks[i + 1] and blocks[i + 1].t == "Table"
+            local pulled_led = diagram_led or table_led
             local is_section = (b.level == 2)
             -- Page flow (Phase 3): a `part=` heading is a designed opener and
             -- starts a fresh page. We NO LONGER derive a hard break from the
             -- mere presence of a manual section number — ordinary sections flow
             -- continuously (the heading \needspace keeps them with their text),
             -- and `::: {.pagebreak}` is the explicit escape hatch.
-            if is_section and part and part ~= "" and not diagram_led then
+            if is_section and part and part ~= "" and not pulled_led then
                 if seen_section then
                     out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
                 end
@@ -280,7 +286,7 @@ local function process(blocks)
                     "\\addtocontents{toc}{\\protect\\nctocpart{" .. tex_escape(part) .. "}}")
             end
             out[#out + 1] = strip_manual_number(b)
-            if is_section and desc and desc ~= "" and not diagram_led then
+            if is_section and desc and desc ~= "" and not pulled_led then
                 out[#out + 1] = pandoc.RawBlock("latex",
                     "\\addtocontents{toc}{\\protect\\nctocdescline{" .. tex_escape(desc) .. "}}")
             end
