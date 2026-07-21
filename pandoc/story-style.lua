@@ -59,17 +59,40 @@ local LANE_COLORS = {
 -- bleed) without leaving a blank page before the very first one.
 local seen_section = false
 
--- Is the block a diagram fence (asset-diagram or mermaid)? A section led
--- directly by one gets its own page from the diagram's landscape/needspace
--- machinery, so we neither add a \clearpage (would risk a blank page) nor a
--- toc-desc block (would break the heading-travels-with-figure adjacency in
--- mermaid-to-pdf.lua); that filter emits the desc for pulled headings instead.
-local function is_diagram_block(b)
-    if not b or b.t ~= "CodeBlock" then return false end
-    for _, c in ipairs(b.classes) do
-        if c == "asset-diagram" or c == "mermaid" then return true end
+-- Is the block a diagram? A section led directly by one gets its own page from
+-- the diagram's landscape/needspace machinery, so we neither add a \clearpage
+-- (would risk a blank page) nor a toc-desc block (would break the
+-- heading-travels-with-figure adjacency in mermaid-to-pdf.lua); that filter
+-- emits the desc for pulled headings instead.
+--
+-- Two authoring forms count, matching mermaid-to-pdf.lua's classify():
+--   * a legacy fence: ```{.asset-diagram …}` or ```{.mermaid …}` (a CodeBlock);
+--   * the semantic native figure: ![explanation](docs/diagram-assets/x.pdf){…}
+--     (a pandoc Figure whose image is a diagram asset or carries `layout=`).
+-- Missing the native form is what stranded diagram-led section headings on a
+-- near-blank page above their figure — this filter must recognise the SAME set
+-- of blocks the pull in mermaid-to-pdf.lua does.
+local function is_native_diagram_figure(b)
+    if b.t ~= "Figure" then return false end
+    local img
+    for _, blk in ipairs(b.content) do
+        pandoc.walk_block(blk, { Image = function(im) if not img then img = im end end })
     end
-    return false
+    if not img then return false end
+    local layout = img.attributes and img.attributes.layout
+    if layout and layout ~= "" then return true end
+    return img.src ~= nil and img.src:find("diagram%-assets") ~= nil
+end
+
+local function is_diagram_block(b)
+    if not b then return false end
+    if b.t == "CodeBlock" then
+        for _, c in ipairs(b.classes) do
+            if c == "asset-diagram" or c == "mermaid" then return true end
+        end
+        return false
+    end
+    return is_native_diagram_figure(b)
 end
 
 local function tex_escape(s)
