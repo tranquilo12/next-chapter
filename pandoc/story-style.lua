@@ -95,8 +95,10 @@ local function is_diagram_block(b)
     return is_native_diagram_figure(b)
 end
 
--- Callouts with at most this much text stay on one page (calloutboxkeep).
-local CALLOUT_KEEP_CHARS = 1700
+-- Callouts with at most this much text (about ten lines) stay on one page
+-- (calloutboxkeep). Longer ones may break once eight lines fit, so a box never
+-- leaves a large gap by moving whole to the next page.
+local CALLOUT_KEEP_CHARS = 900
 
 local function tex_escape(s)
     local map = {
@@ -327,7 +329,7 @@ local function process(blocks)
             local title = tex_escape(b.attributes.title or "At a glance")
             local short = #stringify(b.content) <= CALLOUT_KEEP_CHARS
             local env = short and "calloutboxkeep" or "calloutbox"
-            local pre = short and "" or "\\needspace{6\\baselineskip}"
+            local pre = short and "" or "\\needspace{8\\baselineskip}"
             local anchor = ""
             if b.identifier and b.identifier ~= "" then
                 anchor = "\\phantomsection\\hypertarget{" .. b.identifier

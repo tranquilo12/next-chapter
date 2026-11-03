@@ -535,8 +535,8 @@
 % ---------- Chapter navigation strip (front matter `navigation: chapters`) ----------
 % navigation.lua registers each chapter's short name (\ncnavadd) and places
 % a label right after each chapter heading (\ncnavmark). The running header
-% then lists every chapter and marks the one this page belongs to: the last
-% chapter whose heading is on or before this page. The mark is colour, bold
+% then lists every chapter with its first page and marks the one this page
+% belongs to: the last chapter whose heading is on or before this page. The mark is colour, bold
 % weight and an underline bar, so it does not rely on colour alone. Labels need
 % a second LaTeX run, which pandoc already makes for cross-references. Pages
 % numbered in roman (the front matter) show no strip.
@@ -577,7 +577,14 @@
     \else
       {\color{ncMuted}\csname ncnav@item@\the\ncnav@i\endcsname}%
     \fi
+    \ncnav@page
   \repeat}
+% The chapter's first page, small and light, after its name: "Rules 9".
+\newcommand{\ncnav@page}{%
+  \ifnum\getpagerefnumber{ncnav-\the\ncnav@i}>0
+    \hspace{0.22em}{\color{ncMuted}\fontsize{5.5}{6}\selectfont
+      \getpagerefnumber{ncnav-\the\ncnav@i}}%
+  \fi}
 \newcommand{\ncnavstrip}{%
   \edef\ncnav@tp{\thepage}\edef\ncnav@ar{\arabic{page}}%
   \ifx\ncnav@tp\ncnav@ar
