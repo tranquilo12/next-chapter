@@ -95,6 +95,9 @@ local function is_diagram_block(b)
     return is_native_diagram_figure(b)
 end
 
+-- Callouts with at most this much text stay on one page (calloutboxkeep).
+local CALLOUT_KEEP_CHARS = 1700
+
 local function tex_escape(s)
     local map = {
         ["\\"] = "\\textbackslash{}", ["{"] = "\\{", ["}"] = "\\}",
@@ -317,13 +320,25 @@ local function process(blocks)
             i = i + 1
 
         elseif b.t == "Div" and b.classes:includes("callout") then
-            local title = b.attributes.title or "At a glance"
+            -- A short callout stays on one page (calloutboxkeep), so its title is
+            -- never stranded at the foot of a page. A long one may break, but
+            -- needs a few lines before it starts. An id on the div becomes a link
+            -- target inside the box, next to its title.
+            local title = tex_escape(b.attributes.title or "At a glance")
+            local short = #stringify(b.content) <= CALLOUT_KEEP_CHARS
+            local env = short and "calloutboxkeep" or "calloutbox"
+            local pre = short and "" or "\\needspace{6\\baselineskip}"
+            local anchor = ""
+            if b.identifier and b.identifier ~= "" then
+                anchor = "\\phantomsection\\hypertarget{" .. b.identifier
+                    .. "}{}\\label{" .. b.identifier .. "}"
+            end
             out[#out + 1] = pandoc.RawBlock("latex",
-                "\\begin{calloutbox}[" .. title .. "]")
+                pre .. "\\begin{" .. env .. "}[" .. title .. "]" .. anchor)
             for _, inner in ipairs(process(b.content)) do
                 out[#out + 1] = inner
             end
-            out[#out + 1] = pandoc.RawBlock("latex", "\\end{calloutbox}")
+            out[#out + 1] = pandoc.RawBlock("latex", "\\end{" .. env .. "}")
             i = i + 1
 
         elseif b.t == "Div" and b.classes:includes("lane-block") then

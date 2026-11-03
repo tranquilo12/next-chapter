@@ -31,6 +31,8 @@ local ENUMS = {
     width = { text = true, full = true },
     variant = { editorial = true, operational = true },
     reflow = { lr = true },
+    navigation = { chapters = true, none = true },
+    tables = { flow = true, default = true },
     confidential = nil, -- free text
 }
 -- Classes an author may legitimately write. Anything else is a likely typo.
@@ -47,6 +49,7 @@ local KNOWN_ATTRS = {
     alt = true, width = true, variant = true, numeric = true, src = true,
     path = true, tone = true,
     desc = true, part = true, reflow = true, ["lint-allow"] = true,
+    nav = true, -- short chapter name for the navigation strip
 }
 -- Lane tones the lane-block box understands.
 local KNOWN_TONES = {
@@ -313,6 +316,10 @@ local function lint_div(d)
         end
     end
     lint_attr(d.attr, "div")
+    -- A callout's id is a link target: story-style.lua anchors it inside the box.
+    if d.classes:includes("callout") then
+        record_id(d.identifier, "callout", "callout '" .. (d.attributes.title or "") .. "'")
+    end
 end
 
 local function lint_span(s)

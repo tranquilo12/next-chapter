@@ -79,6 +79,9 @@ confidential: "Confidential"        # optional — upper-right tracked label
 contact: "name@example.com"         # optional — very bottom of title page
 paper: "letter"                     # optional — "letter" (default) or "a4"
 palette: "default"                  # optional — "default" (warm) or "conservative"
+contents: false                     # optional — false hides the generated contents page
+navigation: chapters                # optional — a chapter strip in every page header
+tables: flow                        # optional — mid-size tables break across pages
 ---
 ````
 
@@ -88,8 +91,20 @@ Rules:
   strings are injected into LaTeX; braces and backslashes will break the build.
 - `eyebrow` is the document type ("Research Report", "Technical Brief",
   "Decision Memo"). It renders as a small-caps paprika label.
-- `palette` ∈ {`default`, `conservative`}. `paper` ∈ {`letter`, `a4`}. The
+- `palette` ∈ {`default`, `conservative`}. `paper` ∈ {`letter`, `a4`}.
+  `navigation` ∈ {`chapters`, `none`}. `tables` ∈ {`flow`, `default`}. The
   linter rejects any other value.
+- `navigation: chapters` puts a strip in every body page's header. It lists
+  every `##` chapter and marks the one the page belongs to with colour, bold
+  weight and an underline. Give each chapter a short strip name with `nav=`:
+  `## The record and who opens it {#record nav="Record" desc="…"}`. Without
+  `nav=`, the strip uses the full heading text. Pages numbered in roman show no
+  strip. Use it for long reports where the reader must keep their place.
+- `tables: flow` lets any upright table taller than about a third of a page
+  break across pages with its header row repeated, instead of moving whole to
+  the next page and leaving a half-empty page behind.
+- `contents: false` hides the generated contents page, for a document that
+  carries its own chapter map.
 - Do **not** invent front-matter keys. Unknown keys are ignored at best and
   flagged by the linter.
 
@@ -209,7 +224,10 @@ These are the semantic panels. Use them instead of hand-formatting.
 :::
 ````
 
-`title=` is optional (defaults to "At a glance").
+`title=` is optional (defaults to "At a glance"). A short callout (up to about
+1,700 characters) stays on one page, so its title is never left alone at the foot
+of a page; a longer one may break. An id on the callout, as in
+`::: {.callout #r-19 title="…"}`, is a link target: `[R-19](#r-19)` works.
 
 **Lane block** — a coloured source-map lane. `tone` ∈ {`commercial`,
 `regulatory`, `execution`, `logistics`, `asset`, `procurement`, `evidence`}:

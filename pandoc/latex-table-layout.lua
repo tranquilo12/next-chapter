@@ -582,7 +582,13 @@ local function table_height_estimate(ncols, header_rows, body_rows, weights, ful
     return 0.06 + lines * 0.021
 end
 
+-- Front matter `tables: flow` (set in Pandoc() below): any upright table taller
+-- than about a third of the page may break across pages with its header row
+-- repeated, instead of moving whole to the next page and leaving a gap.
+local TABLE_FLOW = false
+
 local function should_break_table(ncols, estimate, span)
+    if TABLE_FLOW then return estimate > 0.32 end
     if span == "text" then
         if ncols >= 3 then return estimate > 0.62 end
         return estimate > 0.68
@@ -1024,6 +1030,8 @@ end
 -- that fits from spilling and repeating its header row; a table that is too
 -- tall to fit is allowed to span (header repeat is correct there).
 function Pandoc(doc)
+    TABLE_FLOW = doc.meta.tables ~= nil
+        and stringify(doc.meta.tables):lower():gsub("%s", "") == "flow"
     local out = {}
     local blocks = doc.blocks
     local i = 1

@@ -531,6 +531,68 @@
 \fancyfoot[C]{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}
 \renewcommand{\sectionmark}[1]{\markright{#1}}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\sffamily\footnotesize\color{ncMuted}\ncfooter}\fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}\fancyfoot[C]{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Chapter navigation strip (front matter `navigation: chapters`) ----------
+% navigation.lua registers each chapter's short name (\ncnavadd) and places
+% a label right after each chapter heading (\ncnavmark). The running header
+% then lists every chapter and marks the one this page belongs to: the last
+% chapter whose heading is on or before this page. The mark is colour, bold
+% weight and an underline bar, so it does not rely on colour alone. Labels need
+% a second LaTeX run, which pandoc already makes for cross-references. Pages
+% numbered in roman (the front matter) show no strip.
+\usepackage{refcount}
+\makeatletter
+\newif\ifncnav
+\ncnavfalse
+\newcount\ncnav@n
+\newcount\ncnav@i
+\newcount\ncnav@cur
+\newsavebox\ncnav@box
+\newcommand{\ncnavadd}[1]{%
+  \global\advance\ncnav@n by 1
+  \expandafter\gdef\csname ncnav@item@\the\ncnav@n\endcsname{#1}}
+\newcommand{\ncnavmark}[1]{\label{ncnav-#1}}
+\newcommand{\ncnav@compute}{%
+  \ncnav@cur=0
+  \ncnav@i=0
+  \loop\ifnum\ncnav@i<\ncnav@n
+    \advance\ncnav@i by 1
+    \ifnum\getpagerefnumber{ncnav-\the\ncnav@i}>0
+      \ifnum\getpagerefnumber{ncnav-\the\ncnav@i}>\value{page}\else
+        \ncnav@cur=\ncnav@i
+      \fi
+    \fi
+  \repeat}
+\newcommand{\ncnav@mark}[1]{%
+  \sbox\z@{#1}%
+  \rlap{\raisebox{-2.8pt}{\color{ncPrimary}\rule{\wd\z@}{0.9pt}}}%
+  \usebox\z@}
+\newcommand{\ncnav@row}{%
+  \ncnav@i=0
+  \loop\ifnum\ncnav@i<\ncnav@n
+    \advance\ncnav@i by 1
+    \ifnum\ncnav@i>1 \hspace{0.9em}\fi
+    \ifnum\ncnav@i=\ncnav@cur
+      {\color{ncPrimary}\bfseries\ncnav@mark{\csname ncnav@item@\the\ncnav@i\endcsname}}%
+    \else
+      {\color{ncMuted}\csname ncnav@item@\the\ncnav@i\endcsname}%
+    \fi
+  \repeat}
+\newcommand{\ncnavstrip}{%
+  \edef\ncnav@tp{\thepage}\edef\ncnav@ar{\arabic{page}}%
+  \ifx\ncnav@tp\ncnav@ar
+    \ncnav@compute
+    \sbox\ncnav@box{\sffamily\scriptsize\ncnav@row}%
+    \ifdim\wd\ncnav@box>\headwidth
+      \resizebox{\headwidth}{!}{\usebox\ncnav@box}%
+    \else
+      \usebox\ncnav@box
+    \fi
+  \fi}
+\newcommand{\ncnavapply}{%
+  \fancyhead[L]{\ncnavstrip}%
+  \fancyhead[R]{}}
+\makeatother
 % Landscape pages use tikz to place footer/page-number on the physical
 % right edge.  pdflscape rotates the page 90° CW in the viewer, so the
 % physical right edge becomes the viewer's bottom edge.  The -90° counter-
@@ -609,6 +671,19 @@
 % ---------- Generic callout / "At a glance" panel ----------
 \newtcolorbox{calloutbox}[1][At a glance]{
   enhanced, breakable,
+  colback=ncTint!35, colframe=ncPrimary,
+  boxrule=0pt, leftrule=4pt, arc=3pt, outer arc=3pt,
+  left=13pt, right=13pt, top=10pt, bottom=11pt,
+  before skip=10pt, after skip=12pt,
+  fonttitle=\sffamily\bfseries\normalsize\color{ncDark},
+  coltitle=ncDark,
+  title={#1}, attach title to upper={\par\smallskip}
+}
+
+% Same panel, kept on one page. story-style.lua uses it for short callouts, so a
+% box title is never left alone at the foot of a page.
+\newtcolorbox{calloutboxkeep}[1][At a glance]{
+  enhanced, breakable=false,
   colback=ncTint!35, colframe=ncPrimary,
   boxrule=0pt, leftrule=4pt, arc=3pt, outer arc=3pt,
   left=13pt, right=13pt, top=10pt, bottom=11pt,

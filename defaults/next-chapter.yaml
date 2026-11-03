@@ -33,6 +33,7 @@ filters:
   - ${.}/../pandoc/story-style.lua
   - ${.}/../pandoc/mermaid-to-pdf.lua
   - ${.}/../pandoc/latex-table-layout.lua
+  - ${.}/../pandoc/navigation.lua
 
 variables:
   secnumdepth: 1
