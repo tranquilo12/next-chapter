@@ -618,12 +618,35 @@ local function pseudo_heading_block(b)
     return has_strong
 end
 
+local function is_toc_raw_block(b)
+    if not b or b.t ~= "RawBlock" or b.format ~= "latex" or not b.text then
+        return false
+    end
+    -- Match the small single-command metadata blocks emitted by story-style,
+    -- not an arbitrary raw block that happens to CONTAIN TOC metadata. A whole
+    -- landscape table is itself one multi-line RawBlock and can legitimately
+    -- contain a pulled section's `\\addtocontents`; treating it as metadata would
+    -- delete that table when the next table pulls its own heading.
+    local text = b.text:gsub("^%s+", ""):gsub("%s+$", "")
+    return not text:find("\n", 1, true)
+        and text:find("\\addtocontents{toc}", 1, true) == 1
+end
+
 local function collect_table_lead(out)
     local lead = {}
     local intro = nil
 
     if #out > 0 and short_intro_block(out[#out]) then
         intro = table.remove(out)
+    end
+
+    -- story-style.lua may insert invisible annotated-contents metadata between
+    -- a section heading and its introductory paragraph. Temporarily remove those
+    -- records so semantic adjacency survives the transformation. If no heading
+    -- is found, restore them exactly where they were.
+    local toc_meta = {}
+    while #out > 0 and is_toc_raw_block(out[#out]) do
+        table.insert(toc_meta, 1, table.remove(out))
     end
 
     local headers = {}
@@ -633,16 +656,147 @@ local function collect_table_lead(out)
 
     if #headers == 0 then
         if intro and pseudo_heading_block(intro) then
+            for _, block in ipairs(toc_meta) do out[#out + 1] = block end
             lead[#lead + 1] = intro
             return lead, 0, intro
         end
+        for _, block in ipairs(toc_meta) do out[#out + 1] = block end
         if intro then out[#out + 1] = intro end
         return lead, 0, nil
     end
 
+    -- A `part=` record is written immediately BEFORE its section header, while
+    -- the `desc=` record is written immediately after it. Once that header is
+    -- pulled into a landscape block both records must travel with it; leaving
+    -- the leading record in `out` and regenerating it in landscape_lead() writes
+    -- the same part twice to the .toc. Discard the already-emitted record here;
+    -- header_toc_blocks()/landscape_lead() will emit one canonical copy.
+    while #out > 0 and is_toc_raw_block(out[#out]) do
+        table.remove(out)
+    end
+
+    -- Also preserve the common semantic chain
+    --   section -> short introduction -> subsection -> table
+    -- as one lead. Without this bridge capture a landscape table can pull only
+    -- the subsection, leaving the parent section and its introduction stranded
+    -- on a sparse portrait page.
+    if headers[1] and headers[1].level > 2 and #out > 0
+        and short_intro_block(out[#out]) then
+        local parent_index = #out - 1
+        while parent_index > 0 and is_toc_raw_block(out[parent_index]) do
+            parent_index = parent_index - 1
+        end
+        local parent = out[parent_index]
+        if parent and parent.t == "Header" and parent.level <= 2 then
+            -- Drop the already-emitted TOC metadata between the parent and its
+            -- introduction; header_toc_blocks/landscape_lead will emit it once in
+            -- the correct location for the resolved orientation.
+            local bridge_intro = table.remove(out)
+            while #out > parent_index do table.remove(out) end
+            local parent_header = table.remove(out)
+            lead[#lead + 1] = parent_header
+            lead[#lead + 1] = bridge_intro
+
+            -- The parent's `part=` record sits immediately before the parent
+            -- header. It is now owned by the pulled lead as well.
+            while #out > 0 and is_toc_raw_block(out[#out]) do
+                table.remove(out)
+            end
+        end
+    end
+
     for _, hd in ipairs(headers) do lead[#lead + 1] = hd end
     if intro then lead[#lead + 1] = intro end
-    return lead, #headers, intro
+    local header_count = 0
+    for _, block in ipairs(lead) do
+        if block.t == "Header" then header_count = header_count + 1 end
+    end
+    return lead, header_count, intro
+end
+
+-- Plain prose immediately after a table is usually the table's interpretation,
+-- caveat, or takeaway. When the table rotates, leaving that prose behind creates
+-- a sparse portrait page and visually severs the evidence from its explanation.
+-- Capture the complete contiguous prose tail; a following heading, list, table,
+-- figure, callout, or explicit page break remains a real semantic boundary.
+local function collect_table_tail(blocks, start_index)
+    local tail = {}
+    local i = start_index
+    while i <= #blocks do
+        local b = blocks[i]
+        if not b or (b.t ~= "Para" and b.t ~= "Plain") then break end
+        tail[#tail + 1] = b
+        i = i + 1
+    end
+    return tail, #tail
+end
+
+-- Render the semantic lead directly inside a dedicated landscape page. Pandoc's
+-- heading shift is a writer option rather than an AST mutation, so headings are
+-- emitted explicitly here (matching mermaid-to-pdf.lua) while prose is rendered
+-- through Pandoc. This keeps numbering, anchors and annotated-contents metadata
+-- intact without leaving visible lead content behind in portrait orientation.
+local function landscape_lead(blocks)
+    local out = {}
+    for _, block in ipairs(blocks or {}) do
+        if block.t == "Header" then
+            local text = latex_escape(stringify(block))
+            local id = block.identifier or ""
+            local anchor = ""
+            if id ~= "" then
+                anchor = "\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
+            end
+            local desc = block.attributes and block.attributes.desc
+            local part = block.attributes and block.attributes.part
+            if part and part ~= "" then
+                out[#out + 1] = "\\addtocontents{toc}{\\protect\\nctocpart{"
+                    .. latex_escape(part) .. "}}"
+            end
+            if block.level <= 2 then
+                out[#out + 1] = anchor .. "\\section{" .. text .. "}\\vspace{0.02in}"
+            else
+                out[#out + 1] = anchor
+                    .. "\\noindent{\\sffamily\\large\\bfseries\\color{ncDark}"
+                    .. "\\textcolor{ncAccent}{\\rule[-0.12em]{2.6pt}{1.02em}}"
+                    .. "\\hspace{0.55em}" .. text .. "}\\par\\vspace{0.12in}"
+            end
+            if block.level <= 2 and desc and desc ~= "" then
+                out[#out + 1] = "\\addtocontents{toc}{\\protect\\nctocdescline{"
+                    .. latex_escape(desc) .. "}}"
+            end
+        else
+            local rendered = blocks_latex({ block })
+            if rendered ~= "" then
+                out[#out + 1] = rendered .. "\\par\\vspace{0.08in}"
+            end
+        end
+    end
+    return table.concat(out, "\n")
+end
+
+local function landscape_tail(blocks, explanation)
+    local out = {}
+
+    if explanation and #explanation > 0 then
+        out[#out + 1] = "\\par\\addvspace{10pt}"
+        out[#out + 1] = "\\begin{ncfigureexplanation}"
+            .. blocks_latex(explanation)
+            .. "\\end{ncfigureexplanation}"
+    end
+
+    if blocks and #blocks > 0 then
+        local rendered = blocks_latex(blocks)
+        if rendered ~= "" then
+            -- Keep explanatory prose readable on the wide page instead of
+            -- stretching each line across the entire landscape measure.
+            out[#out + 1] = "\\par\\addvspace{12pt}\\noindent"
+                .. "\\begin{minipage}{0.82\\linewidth}\\RaggedRight\n"
+                .. rendered
+                .. "\n\\end{minipage}"
+        end
+    end
+
+    return table.concat(out, "\n")
 end
 
 -- Annotated-contents toc lines (part divider + desc summary) for a heading that
@@ -681,7 +835,8 @@ local function native_caption_text(tbl)
     return s
 end
 
-local function build_table(tbl, width_override, variant, numeric_cols, layout_override, inner_title)
+local function build_table(tbl, width_override, variant, numeric_cols, layout_override,
+                           inner_title, inner_lead, inner_tail, inner_explanation)
     variant = variant or "editorial"
     local operational = (variant == "operational")
     local ncols = #tbl.colspecs
@@ -707,9 +862,11 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     end
     local landscape = plan.landscape or false
     local span = plan.span
-    -- Inside a landscape page the margin column collapses, so a wide table uses
-    -- the (rotated) \textwidth; upright tables keep the text/full distinction.
-    local target_width = landscape and "\\textwidth" or width_latex_for(span)
+    -- Inside `landscape`, `\textwidth` retains the portrait geometry while
+    -- `\linewidth` is the actual rotated measure. Use the latter so a landscape
+    -- table consumes the full symmetric page width instead of leaving a large
+    -- unused strip on the right. Upright tables keep the text/full distinction.
+    local target_width = landscape and "\\linewidth" or width_latex_for(span)
     local surface_chars = landscape and SURFACE_CHARS.landscape or width_chars_for(span)
     local estimate = table_height_estimate(
         ncols, header_rows, body_rows, weights, surface_chars)
@@ -725,20 +882,27 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     -- paired with native \hyperref links) anchors, so a native `[t](#tbl-id)`
     -- link resolves — the previous \hypertarget-only anchor left native links
     -- to a table's id undefined.
+    local table_anchor = nil
     if tbl.attr and tbl.attr.identifier and tbl.attr.identifier ~= "" then
-        push("\\hypertarget{" .. tbl.attr.identifier .. "}{}\\label{" .. tbl.attr.identifier .. "}")
+        table_anchor = "\\hypertarget{" .. tbl.attr.identifier
+            .. "}{}\\label{" .. tbl.attr.identifier .. "}"
     end
 
     -- A landscape table gets its own rotated page. Inside it the margin column
-    -- collapses (marginparwidth=0), so the table uses the full rotated
-    -- \textwidth with no fullwidth/adjustwidth bleed and no longtable breaking.
+    -- collapses (marginparwidth=0), so the table uses the full rotated measure
+    -- with no fullwidth/adjustwidth bleed and no longtable breaking.
     if landscape then
         push("\\begin{nclandscapepage}")
-        -- Keep the table's title WITH the table on the rotated page (otherwise it
-        -- strands on the preceding portrait page). The caller passes the already
-        -- rendered heading LaTeX; upright tables emit their heading in the block
-        -- stream instead (see Pandoc()).
+        -- The section/subsection and its short introduction travel with the
+        -- landscape table. The native table caption follows as the table title.
+        local lead_tex = landscape_lead(inner_lead)
+        if lead_tex ~= "" then push(lead_tex) end
         if inner_title then push(inner_title) end
+        -- The target must be inside the rotated page; emitting it before the
+        -- environment makes a native link land on the preceding portrait page.
+        if table_anchor then push(table_anchor) end
+    elseif table_anchor then
+        push(table_anchor)
     end
 
     push("\\begingroup")
@@ -827,7 +991,28 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     end
     push("\\endgroup")
     if landscape then
+        local tail_tex = landscape_tail(inner_tail, inner_explanation)
+        -- `landscape`/`pdflscape` must not auto-break across physical pages: a
+        -- second page created inside one environment can retain the content
+        -- rotation without the matching viewer rotation, yielding sideways
+        -- prose. Short tables keep their tail on the same page. A dense table
+        -- closes first; its tail then opens a fresh, independently rotated
+        -- continuation page. The estimate is deliberately conservative and is
+        -- used only as a pagination guard, never to shrink the table.
+        local tail_continues = tail_tex ~= "" and estimate > 0.75
+        if tail_tex ~= "" and not tail_continues then push(tail_tex) end
         push("\\end{nclandscapepage}")
+        if tail_continues then
+            push("\\begin{nclandscapepage}")
+            push("\\ncfiguretitle{Interpretation}")
+            push(tail_tex)
+            push("\\end{nclandscapepage}")
+        end
+    else
+        -- `\\addvspace` establishes a minimum gap and cooperates with LTpost,
+        -- so both one-page tabularx and multi-page xltabular tables separate
+        -- cleanly from the prose that follows without double-stacking glue.
+        push("\\par\\addvspace{12pt}")
     end
 
     return table.concat(L, "\n"), #body_rows, estimate, breakable, span, landscape
@@ -870,9 +1055,11 @@ function Pandoc(doc)
             local explanation = meta and meta.body or nil
             local heading = figure_title(title, note, "Table")
             local heading_tex = heading and heading.text or nil
-            local latex, nrows, estimate, breakable, span, landscape =
-                build_table(b, width_override, variant, numeric_cols, layout_override, heading_tex)
             local lead, header_count, intro = collect_table_lead(out)
+            local tail, tail_count = collect_table_tail(blocks, i + 1)
+            local latex, nrows, estimate, breakable, span, landscape =
+                build_table(b, width_override, variant, numeric_cols, layout_override,
+                    heading_tex, lead, tail, explanation)
             -- Re-emit the annotated-contents part/desc for a pulled heading that
             -- story-style.lua skipped (table-led section). `pre` (part divider)
             -- goes before the heading; `post` (desc) right after it.
@@ -881,19 +1068,14 @@ function Pandoc(doc)
             if landscape then
                 -- A landscape table owns its own rotated page (the environment
                 -- issues its own page break), so a \needspace reservation is
-                -- meaningless. The lead heading/intro stay on the preceding page;
-                -- the table's own title is emitted INSIDE the rotated block by
-                -- build_table (heading_tex), so it is not repeated here.
-                for _, block in ipairs(toc_pre) do out[#out + 1] = block end
-                for _, block in ipairs(lead) do
-                    out[#out + 1] = block
-                    if block.t == "Header" then
-                        for _, tb in ipairs(toc_post) do out[#out + 1] = tb end
-                    end
-                end
+                -- meaningless. build_table emits the complete semantic lead and
+                -- native table title inside the rotated block; nothing visible is
+                -- left behind in portrait orientation.
                 out[#out + 1] = pandoc.RawBlock("latex", latex)
-                local expl = figure_explanation(explanation)
-                if expl then out[#out + 1] = expl end
+                -- The table owns its contiguous prose tail on the rotated page.
+                -- Advance past those source blocks so they are not emitted again
+                -- in portrait orientation.
+                i = i + tail_count
             else
                 -- Keep a heading/short intro/table opening together. Non-breaking
                 -- tables reserve the estimated full table; long xltabular tables

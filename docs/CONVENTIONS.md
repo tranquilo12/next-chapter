@@ -152,6 +152,25 @@ See the [decision packet](#decision-packet) and [the source map](#fig-source-map
   anchor; the toolkit emits the target. `raw-latex` fails the linter.
 - A link to an id with no matching target is flagged (`broken-link`).
 
+For compact evidence codes, keep the visible brackets but make each code its
+own native internal link. Point it at a stable anchored entry in an evidence
+guide, where the source, supported use, confidence, and limitations are stated:
+
+````markdown
+The public price is only an anchor
+[[C12-E09](#evidence-c12-e09); [C11-E05](#evidence-c11-e05)].
+
+#### C12-E09 — Rental substitutes {#evidence-c12-e09}
+
+**Supports:** Public price anchors. **Limits:** No observed willingness to pay.
+````
+
+Do not link a whole multi-code bracket to one generic source-register page: the
+reader must be able to resolve every code independently. Prefer an evidence
+guide inside the same PDF over a local companion-file link, which many viewers
+block or lose when the PDF is shared. Public URLs belong in the anchored entry,
+not on a code whose record is a calculation or internal judgement.
+
 ---
 
 ## 5. Margin notes (Tufte asides)
@@ -359,6 +378,21 @@ A table too wide to be legible even in landscape, with no explicit `layout=`,
 **fails the build with an actionable message** — reduce columns, split it, or set
 an explicit `layout=`.
 
+**Flow around tables** is semantic and automatic:
+
+- An immediately adjacent section/subsection lead (heading plus short
+  introduction) travels with a landscape table, so a portrait page is not left
+  holding only the title or setup.
+- Contiguous prose immediately after a landscape table travels with the rotated
+  evidence unit until the next structural boundary (heading, list, table,
+  figure, callout, or explicit page break). Use that prose for interpretation,
+  caveats, and takeaways that directly belong to the table.
+- Upright tables establish their own minimum trailing space. Do not insert blank
+  paragraphs, raw LaTeX, or source-only spacer constructs after a table.
+
+Keep these blocks adjacent in the Markdown. A real structural block is an
+intentional boundary and will not be pulled across orientations.
+
 Decimal alignment uses `siunitx`; where it is unavailable, numeric columns fall
 back to right-aligned text (the build never fails over it).
 
@@ -457,15 +491,14 @@ handles the rest. Validate it with `uv run next-chapter-qa --profile accessible
 
 Every item below is a real failure we have already hit. The **Rule** prevents it.
 
-1. **A section heading right before a figure or table must have nothing between
-   them.** The toolkit *pulls* such a heading onto the figure/table's page so it
-   never strands on a near-empty page. That pull depends on the heading being
-   **immediately** followed by the figure/table block.
-   - **Rule:** put the `## Heading {#id desc="…"}` on the line directly above the
-     figure or table, separated only by one blank line. Do **not** insert a
-     paragraph, an aside, a callout, or a `::: {.pagebreak}` between a heading and
-     the figure/table it introduces. (If you *want* intro prose, put it **after**
-     the figure/table, or make the prose its own thing under a different heading.)
+1. **A landscape table and its explanation can split into three sparse pages.**
+   The failure mode is a heading/setup left on portrait, the table alone on
+   landscape, then its interpretation back on portrait.
+   - **Rule:** keep the semantic unit contiguous. The supported lead is a section
+     heading, optional short introduction, optional subsection heading, optional
+     short introduction, then the table. Contiguous prose after the table is its
+     landscape tail. A heading, list, table, figure, callout, or `.pagebreak`
+     deliberately ends the unit; do not insert one unless that boundary is real.
 
 2. **Currency words in a `numeric=` column crash or mis-render.** `AED 35,000`
    made `siunitx` halt with `Invalid number 'ED35'`.
@@ -532,8 +565,9 @@ Run this against your draft before building:
 - [ ] Front matter has `title`; every value is plain text (no `\`, `{`, `}`).
 - [ ] No body `#` H1; no manual `N.` numbers; no heading-level jumps.
 - [ ] Every `##` section has a `{#id}` and a `desc="…"`.
-- [ ] **Every heading that introduces a figure or table is immediately above it**
-      — nothing (no prose, aside, callout, or pagebreak) in between. (Lesson 1.)
+- [ ] A landscape table's heading, optional short introduction, optional
+      subsection, table, and directly owned trailing interpretation are
+      contiguous; structural blocks are used only as real boundaries. (Lesson 1.)
 - [ ] Every figure has a caption **and** a genuine `alt=`.
 - [ ] Wide diagrams use `layout="landscape"`, tall ones `layout="portrait"`.
 - [ ] Every cross-referenced table has `{#id}` + caption.

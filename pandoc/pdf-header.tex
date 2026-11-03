@@ -338,15 +338,45 @@
   % and would re-override the links to grey. \ncapplyprintlinks re-asserts the
   % black links in the final hook so print wins (see "Links").
 }
+% Optical centring for full-width blocks.
+%
+% A full-width block spans \ncfullwidth (text column + gutter + margin
+% column). Anchored at the left text margin it grows only rightwards, so on
+% letter it runs 1.000in -> 8.050in on an 8.5in sheet: 1.000in of white to its
+% left and 0.450in to its right. Wide tables, story cards and full-width
+% diagrams therefore read as shoved toward the gutter even though they are
+% "correct" relative to the text block.
+%
+% \ncfullbleed is the leftward shift that balances those two gaps, so the
+% block sits centred on the PAGE while keeping its width unchanged (the right
+% edge stays where it was). It is recomputed at each use rather than once at
+% \begin{document}, so it follows whatever geometry is active — a landscape
+% \newgeometry zeroes the margin column, and the guard below then collapses the
+% shift to 0pt, leaving those pages exactly as before. The second guard keeps
+% the shift non-negative, so a layout whose block already sits left of centre is
+% never pushed further right.
+\newlength{\ncfullbleed}
+\newcommand{\nccomputefullbleed}{%
+  \ifdim\marginparwidth>0pt
+    \setlength{\ncfullbleed}{%
+      \dimexpr 1in+\hoffset+\oddsidemargin-(\paperwidth-\ncfullwidth)/2\relax}%
+    \ifdim\ncfullbleed<0pt \setlength{\ncfullbleed}{0pt}\fi
+  \else
+    \setlength{\ncfullbleed}{0pt}%
+  \fi}
 \newenvironment{fullwidth}%
-  {\begin{adjustwidth}{0pt}{-\dimexpr\marginparsep+\marginparwidth\relax}}%
+  {\nccomputefullbleed
+   \begin{adjustwidth}{-\ncfullbleed}%
+                      {-\dimexpr\marginparsep+\marginparwidth-\ncfullbleed\relax}}%
   {\end{adjustwidth}}
 % Center any box across the full-width span.  The nested-makebox approach
 % overflows the right margin because \ncfullwidth > \textwidth; using the
 % fullwidth (adjustwidth) environment extends into the margin column correctly.
 \newcommand{\ncfullbox}[1]{%
   \par\noindent
-  \begin{adjustwidth}{0pt}{-\dimexpr\marginparsep+\marginparwidth\relax}%
+  \nccomputefullbleed
+  \begin{adjustwidth}{-\ncfullbleed}%
+                     {-\dimexpr\marginparsep+\marginparwidth-\ncfullbleed\relax}%
   \centering #1\par
   \end{adjustwidth}}
 
@@ -438,8 +468,16 @@
 \setcounter{tocdepth}{1}
 
 % ---------- Headings ----------
+% A digit's painted outline can exceed the font's reported bounding box
+% (most visibly the top curve of 9).  Give the chip an explicit vertical strut
+% so the background always covers that overshoot, and enough width for 10+.
 \newcommand{\ncsecnum}[1]{%
-  \colorbox{ncPrimary}{\makebox[1.5em][c]{\textcolor{white}{\sffamily\bfseries #1}}}}
+  \begingroup
+  \setlength{\fboxsep}{2.5pt}%
+  \colorbox{ncPrimary}{\makebox[1.7em][c]{%
+    \rule[-0.28em]{0pt}{1.28em}%
+    \textcolor{white}{\sffamily\bfseries #1}}}%
+  \endgroup}
 
 \titleformat{\section}[hang]
   {\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}
