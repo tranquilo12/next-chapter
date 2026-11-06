@@ -381,16 +381,20 @@
 }{\endgroup\nccalloutclose}
 
 % ---------- Story steps / labels (plain titled blocks — no tcolorbox) ----------
-% \storystep{num}{title}{body}{deeper}: number + title on one line, body below.
-% The "go deeper" pointer (#4) is appended inline as a muted note so no content is
-% lost from the reading order.
+% The author supplies an ordered list. Keep its numbering and allow page breaks.
+\newenvironment{ncstory}{%
+  \par\Needspace{3\baselineskip}\begingroup
+  \setlist[enumerate,1]{leftmargin=1.95em,labelsep=.65em,align=right,
+    font=\sffamily\bfseries\color{ncPrimary},topsep=5pt,itemsep=5pt,parsep=2pt}
+  \def\tightlist{\setlength{\itemsep}{5pt}\setlength{\parskip}{0pt}}
+  \clubpenalty=10000
+}{\par\endgroup}
+% Legacy raw commands keep their supplied number, title, body and optional link.
 \newcommand{\storystep}[4]{%
-  \par\addvspace{8pt}\noindent
-  {\sffamily\bfseries\color{ncDark}#1.\hspace{0.4em}#2}\par\addvspace{2pt}%
-  {\color{ncInk}#3\par}%
-  \ifstrempty{#4}{}{\addvspace{2pt}{\sffamily\footnotesize\color{ncMuted}%
-    Go deeper: #4\par}}%
-  \addvspace{6pt}}
+  \par\addvspace{5pt}\begingroup\hangindent=1.95em\hangafter=1\noindent
+  \makebox[1.3em][r]{\sffamily\bfseries\color{ncPrimary}#1.}\hspace{.65em}%
+  {\bfseries #2}\enspace #3%
+  \ifstrempty{#4}{}{\enspace{\sffamily\small\color{ncMuted}#4}}\par\endgroup}
 \newcommand{\storylabel}[1]{%
   \par\addvspace{5pt}\noindent{\sffamily\bfseries\footnotesize\color{ncPrimary}%
   \MakeUppercase{#1}}\par\addvspace{1pt}}

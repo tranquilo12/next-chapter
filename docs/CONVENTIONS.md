@@ -235,7 +235,7 @@ Rates, tariffs, contracts, and bookings define what the customer was promised.
 An unknown `tone` fails the linter (`unknown-tone`).
 
 **Story sequence** — a narrative of steps. Wrap an **ordered list**; each item's
-leading **bold phrase** becomes the card title, the rest becomes the body:
+leading **bold phrase** names the point. Its body begins on the same line.
 
 ````markdown
 ::: {.story-sequence}
@@ -281,25 +281,15 @@ above.
 
 ## 7. Figures (diagrams and pre-rendered assets)
 
-Both figure forms require a caption and an `alt=` text alternative. The linter can warn about missing Mermaid metadata and still return success.
+Use a native vector figure for new diagrams. Specify its node positions, label widths, and connector routes in the source. Use one geometry plan for its PDF and SVG. [Layout guide](DIAGRAM-LAYOUT.md)
 
-**A) Mermaid diagram** — identity lives on the fence:
-
-````markdown
-```{.mermaid #fig-system layout=portrait title="System sketch" caption="An explanation rendered below the figure." alt="A three-step vertical flow: input, process, output."}
-%%{init: {"themeVariables": {"fontSize": "24px"}, "flowchart": {"padding": 18}}}%%
-flowchart TB
-    A["Input"] --> B["Process step"]
-    B --> C["Output"]
-```
-````
-
-**B) Pre-rendered asset** (a PDF/SVG under `diagram-assets/`) — a native figure,
-where the **bracket text is the caption** and `alt=` is the text alternative:
+The bracket text supplies the caption. Give each figure an ID and an `alt` description.
 
 ````markdown
-![A federated overlay, not a replacement platform.](diagram-assets/main-federated-architecture.pdf){#fig-federated alt="Source systems feed a governed evidence plane." layout="landscape"}
+![Source records feed the evidence layer.](diagram-assets/main-federated-architecture.pdf){#fig-federated alt="Four source groups feed Connectivity and the evidence layer." layout="landscape"}
 ````
+
+Older documents can contain fenced Mermaid diagrams. The compatibility path supports these sources. A recognized native diagram requires the correct asset for each output.
 
 Layout and metadata attributes:
 

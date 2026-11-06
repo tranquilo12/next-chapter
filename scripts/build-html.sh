@@ -47,12 +47,10 @@ ASSET_DIR="${POS[2]:-$(dirname "$OUTPUT_PATH")/html-assets}"
 command -v pandoc >/dev/null 2>&1 || { echo "Missing required command: pandoc" >&2; exit 1; }
 
 mkdir -p "$(dirname "$OUTPUT_PATH")" "$ASSET_DIR"
+export NC_SOURCE_DIR="$(cd "$(dirname "$INPUT_PATH")" && pwd -P)"
 export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
 export NC_MERMAID_CONFIG="$ROOT_DIR/pandoc/mermaid-config.json"
 export NC_TOOLKIT_DIR="$ROOT_DIR"
-# mmdc renders mermaid to SVG for the HTML branch; if it is absent, the filter
-# still emits an <img> pointing at the (unrendered) path rather than failing.
-command -v mmdc >/dev/null 2>&1 || echo "note: mmdc not found; mermaid diagrams will not render in the preview." >&2
 
 # A small banner makes clear this is a preview, not the deliverable PDF.
 BANNER='<div class="nc-preview-banner">Next Chapter HTML preview — the PDF is the primary deliverable.</div>'
@@ -81,7 +79,7 @@ if [ "$CHECK" -eq 1 ]; then
 
     # Source headings + captions, one normalised line each (via a tiny filter).
     pandoc "$INPUT_PATH" --defaults "$DEFAULTS_FILE" --to native --shift-heading-level-by=0 \
-        --lua-filter "$ROOT_DIR/pandoc/nc-extract-text.lua" --output /dev/null 2>"$tmp_items" || true
+        --lua-filter "$ROOT_DIR/pandoc/nc-extract-text.lua" --output /dev/null 2>"$tmp_items" || { cat "$tmp_items" >&2; exit 1; }
 
     # Rendered HTML as normalised visible text. We strip tags ourselves rather
     # than round-trip through `pandoc -f html -t plain`, because that writer
@@ -102,6 +100,7 @@ if [ "$CHECK" -eq 1 ]; then
         "$OUTPUT_PATH" \
         | tr '\n' ' ' \
         | sed -E 's/<[^>]+>/ /g' \
+        | python3 -c 'import html, sys; sys.stdout.write(html.unescape(sys.stdin.read()))' \
         | norm > "$tmp_html"
 
     missing=0

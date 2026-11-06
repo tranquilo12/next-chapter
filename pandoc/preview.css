@@ -103,32 +103,10 @@ a:hover { color: var(--nc-dark); }
   }
 }
 
-/* ---- Story sequence: designed cards from the ordered list ---- */
-.story-sequence { counter-reset: story; padding: 0; }
-.story-sequence ol { list-style: none; margin: 0; padding: 0; counter-reset: story; }
-.story-sequence li {
-  counter-increment: story;
-  position: relative;
-  border: 1px solid var(--nc-rule);
-  border-left: 3px solid var(--nc-primary);
-  border-radius: 3px;
-  padding: 0.8rem 1rem 0.8rem 3.2rem;
-  margin: 0.6rem 0;
-}
-.story-sequence li::before {
-  content: counter(story);
-  position: absolute;
-  left: 0.7rem; top: 0.8rem;
-  width: 1.6rem; height: 1.6rem;
-  background: var(--nc-primary);
-  color: #fff;
-  font-family: sans-serif;
-  font-weight: 700;
-  font-size: 0.95rem;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 3px;
-}
-.story-sequence li strong { color: var(--nc-dark); }
+.story-sequence > ol { padding-inline-start: 1.95em; }
+.story-sequence > ol > li { padding-inline-start: .3em; margin-block: .45em; }
+.story-sequence > ol > li::marker { color: var(--nc-primary); font-weight: 700; }
+.story-sequence strong { color: var(--nc-dark); }
 
 /* ---- Gate command box ---- */
 .gate {

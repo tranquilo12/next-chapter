@@ -1,25 +1,9 @@
 #!/usr/bin/env python3
-"""Graphviz-backed layout for the graph-shaped report diagrams.
+"""Graph data for report diagrams.
 
-Some figures are genuinely graphs — many nodes converging on one packet, layered
-architecture planes, swim-lane source maps — where hand-placing every box and
-hand-routing every elbow is brittle: edges tangle, gaps drift, a new node forces
-a manual reflow. For those, we let Graphviz's `dot` engine do what it is good at
-(rank assignment, crossing minimisation, orthogonal edge routing) and then render
-the result with the *same warm editorial kit* as every other figure, so nothing
-about the document's look changes — only how positions and routes are computed.
-
-Pipeline:
-    build a `Graph` (nodes with our card sizes + palettes, typed edges)
-      -> emit a `dot` program (fixedsize nodes, splines=ortho)
-      -> `dot -Tjson` gives node centres (points) + edge polylines
-      -> transform to SVG space (points are 1:1 with our px; y flips bottom-up)
-      -> render cards/packets/terminals + orthogonal connectors via diagram_kit
-
-`dot` reports node `pos` as the CENTRE, widths/heights in inches (×72 = px), and
-a bottom-up y axis, so svg_y = bb_h - dot_y. Ortho edge splines already start and
-end on the node boundary, which is exactly the "a line never runs through a box"
-guarantee we want.
+Pass a Layout for explicit node positions, measured text anchors and controlled
+connector routes. The same scene prints through TikZ and exports to SVG.
+The original dot renderer remains available for existing callers without a plan.
 """
 
 from __future__ import annotations
@@ -195,7 +179,10 @@ class Graph:
     # -- rendering -------------------------------------------------------
     def render(self, name, title, subtitle=None, legend=None, caption=None,
                pad_x=46, pad_top=118, pad_bottom=64, legend_pos="auto",
-               legend_title="How to read") -> SVG:
+               legend_title="How to read", layout=None, output_dir=None):
+        if layout is not None:
+            from diagram_layout import render_fixed
+            return render_fixed(self, name, title, subtitle, caption, layout, output_dir or OUT, legend)
         data = self._layout()
         bb = [float(v) for v in data["bb"].split(",")]
         bb_w, bb_h = bb[2], bb[3]

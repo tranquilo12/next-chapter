@@ -463,13 +463,31 @@ local function classify(b)
     return nil
 end
 
+-- A native PDF and its SVG companion belong to the same source directory.
+-- An existing root-relative report can still use its original working directory.
+local function source_asset(path, html)
+    if not path then error("A native diagram requires a path.") end
+    local wanted = html and path:gsub("%.pdf$", ".svg") or path
+    if path:match("^%a[%w+.-]*://") then return wanted end
+    local dir = os.getenv("NC_SOURCE_DIR")
+    if dir and not pandoc.path.is_absolute(path) then
+        local primary = pandoc.path.join({dir, path})
+        local companion = primary:gsub("%.pdf$", ".svg")
+        if exists(primary) or exists(companion) then
+            wanted = pandoc.path.join({dir, wanted})
+        end
+    end
+    if not exists(wanted) then error("Required native diagram is missing: " .. wanted) end
+    return wanted
+end
+
 -- ---------- HTML output: a native figure (content-complete preview) ----------
 local function build_html_figure(spec)
     local src
     if spec.kind == "mermaid" then
         src = render_svg(spec.text)
     else
-        src = (spec.path or ""):gsub("%.pdf$", ".svg")
+        src = source_asset(spec.path, true)
     end
     local alt = spec.alt or spec.title
     local alt_inlines = alt and { pandoc.Str(alt) } or {}
@@ -490,7 +508,7 @@ local function place_latex(spec, out)
     local want = spec.layout
     local is_asset = (spec.kind == "asset")
     local diagram_text = spec.text
-    local path = spec.path
+    local path = is_asset and source_asset(spec.path, false) or spec.path
 
     if not is_asset then
         if want == "portrait" then diagram_text = portrait_tuned_text(spec.block) end

@@ -29,6 +29,8 @@ If a source uses collapsible HTML sections, keep their content when you prepare 
 
 Identify the case, question, or decision that a reader must follow across sections. Put a link to the next occurrence near each change. Use the destination heading or figure ID in the link. On a diagram page, give the reader one question that the diagram can answer. For a section change, identify the next subject and its purpose.
 
+For diagrams, use explicit label positions, aligned rows, and measured connectors. Supply a native PDF and a companion SVG. [External diagram example](DIAGRAM-LAYOUT.md#use-from-another-repository)
+
 Give the PDF designer the desired illustration roles in the build brief. For example, request a pepper vine in a clear margin or saffron at a major section change. The available space depends on the rendered paper size, figures, and notes. The AD Ports example uses page measurements from that report. [Reader edition and build method](research/2026-11-pdf-quality/.research/reader-edition/README.md)
 
 ## Build from the source directory

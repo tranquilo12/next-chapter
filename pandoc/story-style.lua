@@ -7,8 +7,8 @@
 --
 -- Phase-1 semantic constructs (authors write meaning, not layout LaTeX):
 --   * [text]{.aside}         -> \aside{text}  (Tufte margin note; links stay native)
---   * ::: {.story-sequence}  -> designed \storystep cards, one per ordered-list item
---     (item's leading **Bold.** = card title; the rest, with inline links, = body)
+--   * ::: {.story-sequence}  -> a native ordered list with hanging numbers
+--     (the leading bold phrase and the body links stay in the list)
 --   * ::: {.gate}            -> the labelled GATE command box, wrapping a code block
 --
 -- Deprecated-but-still-supported (each emits a build-time warning): raw
@@ -159,59 +159,17 @@ local function aside_span(s)
     return pandoc.RawInline("latex", "\\aside{" .. inlines_latex(s.content) .. "}")
 end
 
--- Drop a single trailing "." or ":" from a copied inline list (card titles read
--- cleaner without the sentence punctuation the author writes inside the bold).
-local function strip_trailing_punct(inlines)
-    local out = {}
-    for _, x in ipairs(inlines) do out[#out + 1] = x end
-    local n = #out
-    if n > 0 and out[n].t == "Str" then
-        out[n] = pandoc.Str(out[n].text:gsub("[%.:]%s*$", ""))
-    end
-    return out
-end
-
--- One \storystep card from an ordered-list item. The item's first block should
--- be a paragraph whose leading Strong is the card title; the remainder (with any
--- native links) is the body. Extra blocks in the item append to the body.
-local function story_card(index, item)
-    local title_inlines, body_inlines, extra_blocks = {}, {}, {}
-    local first = item[1]
-    if first and (first.t == "Para" or first.t == "Plain") then
-        local ins = first.content
-        if ins[1] and ins[1].t == "Strong" then
-            title_inlines = strip_trailing_punct(ins[1].content)
-            local start = 2
-            if ins[2] and ins[2].t == "Space" then start = 3 end
-            for k = start, #ins do body_inlines[#body_inlines + 1] = ins[k] end
-        else
-            for k = 1, #ins do body_inlines[#body_inlines + 1] = ins[k] end
-        end
-        for k = 2, #item do extra_blocks[#extra_blocks + 1] = item[k] end
-    else
-        extra_blocks = item
-    end
-    local title = inlines_latex(title_inlines)
-    local body = inlines_latex(body_inlines)
-    if #extra_blocks > 0 then
-        local tail = pandoc.write(pandoc.Pandoc(extra_blocks), "latex"):gsub("%s+$", "")
-        body = (body ~= "" and (body .. "\\par ") or "") .. tail
-    end
-    return pandoc.RawBlock("latex",
-        "\\storystep{" .. index .. "}{" .. title .. "}{" .. body .. "}{}")
-end
-
--- ::: {.story-sequence} wrapping an ordered list -> one \storystep per item.
+-- Keep the actual ordered list. Pandoc preserves numbering, links, nested blocks
+-- and list semantics on both the ordinary and tagged paths.
 local function story_sequence(div)
-    local list
-    for _, b in ipairs(div.content) do
-        if b.t == "OrderedList" then list = b; break end
+    local found = false
+    local out = {pandoc.RawBlock("latex", "\\begin{ncstory}")}
+    for _, block in ipairs(div.content) do
+        if block.t == "OrderedList" then found = true end
+        out[#out + 1] = block
     end
-    if not list then return nil end   -- unexpected shape: leave to normal handling
-    local out = {}
-    for n, item in ipairs(list.content) do
-        out[#out + 1] = story_card(n, item)
-    end
+    if not found then return nil end
+    out[#out + 1] = pandoc.RawBlock("latex", "\\end{ncstory}")
     return out
 end
 

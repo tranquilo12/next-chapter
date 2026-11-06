@@ -712,57 +712,20 @@
   title={#2}, attach title to upper={\par\smallskip}
 }
 
-% ---------- Full-width story cards ----------
-% Layout: number chip and title share the same baseline (inline), body text
-% wraps below indented to clear the chip.  This avoids minipage [t] top-
-% alignment issues where the colorbox's \fboxsep padding offsets the number
-% above the title.
-\newlength{\storychipw}
-\newlength{\storygap}
-\setlength{\storygap}{0.15in}
+% The author supplies an ordered list. Keep its numbering and allow page breaks.
+\newenvironment{ncstory}{%
+  \par\Needspace{3\baselineskip}\begingroup
+  \setlist[enumerate,1]{leftmargin=1.95em,labelsep=.65em,align=right,
+    font=\sffamily\bfseries\color{ncPrimary},topsep=5pt,itemsep=5pt,parsep=2pt}
+  \def\tightlist{\setlength{\itemsep}{5pt}\setlength{\parskip}{0pt}}
+  \clubpenalty=10000
+}{\par\endgroup}
+% Legacy raw commands keep their supplied number, title, body and optional link.
 \newcommand{\storystep}[4]{%
-  \begin{fullwidth}%
-  \begin{tcolorbox}[
-    enhanced, breakable=false,
-    colback=white, colframe=ncRule,
-    boxrule=0.55pt, leftrule=3.2pt,
-    arc=2pt, outer arc=2pt,
-    left=12pt, right=12pt, top=10pt, bottom=10pt,
-    before skip=8pt, after skip=8pt]%
-    \setlength{\fboxsep}{2pt}%
-    \sbox0{\colorbox{ncPrimary}{\makebox[1.5em][c]{\textcolor{white}{\sffamily\bfseries #1}}}}%
-    \settowidth{\storychipw}{\usebox0}%
-    \settowidth{\dimen0}{\usebox0}% temp
-    \ifstrempty{#4}{%
-      \noindent
-      \setlength{\parindent}{0pt}%
-      \setlength{\hangindent}{\dimexpr\storychipw+\storygap\relax}%
-      \setlength{\hangafter}{1}%
-      \usebox0\hspace{\storygap}{\sffamily\bfseries\color{ncDark}#2}\par
-      \vspace{2pt}%
-      {\leftskip=\dimexpr\storychipw+\storygap\relax\small\color{ncInk}#3\par}%
-    }{%
-      \noindent
-      \begin{minipage}[t]{\dimexpr\linewidth-1.3in-0.2in\relax}
-        \setlength{\parindent}{0pt}%
-        \setlength{\hangindent}{\dimexpr\storychipw+\storygap\relax}%
-        \setlength{\hangafter}{1}%
-        \usebox0\hspace{\storygap}{\sffamily\bfseries\color{ncDark}#2}\par
-        \vspace{2pt}%
-        {\leftskip=\dimexpr\storychipw+\storygap\relax\small\color{ncInk}#3\par}%
-      \end{minipage}%
-      \hfill%
-      \begin{minipage}[t]{1.3in}
-        {\sffamily\scriptsize\color{ncMuted}\textsc{Go deeper}}\par\vspace{2pt}%
-        \begingroup
-        \hypersetup{linkcolor=ncMuted,urlcolor=ncMuted}%
-        \sffamily\scriptsize\color{ncMuted}#4%
-        \endgroup
-      \end{minipage}%
-    }%
-  \end{tcolorbox}%
-  \end{fullwidth}%
-}
+  \par\addvspace{5pt}\begingroup\hangindent=1.95em\hangafter=1\noindent
+  \makebox[1.3em][r]{\sffamily\bfseries\color{ncPrimary}#1.}\hspace{.65em}%
+  {\bfseries #2}\enspace #3%
+  \ifstrempty{#4}{}{\enspace{\sffamily\small\color{ncMuted}#4}}\par\endgroup}
 
 % ---------- Table helpers (used by latex-table-layout.lua) ----------
 % Weighted auto-wrapping X columns, one per Pandoc alignment:

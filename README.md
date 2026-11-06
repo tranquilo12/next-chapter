@@ -1,10 +1,12 @@
 # next-chapter
 
-A self-contained toolkit that renders a Markdown document into a polished, client-facing PDF using the warm "spice" design system (paprika/saffron palette, Tufte-style wide margin, styled sections, story/gate boxes, callouts, and on-brand Mermaid diagrams).
+A self-contained toolkit that renders a Markdown document into a polished, client-facing PDF using the warm "spice" design system (paprika/saffron palette, Tufte-style wide margin, styled sections, numbered stories, gate boxes, callouts, and diagrams with explicit positions and connector routes).
 
 It is **document-agnostic**: point it at any Markdown file that follows the conventions in [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) and it builds. Everything specific to a given document — title, subtitle, date, footer — comes from that file's own YAML front matter. Nothing in the toolkit is tied to a particular project, so you can drop this folder anywhere.
 
-Authors write **meaning, not layout**. Semantic constructs — `[…]{.aside}` margin notes, `::: {.story-sequence}` cards, `::: {.gate}` command boxes, native Pandoc figures (`![caption](src){#id alt=… layout=…}`) and native table captions (`: Caption {#id width=…}`) — replace hand-written LaTeX. An AST-aware linter (`next-chapter-lint`) checks a document against the dialect, and the same semantic source renders to both the PDF and a self-contained HTML preview (`next-chapter-html`). The older raw-LaTeX patterns still build, but emit deprecation warnings and fail the linter.
+Authors write **meaning, not layout**. Semantic constructs — `[…]{.aside}` margin notes, `::: {.story-sequence}` ordered lists, `::: {.gate}` command boxes, native Pandoc figures (`![caption](src){#id alt=… layout=…}`) and native table captions (`: Caption {#id width=…}`) — replace hand-written LaTeX. An AST-aware linter (`next-chapter-lint`) checks a document against the dialect, and the same semantic source renders to both the PDF and a self-contained HTML preview (`next-chapter-html`). The older raw-LaTeX patterns still build, but emit deprecation warnings and fail the linter.
+
+For figures with fixed alignment, use the diagram layout guide. PDF and HTML use the same editable positions. The aligned AD Ports edition shows the system in a complete report. [Layout guide](docs/DIAGRAM-LAYOUT.md) · [Complete reader edition](docs/research/2026-11-pdf-quality/AD-PORTS-ALIGNED-READER.pdf)
 
 ## Standalone repo + uv
 
@@ -49,15 +51,16 @@ Direct script usage still works when you want it:
 To start a new document, copy the skeleton:
 
 ```bash
-cp templates/starter.md my-new-doc.md
+mkdir -p my-report
+cp templates/starter.md my-report/report.md
 ```
 
 ## Requirements
 
-The build runs on your machine (not a headless sandbox), because Mermaid needs a real browser to render:
+A native vector figure supplies a PDF for print and an SVG for HTML. The following tools support the local build.
 
 - **pandoc** (a modern build, ≥ 2.10 — the table layout relies on the current table AST).
-- **mermaid-cli** (`mmdc`) that supports `--pdfFit`, plus the headless **Chromium** it drives.
+- **XeLaTeX**, **PGF/TikZ**, and the **Libertinus** fonts regenerate the editable AD Ports figures. Existing Mermaid fences require `mmdc` and Chromium.
 - **tectonic** *or* **xelatex** as the PDF engine (tectonic is auto-preferred if present).
 - Optional but recommended fonts: **TeX Gyre Pagella / Heros / Adventor** and **DejaVu Sans Mono**. The header guards every font with `\IfFontExistsTF`, so it still compiles (less prettily) if they are absent.
 - **ghostscript** (`gs`) for clean diagram fonts, required by `--profile digital`.
@@ -72,11 +75,12 @@ The build runs on your machine (not a headless sandbox), because Mermaid needs a
 | `scripts/build-html.sh` + `pandoc/preview.css` | The HTML preview: a second pandoc pass to a self-contained HTML5 file through the same filters; `--check` asserts all source content is present. |
 | `defaults/next-chapter.yaml` | The single source of truth for the reader extensions and the Lua filter order, shared by build, lint, and HTML. |
 | `qa-pdf.sh` | Builds QA fixtures/docs, gates fonts/overfull/near-blank pages, and renders PNGs with `pdftoppm` for visual review. |
-| `pandoc/pdf-header.tex` | The LaTeX design system: palette, fonts, geometry, title page, TOC, headings, gate/callout boxes, story cards, table styling. |
-| `pandoc/story-style.lua` | `.aside` spans, `.story-sequence` cards, `.gate` boxes; strips manual section numbers; styles Tasks / Acceptance criteria labels; renders callouts and lane-blocks; drops `---` rules. |
+| `pandoc/pdf-header.tex` | The LaTeX design system: palette, fonts, geometry, title page, TOC, headings, gate/callout boxes, numbered lists, table styling. |
+| `pandoc/story-style.lua` | `.aside` spans, `.story-sequence` ordered lists, `.gate` boxes; strips manual section numbers; styles Tasks / Acceptance criteria labels; renders callouts and lane-blocks; drops `---` rules. |
 | `pandoc/mermaid-to-pdf.lua` | Normalises native figures / attributed Mermaid fences and places them (keep-with-heading, per-diagram portrait/landscape, fill-to-size); renders SVG figures for the HTML preview. |
 | `pandoc/latex-table-layout.lua` | Renders tables with auto width policy (text-width vs full-width) and native `width=`/caption support, wrapping columns, and the breakable/non-breaking decision. |
-| `pandoc/mermaid-config.json` | Mermaid theme (spice palette, fonts, spacing). |
+| `scripts/diagram_layout.py` | Measures visible text and emits the same diagram geometry to TikZ/PDF and SVG. |
+| `pandoc/mermaid-config.json` | Theme for existing Mermaid sources. |
 | `fixtures/layout-qa.md` | Focused fixture that exercises figures, tables, and every semantic construct. |
 | `fixtures/lint-invalid/` | Deliberately invalid documents proving the linter's diagnostics. |
 | `templates/starter.md` | Copy-paste skeleton showing every supported element in the new syntax. |

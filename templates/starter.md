@@ -32,24 +32,11 @@ Subsections (`###`) are unnumbered and get a saffron tick. Use `####` for a thir
 
 ## A Section With a Diagram {#diagram-section}
 
-### System sketch
+### Records and decisions
 
-```{.mermaid #fig-system layout=portrait title="System sketch" note="Optional short margin note." caption="An explanation that renders below the diagram. Put the figure's caption and text alternative on the fence itself." alt="A three-step vertical flow: input, process step, output."}
-%%{init: {"themeVariables": {"fontSize": "24px"}, "flowchart": {"padding": 18}}}%%
-flowchart TB
-    A["Input"] --> B["Process step"]
-    B --> C["Output"]
-```
+![Four groups of source systems feed the evidence layer. Workflow controls the approved change.](../docs/diagram-assets/main-federated-architecture.pdf){#fig-system alt="Source records feed Connectivity. The canonical graph supplies agents. Workflow directs an approved change to the system of record." layout="landscape"}
 
-Wide left-to-right diagrams read best as `layout=landscape` (their own true landscape page); tall top-to-bottom diagrams as `layout=portrait` (flows inline). Add `reflow=lr` only when you explicitly want a simple `flowchart TD/TB` compacted to left-to-right. The optional `%%{init}%%` first line is the per-diagram font and box-size dial, and the toolkit preserves it as written.
-
-For a pre-rendered asset (a PDF/SVG under `diagram-assets/`), write a native
-figure instead of a Mermaid fence — the bracket text is its caption and `alt=`
-its text alternative:
-
-````text
-![An explanation of the asset, rendered below it.](diagram-assets/example.pdf){#fig-asset alt="A text alternative describing the diagram." layout="landscape"}
-````
+Use a vector figure when the positions and connections carry meaning. Keep its PDF and SVG together. When you copy this template, copy both files to your source directory. Update the figure path to that copy.
 
 ## A Section With a Story and a Gate {#story-section}
 
@@ -72,7 +59,7 @@ uv run pytest tests/test_thing.py
 
 :::
 
-For a narrative sequence of steps, use a `.story-sequence` around an ordered list; each item's leading **bold phrase** becomes the card title:
+For a narrative sequence of steps, use a `.story-sequence` around an ordered list; each item's leading **bold phrase** names the point:
 
 ::: {.story-sequence}
 

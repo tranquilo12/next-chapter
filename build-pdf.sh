@@ -96,7 +96,6 @@ require_cmd() {
     command -v "$1" >/dev/null 2>&1 || { echo "Missing required command: $1" >&2; exit 1; }
 }
 require_cmd pandoc
-require_cmd mmdc   # mermaid-cli; must support --pdfFit and needs headless Chromium
 
 # Engine selection. Explicit --engine always wins. Otherwise the default
 # depends on the profile, because the two profiles want different things:
@@ -155,7 +154,6 @@ tool_version() { command -v "$1" >/dev/null 2>&1 && "$1" --version 2>/dev/null |
     echo "  profile : $PROFILE"
     echo "  engine  : $PDF_ENGINE ($(tool_version "$PDF_ENGINE"))"
     echo "  pandoc  : $(tool_version pandoc)"
-    echo "  mmdc    : $(tool_version mmdc)"
     echo "  gs      : $(tool_version gs)"
 } >&2
 
@@ -236,6 +234,7 @@ EOF
 }
 
 mkdir -p "$(dirname "$OUTPUT_PATH")" "$ASSET_DIR"
+export NC_SOURCE_DIR="$(cd "$(dirname "$INPUT_PATH")" && pwd -P)"
 export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
 export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config.json"
 # Toolkit root so filters can find helper scripts (e.g. scripts/flatten-pdf.sh,
