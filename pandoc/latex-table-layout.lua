@@ -570,6 +570,19 @@ local function width_latex_for(span)
     return "\\ncfullwidth"
 end
 
+-- Estimated row lines that fit under the column labels on a fresh page. A printed
+-- table line is 10.2 pt, so Letter holds about 60. The estimate counts about 1.2
+-- lines for each printed line in the tests, which these limits include. The final
+-- PDF check in scripts/check_pdf_flow.py covers a row that this limit passes.
+local PAGE_LINES = { letter = 73, a4 = 78, landscape = 53 }
+local DOCUMENT_PAPER = nil
+
+local function paper_name()
+    local paper = os.getenv("NC_PAPER")
+    if paper == nil or paper == "" then paper = DOCUMENT_PAPER end
+    return (paper or "letter"):lower():gsub("%s", "")
+end
+
 local function table_height_estimate(ncols, header_rows, body_rows, weights, full_width_chars)
     local lines = 2.5
     for _, cells in ipairs(header_rows) do
@@ -750,7 +763,7 @@ local function landscape_lead(blocks)
             local id = block.identifier or ""
             local anchor = ""
             if id ~= "" then
-                anchor = "\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
+                anchor = "\\phantomsection\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
             end
             local desc = block.attributes and block.attributes.desc
             local part = block.attributes and block.attributes.part
@@ -876,6 +889,19 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     local surface_chars = landscape and SURFACE_CHARS.landscape or width_chars_for(span)
     local estimate = table_height_estimate(
         ncols, header_rows, body_rows, weights, surface_chars)
+    -- TeX cannot break one row across pages. An oversized row prints below the
+    -- paper with no warning, so stop the build and name the table and the row.
+    local page_lines = PAGE_LINES[paper_name()] or PAGE_LINES.letter
+    if landscape then page_lines = PAGE_LINES.landscape end
+    for row_number, cells in ipairs(body_rows) do
+        local lines = row_line_estimate(cells, ncols, weights, surface_chars)
+        if lines > page_lines then
+            error("[latex-table-layout] table " .. label .. ": row " .. row_number
+                .. " needs about " .. lines .. " lines, and one page holds about "
+                .. page_lines .. ". One row cannot continue across pages. "
+                .. "Move the long explanation into prose or a list.")
+        end
+    end
     -- A landscape table already lives on its own page, so it is not additionally
     -- broken; upright tables promote to a breakable longtable when tall.
     local breakable = (not landscape) and should_break_table(ncols, estimate, span)
@@ -890,7 +916,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     -- to a table's id undefined.
     local table_anchor = nil
     if tbl.attr and tbl.attr.identifier and tbl.attr.identifier ~= "" then
-        table_anchor = "\\hypertarget{" .. tbl.attr.identifier
+        table_anchor = "\\phantomsection\\hypertarget{" .. tbl.attr.identifier
             .. "}{}\\label{" .. tbl.attr.identifier .. "}"
     end
 
@@ -922,7 +948,9 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     -- \LTright instead. Text-width and landscape tables need neither.
     local full = (span ~= "text") and not landscape
     if landscape then
-        push("\\noindent\\begin{tabularx}{" .. target_width .. "}{" .. spec .. "}")
+        -- A rotated page cannot continue. Measure the finished table before it prints.
+        push("\\begin{lrbox}{\\nctablebox}")
+        push("\\begin{tabularx}{" .. target_width .. "}{" .. spec .. "}")
     elseif breakable then
         if full then
             push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{-\\dimexpr\\marginparsep+\\marginparwidth\\relax}")
@@ -949,15 +977,20 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
             function(t) return head_macro .. "{" .. t .. "}" end, false, head_pending,
             numeric_cols, true)   -- header labels are text in a numeric column
     end
-    push("\\toprule")
-    if operational then
-        push("\\rowcolor{ncHeadBg}" .. table.concat(hcells, "\n"))
-    else
-        push(table.concat(hcells, "\n"))
+    local function push_header()
+        push("\\toprule")
+        if operational then
+            push("\\rowcolor{ncHeadBg}" .. table.concat(hcells, "\n"))
+        else
+            push(table.concat(hcells, "\n"))
+        end
+        push("\\midrule")
     end
-    push("\\midrule")
+    push_header()
     if breakable then
         push("\\endfirsthead")
+        -- The same labels head each continuation page.
+        push_header()
         push("\\endhead")
         push("\\bottomrule")
         push("\\endlastfoot")
@@ -993,6 +1026,9 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     else
         push("\\bottomrule")
         push("\\end{tabularx}")
+        if landscape then
+            push("\\end{lrbox}\\ncplacerotatedtable{" .. latex_escape(label) .. "}")
+        end
         if full then push("\\end{fullwidth}") end
     end
     push("\\endgroup")
@@ -1030,6 +1066,7 @@ end
 -- that fits from spilling and repeating its header row; a table that is too
 -- tall to fit is allowed to span (header repeat is correct there).
 function Pandoc(doc)
+    DOCUMENT_PAPER = doc.meta.paper and stringify(doc.meta.paper) or nil
     TABLE_FLOW = doc.meta.tables ~= nil
         and stringify(doc.meta.tables):lower():gsub("%s", "") == "flow"
     local out = {}

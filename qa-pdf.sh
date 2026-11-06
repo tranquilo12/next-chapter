@@ -119,6 +119,22 @@ overfull_gate() {
     return 0
 }
 
+# Page flow gate. Compare the source with the visible pages: table rows and their
+# order, column labels on each data page, headings with their first body lines,
+# link destinations, and text outside the body area. A text search cannot see
+# these faults, because a row below the paper still extracts as text.
+flow_gate() {
+    local doc="$1" pdf="$2" report="$3" python="$ROOT_DIR/.venv/bin/python"
+    [ -x "$python" ] || python="python3"
+    if "$python" "$ROOT_DIR/scripts/check_pdf_flow.py" "$doc" "$pdf" --json "$report" \
+        >"$report.txt" 2>&1; then
+        echo "ok"
+        return 0
+    fi
+    echo "FAIL:see $(basename "$report").txt"
+    return 1
+}
+
 # Font gate.
 # Every embedded face must:
 #   (a) be embedded,
@@ -234,6 +250,11 @@ if [ ${#DOCS[@]} -eq 0 ]; then
     DOCS+=("$ROOT_DIR/fixtures/layout-qa.md")
     DOCS+=("$ROOT_DIR/fixtures/table-matrix.md")
     DOCS+=("$ROOT_DIR/fixtures/margin-density.md")
+    DOCS+=("$ROOT_DIR/fixtures/table-continuation.md")
+    DOCS+=("$ROOT_DIR/fixtures/table-tall-row.md")
+    DOCS+=("$ROOT_DIR/fixtures/heading-flow.md")
+    DOCS+=("$ROOT_DIR/fixtures/figure-lead.md")
+    DOCS+=("$ROOT_DIR/fixtures/story-long.md")
     MASTER_PLAN="$ROOT_DIR/../GAutomations/Spice-Devis-Automation-Master-Plan.md"
     if [ -f "$MASTER_PLAN" ]; then
         DOCS+=("$MASTER_PLAN")
@@ -242,7 +263,7 @@ fi
 
 mkdir -p "$OUT_DIR" "$OUT_DIR/png"
 SUMMARY_TSV="$OUT_DIR/summary.tsv"
-printf "fixture\tpdf\tpages\tpage_size\tpdf_version\toverfull\tfonts\tverapdf\tnear_blank_pages\n" > "$SUMMARY_TSV"
+printf "fixture\tpdf\tpages\tpage_size\tpdf_version\toverfull\tfonts\tverapdf\tnear_blank_pages\tflow\n" > "$SUMMARY_TSV"
 
 status=0
 
@@ -275,7 +296,7 @@ for doc in "${DOCS[@]}"; do
         if ! "$ROOT_DIR/build-pdf.sh" "${BUILD_OPTS[@]}" "${paper_opts[@]}" "$doc" "$pdf" "$assets" >"$build_log" 2>&1; then
             echo "BUILD FAILED for $doc${paper:+ ($paper)} (see $build_log)" >&2
             tail -8 "$build_log" >&2
-            printf "%s\t%s\tBUILD_FAILED\t-\t-\t-\t-\t-\n" "$doc" "$pdf" >> "$SUMMARY_TSV"
+            printf "%s\t%s\tBUILD_FAILED\t-\t-\t-\t-\t-\t-\t-\n" "$doc" "$pdf" >> "$SUMMARY_TSV"
             status=1
             continue
         fi
@@ -318,15 +339,18 @@ for doc in "${DOCS[@]}"; do
             status=1
         fi
 
-        printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
+        # --- Gate: page flow (rows, labels, headings, links, body area) ---
+        flow_status="$(flow_gate "$doc" "$pdf" "$OUT_DIR/$name-flow.json")" || status=1
+
+        printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
             "$doc" "$pdf" "$pages" "$page_size" "$pdf_version" \
-            "$overfull_status" "$font_status" "$verapdf_status" "$blank_summary" >> "$SUMMARY_TSV"
+            "$overfull_status" "$font_status" "$verapdf_status" "$blank_summary" "$flow_status" >> "$SUMMARY_TSV"
     done
 done
 
 echo "Wrote QA summary: $SUMMARY_TSV"
 column -t -s $'\t' "$SUMMARY_TSV" 2>/dev/null || cat "$SUMMARY_TSV"
 if [ "$status" -ne 0 ]; then
-    echo "QA gates FAILED — see the 'overfull' / 'fonts' / 'verapdf' / 'near_blank_pages' columns above." >&2
+    echo "QA gates FAILED — see the 'overfull' / 'fonts' / 'verapdf' / 'near_blank_pages' / 'flow' columns above." >&2
 fi
 exit "$status"

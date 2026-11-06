@@ -27,3 +27,5 @@ LatinModernMath
 # pifont's Dingbats (Type 1, embedded, Unicode-mapped) supplies the checkbox and
 # tick glyphs (\ding{51} etc.) used by task lists and the checkbox mappings.
 Dingbats
+# The native diagrams use this OFL face for the check and cross marks in a label.
+NotoSansSymbols2-Regular

@@ -274,7 +274,9 @@ end
 -- Phase-1 migration. Verified: no duplicate-destination warning.
 local function anchor_latex(id)
     if not id or id == "" then return "" end
-    return "\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
+    -- \\label records the most recent anchor. Without \\phantomsection a native link
+    -- opens the preceding section, which can be on an earlier page.
+    return "\\phantomsection\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
 end
 
 local function is_tall_simple_flowchart(text)
@@ -333,7 +335,7 @@ local function landscape_headers(headers)
         -- bypasses pandoc's automatic \label, so a native link to a
         -- diagram-led section's id would otherwise be undefined.
         local anchor = ""
-        if id ~= "" then anchor = "\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}" end
+        if id ~= "" then anchor = anchor_latex(id) end
         -- A section whose header is pulled onto the diagram page still needs its
         -- annotated-contents summary; story-style.lua deliberately skips desc for
         -- diagram-led sections, so we emit it here, right after the \section so
@@ -503,6 +505,44 @@ local function build_html_figure(spec)
     return pandoc.Figure({ pandoc.Plain({ img }) }, caption, pandoc.Attr(spec.id or "", { "nc-figure" }, {}))
 end
 
+-- ---------- Short introduction between a heading and its figure --------------
+-- A heading, one short paragraph, and a figure form one unit. The limit matches
+-- the table filter. Keep this unit together only while the figure stays legible:
+-- native labels start near 10 pt, so a scale of 0.80 keeps them at 8 pt.
+local SHORT_INTRO_CHARS = 460
+local LEAD_MIN_SCALE = 0.80
+local LANDSCAPE_TEXT_PT = 487.0   -- A4 is the shorter rotated page.
+
+local function is_toc_record(b)
+    if not b or b.t ~= "RawBlock" or b.format ~= "latex" or not b.text then
+        return false
+    end
+    local text = b.text:gsub("^%s+", ""):gsub("%s+$", "")
+    return not text:find("\n", 1, true)
+        and text:find("\\addtocontents{toc}", 1, true) == 1
+end
+
+local function short_intro(b)
+    if not b or (b.t ~= "Para" and b.t ~= "Plain") then return false end
+    local count = #stringify(b)
+    return count > 0 and count <= SHORT_INTRO_CHARS
+end
+
+-- Return the index of the heading above a short introduction at the end of `out`.
+local function intro_heading_index(out)
+    if not short_intro(out[#out]) then return nil end
+    local index = #out - 1
+    while index > 0 and is_toc_record(out[index]) do index = index - 1 end
+    if index > 0 and out[index].t == "Header" then return index end
+    return nil
+end
+
+local function text_lines(blocks, per_line)
+    local count = 0
+    for _, block in ipairs(blocks or {}) do count = count + #stringify(block) end
+    return math.ceil(count / per_line)
+end
+
 -- ---------- LaTeX output: existing landscape/portrait placement --------------
 local function place_latex(spec, out)
     local want = spec.layout
@@ -543,10 +583,55 @@ local function place_latex(spec, out)
     local explanation = spec.explanation
     local anchor = anchor_latex(spec.id)
 
+    -- Pull a short introduction and its heading onto a rotated page, or reserve
+    -- room for all three on an upright page, if the figure stays legible.
+    local lead_intro = nil
+    local lead_header_index = (#headers == 0) and intro_heading_index(out) or nil
+    local lead_maxh = nil
+    local lead_need = nil
+    if lead_header_index then
+        local intro_block = out[#out]
+        if landscape then
+            local base = frac(spec.maxh_raw, explanation and LANDSCAPE_CAPTION_MAXH_FRAC or LANDSCAPE_MAXH_FRAC)
+            -- The fixed 90 pt holds the heading, the gaps, and the page number.
+            local room = (LANDSCAPE_TEXT_PT - 90
+                - 14.5 * text_lines({ intro_block }, 125)
+                - 13 * text_lines(explanation, 105)) / LANDSCAPE_TEXT_PT
+            local scale = math.min(684 / (w or 684), math.min(base, room) * LANDSCAPE_TEXT_PT / (h or LANDSCAPE_TEXT_PT))
+            if scale >= LEAD_MIN_SCALE then
+                lead_intro = intro_block
+                lead_maxh = math.min(base, room)
+            end
+        else
+            local base = frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
+            local tall = math.min(portrait_frac(w, h), base)
+            local lead = (46 + 15 * text_lines({ intro_block }, 74)
+                + 13 * text_lines(explanation, 105) + 24) / TEXTH_PT
+            local room = 0.92 - lead
+            local scale = math.min(room, tall) * TEXTH_PT / (h or TEXTH_PT)
+            if portrait_slice_count(w, h) <= 1 and scale >= LEAD_MIN_SCALE then
+                lead_maxh = math.min(base, room)
+                lead_need = math.min(tall, room) + lead
+                table.insert(out, lead_header_index, raw(
+                    "\\needspace{" .. string.format("%.2f", lead_need) .. "\\textheight}"))
+            end
+        end
+    end
+    if lead_intro then
+        table.remove(out)
+        while #out > 0 and is_toc_record(out[#out]) do table.remove(out) end
+        headers = { table.remove(out) }
+        -- The heading's part record travels with it. landscape_headers writes it once.
+        while #out > 0 and is_toc_record(out[#out]) do table.remove(out) end
+    end
+
     if landscape then
         local parts = {}
         parts[#parts + 1] = "\\begin{nclandscapepage}"
         parts[#parts + 1] = landscape_headers(headers)
+        if lead_intro then
+            parts[#parts + 1] = blocks_latex({ lead_intro }) .. "\\par\\vspace{0.06in}"
+        end
         if anchor ~= "" then parts[#parts + 1] = anchor end
         local heading = figure_title(title or (note and "Figure"), nil, "Figure")
         if heading then parts[#parts + 1] = heading end
@@ -556,7 +641,7 @@ local function place_latex(spec, out)
             parts[#parts + 1] = "\\end{nclandscapecaption}"
         end
         local default_max = explanation and LANDSCAPE_CAPTION_MAXH_FRAC or LANDSCAPE_MAXH_FRAC
-        parts[#parts + 1] = landscape_img(path, frac(spec.maxh_raw, default_max))
+        parts[#parts + 1] = landscape_img(path, lead_maxh or frac(spec.maxh_raw, default_max))
         local altl = figure_alt(spec.alt)
         if altl then parts[#parts + 1] = altl end
         if explanation then
@@ -574,11 +659,13 @@ local function place_latex(spec, out)
         if title or note then need = need + 0.06 end
         if explanation then need = need + 0.08 end
         if slices == 1 and need > need_cap then need = need_cap end
-        out[#out + 1] = raw("\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
+        if not lead_need then
+            out[#out + 1] = raw("\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
+        end
         for _, hd in ipairs(headers) do out[#out + 1] = hd end
         local heading = figure_title(title, note, "Figure")
         if heading then out[#out + 1] = raw(heading) end
-        local maxh = frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
+        local maxh = lead_maxh or frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
         out[#out + 1] = raw(anchor .. portrait_sliced_img(path, w, h, slices, #headers > 0, maxh))
         local altp = figure_alt(spec.alt)
         if altp then out[#out + 1] = raw(altp) end
