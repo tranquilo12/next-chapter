@@ -96,8 +96,8 @@ Rules:
   A landscape table can remove its chapter from the strip. The tagged profile failed on the navigation fixture.
   [Navigation test](research/2026-11-pdf-quality/.research/round-1/strand-2-reader-design.md)
 - `tables: flow` lets an upright table break when its estimated height exceeds about one third of a page.
-  Inspect the labels and data on each continuation page. The current renderer omitted the column labels in a 90-row test.
-  [Table continuation test](research/2026-11-pdf-quality/.research/round-1/strand-1-pagination.md)
+  Each continuation page repeats the column labels. `next-chapter-qa` checks them.
+  [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md)
 - `contents: false` hides the generated contents page, for a document that
   carries its own chapter map.
 - Use the documented front-matter keys. A misspelled key can pass lint without a warning.
@@ -306,6 +306,8 @@ Layout and metadata attributes:
   it is preserved as written. Because a diagram fills its box, the way to make its
   text bigger is a bigger `fontSize` and tighter spacing, not a bigger box.
 
+**A short introduction travels with its figure.** If a paragraph of up to 460 characters comes between a heading and a figure, the three stay on one page when the figure stays legible. On a rotated page, a margin note in that paragraph sets in the text. A list or a second paragraph ends the unit.
+
 **Aspect ratio matters for page placement.** The toolkit chooses portrait vs
 landscape partly from the asset's width:height. Keep a wide diagram genuinely
 wide and a tall one genuinely tall; do not ship a near-square asset and expect a
@@ -378,6 +380,10 @@ shrunk to fit. Pin the behaviour with `layout=` on the caption:
 A table too wide to be legible even in landscape, with no explicit `layout=`,
 **fails the build with an actionable message** — reduce columns, split it, or set
 an explicit `layout=`.
+
+A row cannot continue across pages. An oversized row stops the build. The message names the table and the row. Move the long explanation into prose or a list.
+
+A rotated table stays on one page. If it is too tall for that page, the build stops and names the table. Split the table, or remove `layout="landscape"` so it can continue across pages.
 
 **Flow around tables** is semantic and automatic:
 
@@ -577,8 +583,10 @@ Run this against your draft before building:
       lines; reference prose is Markdown, not a fenced block. (Lesson 12.)
 - [ ] No raw LaTeX anywhere in the source. (Lesson 7.)
 - [ ] `uv run next-chapter-lint <doc.md>` reports **no errors**.
-- [ ] `uv run next-chapter-build <doc.md>` completes and the PDF looks right —
-      spot-check that no section heading sits alone at a page bottom.
+- [ ] `uv run next-chapter-qa <doc.md>` passes, including its `flow` column. This
+      column compares the source with the visible pages: rows and their order,
+      column labels, headings with their first lines, and link destinations.
+- [ ] `uv run next-chapter-build <doc.md>` completes and the PDF looks right.
 
 ---
 

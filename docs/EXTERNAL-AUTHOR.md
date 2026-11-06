@@ -66,15 +66,14 @@ uv run --no-sync --project "$TOOLKIT" next-chapter-html --check \
 
 ## Check the delivered PDF
 
+The `flow` column in `summary.tsv` compares the source with the visible pages. It checks the table rows and their order, the column labels on each data page, each heading with its first body lines, and each link destination. Read `report-flow.json.txt` when this column fails.
+
 1. Read the build warnings and the QA summary.
 2. Compare each rendered figure with the intended source asset.
-3. Compare the number and order of visible table rows with the source.
-4. Check the column labels on each page that contains data.
-5. Inspect headings, cells, and diagram labels at the final page size.
-6. Open each figure or table link and compare its destination with the intended page and item.
-7. If you create HTML, inspect the actual figures in the preview.
-8. Return the source path, PDF path, toolkit revision, build profile, and unresolved defects.
+3. Inspect headings, cells, and diagram labels at the final page size.
+4. If you create HTML, inspect the actual figures in the preview.
+5. Return the source path, PDF path, toolkit revision, build profile, and unresolved defects.
 
-Hold the final PDF if a required figure, row, column label, or link fails its check. Identify the affected page in the review copy. The tested renderer omitted continuation labels and placed a control row below the paper. A missing PDF figure also passed QA on the ordinary image path. Two tested links returned to the reference page. [External test](research/2026-11-pdf-quality/.research/round-1/strand-3-external-authoring.md) · [Page tests](research/2026-11-pdf-quality/.research/round-1/strand-1-pagination.md) · [Missing image and retry](research/2026-11-pdf-quality/.research/scratch/critic-plan/retry.md)
+Hold the final PDF if a required figure, row, column label, or link fails its check. Identify the affected page in the review copy. A row or rotated table that cannot fit stops the build and names the table. A missing native figure stops the build and names the file. [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md) · [External test](research/2026-11-pdf-quality/.research/pagination/external-results.json)
 
 The current `accessible` profile failed on the chapter navigation fixture. For a tagged document, check the selected profile, the reading order, and the output links. If required validation fails or skips the file, hold the final PDF. [Navigation test](research/2026-11-pdf-quality/.research/round-1/strand-2-reader-design.md)

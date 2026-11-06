@@ -74,7 +74,7 @@ Older reports can still use their established working-directory base. [External 
 
 The renderer uses Libertinus font measurements and PGF/TikZ for PDF output. The SVG carries the fonts and the same text and paths. `enumitem` controls the number gutter for the associated story. `needspace` reserves the start of the list.
 
-For a table that continues across pages, `longtable` supplies the continuation structure and `booktabs` supplies the rules. The general table filter still needs the pagination repairs recorded in the study. [TikZ positioning](https://tikz.dev/tikz-shapes) · [TikZ matrices](https://tikz.dev/library-matrix) · [enumitem](https://ctan.org/pkg/enumitem) · [needspace](https://ctan.org/pkg/needspace) · [longtable](https://ctan.org/pkg/longtable) · [booktabs](https://ctan.org/pkg/booktabs)
+For a table that continues across pages, `longtable` supplies the continuation structure and `booktabs` supplies the rules. [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md) · [TikZ positioning](https://tikz.dev/tikz-shapes) · [TikZ matrices](https://tikz.dev/library-matrix) · [enumitem](https://ctan.org/pkg/enumitem) · [needspace](https://ctan.org/pkg/needspace) · [longtable](https://ctan.org/pkg/longtable) · [booktabs](https://ctan.org/pkg/booktabs)
 
 Run the following commands from the toolkit root to regenerate the AD Ports figures. Rebuild both reports before checking their placements. Use fresh output directories for external documents. [Build procedure](EXTERNAL-AUTHOR.md#build-from-the-source-directory)
 
@@ -86,4 +86,6 @@ Run the following commands from the toolkit root to regenerate the AD Ports figu
 .venv/bin/python scripts/check_diagram_layout.py \
   --main-report docs/research-report-ad-ports.pdf \
   --precursor-report docs/research-report-ad-ports-precursor.pdf
+.venv/bin/python scripts/check_pdf_flow.py \
+  docs/research-report-ad-ports.md docs/research-report-ad-ports.pdf
 ~~~

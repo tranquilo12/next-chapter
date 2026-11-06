@@ -5,6 +5,7 @@
 #   - unapproved / non-embedded / Type 3 / non-Unicode-map fonts (font-set regressions),
 #   - PDF version / page-size sanity,
 #   - near-blank pages,
+#   - page flow against the source (scripts/check_pdf_flow.py),
 # then render page PNGs for visual review. Any gate failure exits non-zero.
 #
 # Usage:

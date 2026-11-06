@@ -74,7 +74,8 @@ A native vector figure supplies a PDF for print and an SVG for HTML. The followi
 | `scripts/nc-lint.sh` + `pandoc/nc-lint.lua` | The Next Chapter AST linter: parses with the production reader and rejects invalid dialect (metadata enums, body H1s, heading jumps, duplicate/broken ids, raw LaTeX, unknown classes, un-captioned figures/tables, unsupported glyphs). Complemented by `markdownlint-cli2`. |
 | `scripts/build-html.sh` + `pandoc/preview.css` | The HTML preview: a second pandoc pass to a self-contained HTML5 file through the same filters; `--check` asserts all source content is present. |
 | `defaults/next-chapter.yaml` | The single source of truth for the reader extensions and the Lua filter order, shared by build, lint, and HTML. |
-| `qa-pdf.sh` | Builds QA fixtures/docs, gates fonts/overfull/near-blank pages, and renders PNGs with `pdftoppm` for visual review. |
+| `qa-pdf.sh` | Builds QA fixtures/docs, gates fonts/overfull/near-blank pages and page flow, and renders PNGs with `pdftoppm` for visual review. |
+| `scripts/check_pdf_flow.py` | Compares a Markdown source with its visible PDF pages: rows, column labels, headings, figures, story lists, and link destinations. |
 | `pandoc/pdf-header.tex` | The LaTeX design system: palette, fonts, geometry, title page, TOC, headings, gate/callout boxes, numbered lists, table styling. |
 | `pandoc/story-style.lua` | `.aside` spans, `.story-sequence` ordered lists, `.gate` boxes; strips manual section numbers; styles Tasks / Acceptance criteria labels; renders callouts and lane-blocks; drops `---` rules. |
 | `pandoc/mermaid-to-pdf.lua` | Normalises native figures / attributed Mermaid fences and places them (keep-with-heading, per-diagram portrait/landscape, fill-to-size); renders SVG figures for the HTML preview. |
