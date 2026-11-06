@@ -11,11 +11,12 @@ The source lists the nodes and directed edges. The layout puts them on the page.
 1. Put related headings on a common row.
 2. Put a transfer heading midway between its two branch lines.
 3. Choose the source and target sides.
-4. Give each return path a separate lane when its meaning differs from the forward path.
-5. Use distinct input positions when two line patterns enter the same side.
-6. Check the result at its final size in the report.
+4. If left-aligned headings of different lengths form a vertical chain, set port offsets on one common center line.
+5. Give each return path a separate lane when its meaning differs from the forward path.
+6. Use distinct input positions when two line patterns enter the same side.
+7. Check the result at its final size in the report.
 
-Horizontal connectors meet the painted heading center. Vertical connectors use the heading's horizontal center and clear the entire text group. The standard clear space is 3.5 pt. Shared strokes print once so that a dashed handoff stays visible at a junction. The colored headings retain the source categories. A diagram key describes the meaning of its own edges.
+Horizontal connectors meet the painted heading center. Vertical connectors use the heading's horizontal center plus any port offset and clear the entire text group. The checker rejects a sideways step shorter than 12 pt between two runs in one direction. The standard clear space is 3.5 pt. Shared strokes print once so that a dashed handoff stays visible at a junction. The colored headings retain the source categories. A diagram key describes the meaning of its own edges.
 
 The 11 main figures and six precursor assets have separate layout plans. The report embeds two of the six precursor assets. The other four are available as standalone drawings. [Full-size checks](research/2026-11-pdf-quality/.research/layout-review/audit-summary.md)
 

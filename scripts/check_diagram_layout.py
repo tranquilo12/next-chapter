@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / "docs/research/2026-11-pdf-quality/.research/layout-review"
 SVG = "{http://www.w3.org/2000/svg}"
 EPS = 0.18
+MINIMUM_STEP = 12.0  # A shorter sideways step reads as a misaligned port.
 NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
 DIRECTIONS = {"east": (1, 0), "west": (-1, 0), "north": (0, -1), "south": (0, 1)}
 COLORS = {
@@ -321,6 +322,31 @@ def audit_edges(root, spec, areas, titles, label_areas, issues):
             f"edge set or kind differs: missing {list((expected - Counter(seen)).elements())}; extra {list((Counter(seen) - expected).elements())}"
         )
     return routes, offsets
+
+
+def audit_steps(routes, issues):
+    """Reject a stair: two parallel runs in one direction joined by a short sideways step.
+
+    Each endpoint of a stair can pass its own port test. Only the route shape shows it.
+    """
+    for name, path, _, _ in routes:
+        for a, b, c, d in zip(path, path[1:], path[2:], path[3:]):
+            first = (b[0] - a[0], b[1] - a[1])
+            last = (d[0] - c[0], d[1] - c[1])
+            same = (
+                first[0] * last[0] > 0
+                and abs(first[1]) <= EPS
+                and abs(last[1]) <= EPS
+            ) or (
+                first[1] * last[1] > 0
+                and abs(first[0]) <= EPS
+                and abs(last[0]) <= EPS
+            )
+            step = abs(c[0] - b[0]) + abs(c[1] - b[1])
+            if same and step < MINIMUM_STEP:
+                issues.append(
+                    f"{name}: short step of {step:.2f} points between parallel runs"
+                )
 
 
 def miniatures(root, expected, measure, bounds, issues):
@@ -799,6 +825,7 @@ def check_all(args):
                 else:
                     routes = miniatures(root, spec, measure, bounds, issues)
                     gaps = []
+                audit_steps(routes, issues)
                 for edge_name, coordinates, _, _ in routes:
                     for line in zip(coordinates, coordinates[1:]):
                         for text, box in labels:
