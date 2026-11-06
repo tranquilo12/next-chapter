@@ -427,20 +427,14 @@
 % A rotated page breaks logical reading order for assistive tech, so wide content
 % is rendered upright and full-measure here, in order. The environments keep the
 % same names/arities the table+diagram filters emit.
-% A rotated page cannot continue, and a table that is too tall prints below the
-% paper with no warning. Measure the finished box and stop the build with its name.
+% This profile sets a rotated table upright, so it can move to the next page. Stop
+% the build only when the finished table is taller than one full page.
 \newsavebox{\nctablebox}
-\newlength{\nctableroom}
 \newcommand{\ncplacerotatedtable}[1]{%
-  \ifdim\pagegoal=\maxdimen
-    \setlength{\nctableroom}{\dimexpr\textheight-24pt\relax}%
-  \else
-    \setlength{\nctableroom}{\dimexpr\pagegoal-\pagetotal-24pt\relax}%
-  \fi
-  \ifdim\dimexpr\ht\nctablebox+\dp\nctablebox\relax>\nctableroom
+  \ifdim\dimexpr\ht\nctablebox+\dp\nctablebox\relax>\textheight
     \errorcontextlines=0\relax
-    \errmessage{next-chapter: table '#1' is taller than its rotated page. Split the
-      table, or remove layout=landscape so it can continue across pages}%
+    \errmessage{next-chapter: table '#1' is taller than one page. Split the table, or
+      remove layout=landscape so it can continue across pages}%
     \batchmode\csname @@end\endcsname
   \fi
   \par\noindent\usebox{\nctablebox}}
