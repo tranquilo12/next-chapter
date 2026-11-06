@@ -1,10 +1,7 @@
 # Authoring guide for next-chapter reports
 
-**Audience: an agent (or person) generating a report for this repo.** Read this
-document top to bottom, then produce the Markdown file. If you follow the rules
-and copy the shapes of the examples, the document compiles to a fully-designed
-PDF on the first build. The design system is driven **entirely by Markdown
-structure** — there is no per-document layout code, no CSS, no LaTeX to write.
+This guide specifies the Markdown structures for next-chapter. Use the examples to write the source.
+The [external author guide](EXTERNAL-AUTHOR.md) gives the build procedure, tested limits, and checks for delivery.
 
 The one habit that matters most: **write meaning, not layout.** You choose
 semantic constructs (a callout, a story sequence, a lane, a figure, a table with
@@ -80,7 +77,7 @@ contact: "name@example.com"         # optional — very bottom of title page
 paper: "letter"                     # optional — "letter" (default) or "a4"
 palette: "default"                  # optional — "default" (warm) or "conservative"
 contents: false                     # optional — false hides the generated contents page
-navigation: chapters                # optional — a chapter strip in every page header
+navigation: chapters                # optional chapter strip on supported body pages
 tables: flow                        # optional — mid-size tables break across pages
 ---
 ````
@@ -94,19 +91,16 @@ Rules:
 - `palette` ∈ {`default`, `conservative`}. `paper` ∈ {`letter`, `a4`}.
   `navigation` ∈ {`chapters`, `none`}. `tables` ∈ {`flow`, `default`}. The
   linter rejects any other value.
-- `navigation: chapters` puts a strip in every body page's header. It lists
-  every `##` chapter with its first page number, and marks the one the page
-  belongs to with colour, bold weight and an underline. Give each chapter a short strip name with `nav=`:
-  `## The record and who opens it {#record nav="Record" desc="…"}`. Without
-  `nav=`, the strip uses the full heading text. Pages numbered in roman show no
-  strip. Use it for long reports where the reader must keep their place.
-- `tables: flow` lets any upright table taller than about a third of a page
-  break across pages with its header row repeated, instead of moving whole to
-  the next page and leaving a half-empty page behind.
+- `navigation: chapters` adds a strip to supported body pages. The strip marks the current chapter and shows chapter start pages.
+  Use `nav=` for a short name, as in `## The record {#record nav="Record" desc="…"}`.
+  A landscape table can remove its chapter from the strip. The tagged profile failed on the navigation fixture.
+  [Navigation test](research/2026-11-pdf-quality/.research/round-1/strand-2-reader-design.md)
+- `tables: flow` lets an upright table break when its estimated height exceeds about one third of a page.
+  Inspect the labels and data on each continuation page. The current renderer omitted the column labels in a 90-row test.
+  [Table continuation test](research/2026-11-pdf-quality/.research/round-1/strand-1-pagination.md)
 - `contents: false` hides the generated contents page, for a document that
   carries its own chapter map.
-- Do **not** invent front-matter keys. Unknown keys are ignored at best and
-  flagged by the linter.
+- Use the documented front-matter keys. A misspelled key can pass lint without a warning.
 
 ---
 
@@ -287,8 +281,7 @@ above.
 
 ## 7. Figures (diagrams and pre-rendered assets)
 
-There are two forms. **Both must carry a caption and an `alt=` text alternative**
-— the linter fails a figure missing either (`figure-caption`, `figure-alt`).
+Both figure forms require a caption and an `alt=` text alternative. The linter can warn about missing Mermaid metadata and still return success.
 
 **A) Mermaid diagram** — identity lives on the fence:
 
@@ -491,17 +484,14 @@ reports before considering the document done.
 
 | Profile | Engine | Purpose |
 |:--------|:-------|:--------|
-| `compatibility` | tectonic | Minimal local build; TeX Gyre fonts (default). |
-| `digital` | xelatex | Client build; Libertinus embedded, full design system. |
-| `print` | xelatex | Client-ready print; restrained colour, black links. |
-| `accessible` | lualatex | Tagged **PDF/UA-2** (opt-in; needs `lualatex-math`). |
+| `compatibility` | Prefers Tectonic, then XeLaTeX | Default local build. Allows TeX Gyre fonts. |
+| `digital` | Prefers XeLaTeX, then LuaLaTeX | Checks the intended Libertinus faces. |
+| `print` | Prefers Tectonic, then XeLaTeX | Uses a gray palette and black links. Inspect table heading contrast. |
+| `accessible` | LuaLaTeX | Tagged PDF pilot. Requires a separate check of the final document. |
 
-The `accessible` profile is additive: it produces a tagged, screen-reader-ready
-PDF from the *same* Markdown (asides become inline parentheticals, panels become
-titled blocks, wide tables/diagrams stay upright, diagrams become decorative
-artifacts with their `alt=` emitted as real text). Author normally; the profile
-handles the rest. Validate it with `uv run next-chapter-qa --profile accessible
-<doc.md>` (needs `verapdf` on `PATH`).
+The tagged profile moves margin notes into the text and keeps wide tables and diagrams upright.
+Run `uv run next-chapter-qa --profile accessible <doc.md>` with `verapdf` on `PATH`.
+Inspect the reading order, table headers, and links in the final PDF. A skipped or failed check leaves verification open.
 
 ---
 

@@ -8,6 +8,8 @@ Authors write **meaning, not layout**. Semantic constructs — `[…]{.aside}` m
 
 ## Standalone repo + uv
 
+For a document in another repository, use the [external author guide](docs/EXTERNAL-AUTHOR.md).
+
 The intended home for this toolkit is now **`~/Projects/next-chapter`** as its own repository. The repo includes a tiny Python wrapper package so `uv` can manage the local virtualenv and expose stable CLI entry points, while the real renderer stays in the shell scripts.
 
 ```bash
