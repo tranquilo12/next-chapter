@@ -500,6 +500,8 @@ class Reader:
                 self.advance(page, line["bottom"] + 0.1)
                 break
         record = {"figure": attr[0], "page": where.number if where else None}
+        if lead is not None:
+            record["lead_page"] = lead["page"]
         if where is None:
             self.issues.append(f"figure caption not found in order: {attr[0] or text[:40]}")
         else:

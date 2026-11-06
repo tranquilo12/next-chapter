@@ -511,7 +511,9 @@ end
 -- native labels start near 10 pt, so a scale of 0.80 keeps them at 8 pt.
 local SHORT_INTRO_CHARS = 460
 local LEAD_MIN_SCALE = 0.80
+local LEAD_MIN_KEEP = 0.85
 local LANDSCAPE_TEXT_PT = 487.0   -- A4 is the shorter rotated page.
+local PORTRAIT_LEAD_ROOM = 0.97   -- Letter is the shorter upright page.
 
 local function is_toc_record(b)
     if not b or b.t ~= "RawBlock" or b.format ~= "latex" or not b.text then
@@ -605,11 +607,16 @@ local function place_latex(spec, out)
         else
             local base = frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
             local tall = math.min(portrait_frac(w, h), base)
-            local lead = (46 + 15 * text_lines({ intro_block }, 74)
-                + 13 * text_lines(explanation, 105) + 24) / TEXTH_PT
-            local room = 0.92 - lead
+            -- Heights in points, measured at final size. A numbered section heading
+            -- takes 60 pt, a subsection 34 pt, and the figure's own gaps 18 pt.
+            local heading_pt = (out[lead_header_index].level <= 2) and 60 or 34
+            local lead = (heading_pt + 18 + 14.4 * text_lines({ intro_block }, 82)
+                + 12.6 * text_lines(explanation, 110)) / TEXTH_PT
+            local room = PORTRAIT_LEAD_ROOM - lead
             local scale = math.min(room, tall) * TEXTH_PT / (h or TEXTH_PT)
-            if portrait_slice_count(w, h) <= 1 and scale >= LEAD_MIN_SCALE then
+            -- A heading can end a full page. Do not shrink the figure far to avoid that.
+            if portrait_slice_count(w, h) <= 1 and scale >= LEAD_MIN_SCALE
+                and math.min(room, tall) / tall >= LEAD_MIN_KEEP then
                 lead_maxh = math.min(base, room)
                 lead_need = math.min(tall, room) + lead
                 table.insert(out, lead_header_index, raw(
