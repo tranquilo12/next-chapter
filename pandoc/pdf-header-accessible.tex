@@ -63,6 +63,25 @@
                        % path); a graphicx wrapper, tagging-neutral.
 \usepackage{etoolbox}
 \usepackage{fontspec}
+% Long table column labels after a page break: the same block as pdf-header.tex.
+% The labels repeat only on a page that comes after the start of their table.
+\makeatletter
+\newmarks\nc@ltmarks
+\newcount\nc@ltserial
+% latex-table-layout.lua writes \nclongtablemark just before each long table.
+% The longtable start code differs between TeX distributions, so the filter
+% writes the mark instead of a patch to that code.
+\def\nclongtablemark{\global\advance\nc@ltserial\@ne
+  \marks\nc@ltmarks{\the\nc@ltserial}}
+\def\nc@lthead{%
+  \edef\nc@ltlast{\botmarks\nc@ltmarks}%
+  \ifnum0\nc@ltlast=\nc@ltserial\relax\copy\LT@head\nobreak\fi}
+\patchcmd{\LT@output}{\copy\LT@head\nobreak}{\nc@lthead}{}{%
+  \errorcontextlines=0\relax
+  \errmessage{next-chapter: cannot change the longtable output routine. The
+    installed longtable package has different code}%
+  \batchmode\csname @@end\endcsname}
+\makeatother
 % titling only for its storage macros (\thetitle/\thedate/\theauthor), which our
 % custom \maketitle reads. We override \maketitle entirely, so titling's own
 % title typesetting never runs — no tagging impact.
@@ -331,6 +350,15 @@
 % that reference it (rendered nowhere by default on the accessible path).
 \newcommand{\ncfooter}{\thetitle}
 \pagestyle{plain}
+% Chapter navigation (front matter `navigation: chapters`). navigation.lua emits
+% these commands. This profile has no running header, so it does not draw the
+% chapter strip. The PDF outline and the contents give the same destinations.
+% Each chapter keeps its label, as in the regular profile.
+\newif\ifncnav
+\ncnavfalse
+\newcommand{\ncnavadd}[1]{}
+\newcommand{\ncnavmark}[1]{\label{ncnav-#1}}
+\newcommand{\ncnavapply}{}
 
 % ---------- Links ----------
 \AtBeginDocument{%
@@ -369,6 +397,15 @@
 }{\endgroup\nccalloutclose}
 % calloutbox[title]: a generic "At a glance" panel.
 \newenvironment{calloutbox}[1][At a glance]{%
+  \nccalloutrule{ncPrimary}%
+  {\sffamily\bfseries\normalsize\color{ncDark}#1}\par\addvspace{2pt}%
+  \begingroup\color{ncInk}%
+}{\endgroup\nccalloutclose}
+% calloutboxkeep[title]: a short callout (story-style.lua). Reserve room for the
+% title and about ten body lines, so the title does not stay alone at the foot of
+% a page. A box would keep the panel together, but it breaks the tagged structure.
+\newenvironment{calloutboxkeep}[1][At a glance]{%
+  \par\Needspace{12\baselineskip}%
   \nccalloutrule{ncPrimary}%
   {\sffamily\bfseries\normalsize\color{ncDark}#1}\par\addvspace{2pt}%
   \begingroup\color{ncInk}%
@@ -427,19 +464,14 @@
 % A rotated page breaks logical reading order for assistive tech, so wide content
 % is rendered upright and full-measure here, in order. The environments keep the
 % same names/arities the table+diagram filters emit.
-% This profile sets a rotated table upright, so it can move to the next page. Stop
-% the build only when the finished table is taller than one full page.
-\newsavebox{\nctablebox}
-\newcommand{\ncplacerotatedtable}[1]{%
-  \ifdim\dimexpr\ht\nctablebox+\dp\nctablebox\relax>\textheight
-    \errorcontextlines=0\relax
-    \errmessage{next-chapter: table '#1' is taller than one page. Split the table, or
-      remove layout=landscape so it can continue across pages}%
-    \batchmode\csname @@end\endcsname
-  \fi
-  \par\noindent\usebox{\nctablebox}}
+% latex-table-layout.lua sets a landscape table upright in this profile, as a
+% table that continues across pages with its column labels repeated. It does not
+% save the table in a box: a saved box breaks the tagged structure (PDF/UA-2).
+% The block starts a new page, as a rotated page does in the regular profile. The
+% link targets at the start of the block then print on the page of the heading
+% and the figure, not on the page before them.
 \newenvironment{nclandscapepage}{%
-  \par\addvspace{8pt}\begingroup\setlength{\parindent}{0pt}\RaggedRight
+  \clearpage\begingroup\setlength{\parindent}{0pt}\RaggedRight
 }{\par\endgroup\addvspace{8pt}}
 % Diagram image -> PDF /Artifact. The diagrams are flattened to vector PATHS
 % (Phase 0), so their internal text is not real tagged text; presenting the image

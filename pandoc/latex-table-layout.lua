@@ -576,6 +576,7 @@ end
 -- PDF check in scripts/check_pdf_flow.py covers a row that this limit passes.
 local PAGE_LINES = { letter = 73, a4 = 78, landscape = 53 }
 local DOCUMENT_PAPER = nil
+local TAGGED = os.getenv("NC_PROFILE") == "accessible"
 
 local function paper_name()
     local paper = os.getenv("NC_PAPER")
@@ -881,18 +882,23 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     end
     local landscape = plan.landscape or false
     local span = plan.span
+    -- The tagged profile sets a landscape table upright at the text width. It can
+    -- then continue across pages like any long table. A saved box would keep the
+    -- height check, but it breaks the tagged structure.
+    local rotated = landscape and not TAGGED
     -- Inside `landscape`, `\textwidth` retains the portrait geometry while
     -- `\linewidth` is the actual rotated measure. Use the latter so a landscape
     -- table consumes the full symmetric page width instead of leaving a large
     -- unused strip on the right. Upright tables keep the text/full distinction.
     local target_width = landscape and "\\linewidth" or width_latex_for(span)
-    local surface_chars = landscape and SURFACE_CHARS.landscape or width_chars_for(span)
+    local surface_chars = (rotated and SURFACE_CHARS.landscape)
+        or (landscape and SURFACE_CHARS.text) or width_chars_for(span)
     local estimate = table_height_estimate(
         ncols, header_rows, body_rows, weights, surface_chars)
     -- TeX cannot break one row across pages. An oversized row prints below the
     -- paper with no warning, so stop the build and name the table and the row.
     local page_lines = PAGE_LINES[paper_name()] or PAGE_LINES.letter
-    if landscape then page_lines = PAGE_LINES.landscape end
+    if rotated then page_lines = PAGE_LINES.landscape end
     for row_number, cells in ipairs(body_rows) do
         local lines = row_line_estimate(cells, ncols, weights, surface_chars)
         if lines > page_lines then
@@ -904,7 +910,8 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     end
     -- A landscape table already lives on its own page, so it is not additionally
     -- broken; upright tables promote to a breakable longtable when tall.
-    local breakable = (not landscape) and should_break_table(ncols, estimate, span)
+    local breakable = (landscape and not rotated)
+        or ((not landscape) and should_break_table(ncols, estimate, span))
 
     local L = {}
     local function push(s) L[#L + 1] = s end
@@ -947,7 +954,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     -- live inside a list, so it balances its own outer glue with a negative
     -- \LTright instead. Text-width and landscape tables need neither.
     local full = (span ~= "text") and not landscape
-    if landscape then
+    if rotated then
         -- A rotated page cannot continue. Measure the finished table before it prints.
         push("\\begin{lrbox}{\\nctablebox}")
         push("\\begin{tabularx}{" .. target_width .. "}{" .. spec .. "}")
@@ -957,6 +964,9 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         else
             push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{0pt}")
         end
+        -- The mark lets the header repeat the column labels only on pages after
+        -- the table start (see \nclongtablemark in both PDF headers).
+        push("\\nclongtablemark")
         push("\\begin{xltabular}{" .. target_width .. "}{" .. spec .. "}")
     else
         if full then push("\\begin{fullwidth}") end
@@ -1026,7 +1036,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     else
         push("\\bottomrule")
         push("\\end{tabularx}")
-        if landscape then
+        if rotated then
             push("\\end{lrbox}\\ncplacerotatedtable{" .. latex_escape(label) .. "}")
         end
         if full then push("\\end{fullwidth}") end

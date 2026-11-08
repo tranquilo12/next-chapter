@@ -96,6 +96,15 @@ require_cmd pdftoppm
 require_cmd pdfinfo
 require_cmd pdffonts
 
+# Both PDF headers must define every LaTeX name that a filter writes. A missing
+# name stops each build that uses the feature, in one profile only.
+QA_PYTHON="$ROOT_DIR/.venv/bin/python"
+[ -x "$QA_PYTHON" ] || QA_PYTHON="python3"
+"$QA_PYTHON" "$ROOT_DIR/scripts/check_header_macros.py" >&2 || {
+    echo "QA stopped: a PDF header does not define a name that a filter writes." >&2
+    exit 1
+}
+
 # --- Gate helpers ------------------------------------------------------------
 # Each prints a short status token (used in the summary) and returns non-zero on
 # violation. They read from the build log / PDF produced for one document.

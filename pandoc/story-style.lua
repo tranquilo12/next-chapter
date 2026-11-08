@@ -99,6 +99,11 @@ end
 -- (calloutboxkeep). Longer ones may break once eight lines fit, so a box never
 -- leaves a large gap by moving whole to the next page.
 local CALLOUT_KEEP_CHARS = 900
+-- The tagged profile cannot keep a callout in a box. Its short callout reserves
+-- room for the callout. Directly after a heading, that reserve goes before the
+-- heading, so the heading moves with the callout instead of staying alone.
+local TAGGED = os.getenv("NC_PROFILE") == "accessible"
+local TAGGED_HEADING_RESERVE = "\\Needspace{16\\baselineskip}"
 
 local function tex_escape(s)
     local map = {
@@ -288,6 +293,9 @@ local function process(blocks)
             local short = #stringify(b.content) <= CALLOUT_KEEP_CHARS
             local env = short and "calloutboxkeep" or "calloutbox"
             local pre = short and "" or "\\needspace{8\\baselineskip}"
+            if TAGGED and short and out[#out] and out[#out].t == "Header" then
+                table.insert(out, #out, pandoc.RawBlock("latex", TAGGED_HEADING_RESERVE))
+            end
             local anchor = ""
             if b.identifier and b.identifier ~= "" then
                 anchor = "\\phantomsection\\hypertarget{" .. b.identifier

@@ -93,10 +93,12 @@ Rules:
   linter rejects any other value.
 - `navigation: chapters` adds a strip to supported body pages. The strip marks the current chapter and shows chapter start pages.
   Use `nav=` for a short name, as in `## The record {#record nav="Record" desc="…"}`.
-  A landscape table can remove its chapter from the strip. The tagged profile failed on the navigation fixture.
+  A landscape table can remove its chapter from the strip. The tagged profile has no running header, so it does not draw the strip.
+  Its PDF outline and contents give the same destinations.
   [Navigation test](research/2026-11-pdf-quality/.research/round-1/strand-2-reader-design.md)
 - `tables: flow` lets an upright table break when its estimated height exceeds about one third of a page.
-  Each continuation page repeats the column labels. `next-chapter-qa` checks them.
+  Each continuation page repeats the column labels once. `next-chapter-qa` checks that each page with rows has the labels,
+  and that no page prints them twice.
   [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md)
 - `contents: false` hides the generated contents page, for a document that
   carries its own chapter map.
@@ -486,6 +488,10 @@ reports before considering the document done.
 | `accessible` | LuaLaTeX | Tagged PDF pilot. Requires a separate check of the final document. |
 
 The tagged profile moves margin notes into the text and keeps wide tables and diagrams upright.
+Each landscape table or diagram starts a new page. A landscape table continues across pages with its column labels repeated,
+because the profile cannot keep a table in a saved box: a box breaks the tagged structure.
+Before a build, `scripts/check_header_macros.py` checks that both PDF headers define every LaTeX name that a filter writes.
+`next-chapter-qa` runs this check first.
 Run `uv run next-chapter-qa --profile accessible <doc.md>` with `verapdf` on `PATH`.
 Inspect the reading order, table headers, and links in the final PDF. A skipped or failed check leaves verification open.
 

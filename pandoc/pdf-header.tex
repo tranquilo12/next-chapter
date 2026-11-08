@@ -56,6 +56,31 @@
 \usepackage{etoolbox}
 \usepackage{fontspec}
 
+% ---------- Long table column labels after a page break ----------
+% A long table repeats its column labels on each page after a break inside the
+% table. TeX can also choose a break before the heading above the table after the
+% table has started. longtable then prints the labels above that heading on the
+% next page, so the labels print twice. A mark records the start of each table.
+% The labels repeat only on a page that comes after the start of their table.
+% pdf-header-accessible.tex has the same block.
+\makeatletter
+\newmarks\nc@ltmarks
+\newcount\nc@ltserial
+% latex-table-layout.lua writes \nclongtablemark just before each long table.
+% The longtable start code differs between TeX distributions, so the filter
+% writes the mark instead of a patch to that code.
+\def\nclongtablemark{\global\advance\nc@ltserial\@ne
+  \marks\nc@ltmarks{\the\nc@ltserial}}
+\def\nc@lthead{%
+  \edef\nc@ltlast{\botmarks\nc@ltmarks}%
+  \ifnum0\nc@ltlast=\nc@ltserial\relax\copy\LT@head\nobreak\fi}
+\patchcmd{\LT@output}{\copy\LT@head\nobreak}{\nc@lthead}{}{%
+  \errorcontextlines=0\relax
+  \errmessage{next-chapter: cannot change the longtable output routine. The
+    installed longtable package has different code}%
+  \batchmode\csname @@end\endcsname}
+\makeatother
+
 % ---------- Wrapping code / verbatim blocks ----------
 % Fenced code blocks are pandoc's Verbatim (fancyvrb), which by default does NOT
 % wrap: a long line runs straight off the right margin (seen with copy-paste

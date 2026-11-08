@@ -34,6 +34,8 @@ BOTTOM_MARGIN = {"portrait": 79.2, "landscape": 57.6}
 BODY_TOLERANCE = 3.0
 LABEL_REACH = 64.0
 GUTTER_TOLERANCE = 0.5
+# A justified word space stays below this. The gap before a margin note is wider.
+COLUMN_GAP = 12.0
 TEXT_FLAGS = pdf.TEXTFLAGS_WORDS & ~pdf.TEXT_MEDIABOX_CLIP
 
 
@@ -470,6 +472,20 @@ class Reader:
                 self.issues.append(
                     f"{name}: page {page.number} has rows without column labels"
                 )
+            # The labels print once above the first row on each page.
+            # A label can wrap, so use the first label and the first word of the next.
+            start = normalized(labels[0]) + (
+                normalized(labels[1].split()[0]) if len(labels) > 1 and labels[1].split() else ""
+            )
+            copies = [
+                line
+                for line in page.lines
+                if line["bottom"] <= item["top"] + 0.5 and start and line["norm"].startswith(start)
+            ]
+            if len(copies) > 1:
+                self.issues.append(
+                    f"{name}: page {page.number} prints its column labels {len(copies)} times"
+                )
 
     def repeated_keys(self, found, rows):
         if not found:
@@ -547,6 +563,16 @@ class Reader:
                 self.issues.append(f"story item {number} not found in order")
                 continue
             page, line, label, first = located
+            # The first line of a long point reaches the right edge of its column.
+            # A margin note starts after a wider gap. The tagged profile has no
+            # margin column, so its lines are wider than 340 pt.
+            right = first.x1
+            for before, after in zip(line["words"], line["words"][1:]):
+                if after.x0 < first.x0:
+                    continue
+                if after.x0 - before.x1 > COLUMN_GAP:
+                    break
+                right = after.x1
             rows.append(
                 {
                     "number": int(number),
@@ -555,6 +581,7 @@ class Reader:
                     "top": line["top"],
                     "number_right": round(label.x1, 2),
                     "text_left": round(first.x0, 2),
+                    "column_right": max(first.x0 + 340, right + 2),
                     "source": normalized(inline_text(item)),
                 }
             )
@@ -575,7 +602,7 @@ class Reader:
                         continue
                     if next_row and index == next_row["page_index"] and line["top"] >= next_row["top"] - 0.5:
                         continue
-                    words = [w for w in line["words"] if w.x0 < row["text_left"] + 340]
+                    words = [w for w in line["words"] if w.x0 < row["column_right"]]
                     text += "".join(w.norm for w in words)
                     if words and index != row["page_index"] or (
                         words and line["top"] > row["top"] + 0.5
