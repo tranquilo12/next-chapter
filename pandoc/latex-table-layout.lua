@@ -970,6 +970,13 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         push("\\begin{xltabular}{" .. target_width .. "}{" .. spec .. "}")
     else
         if full then push("\\begin{fullwidth}") end
+        if TAGGED and #header_rows > 0 then
+            -- A long table marks its \endfirsthead rows as header cells. A short
+            -- table needs this key, or a screen reader finds no column headers.
+            local rows = {}
+            for r = 1, #header_rows do rows[#rows + 1] = tostring(r) end
+            push("\\tagpdfsetup{table/header-rows={" .. table.concat(rows, ",") .. "}}")
+        end
         push("\\noindent\\begin{tabularx}{" .. target_width .. "}{" .. spec .. "}")
     end
     push("\\arrayrulecolor{ncRule}")

@@ -490,6 +490,7 @@ reports before considering the document done.
 The tagged profile moves margin notes into the text and keeps wide tables and diagrams upright.
 Each landscape table or diagram starts a new page. A landscape table continues across pages with its column labels repeated,
 because the profile cannot keep a table in a saved box: a box breaks the tagged structure.
+Each table header row is tagged as header cells with a column scope, so a screen reader announces the column label with each cell.
 Before a build, `scripts/check_header_macros.py` checks that both PDF headers define every LaTeX name that a filter writes.
 `next-chapter-qa` runs this check first.
 Run `uv run next-chapter-qa --profile accessible <doc.md>` with `verapdf` on `PATH`.
