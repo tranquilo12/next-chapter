@@ -142,6 +142,32 @@ DIAGRAM = {
     }
 }
 
+READER = {
+    "aid": {
+        "ink": "#233E39",
+        "forest": "#305A4D",
+        "rust": "#8A4028",
+        "muted": "#47594F",
+        "rule": "#B9BEB2",
+        "footerRule": "#A8B4A6",
+        "linkRule": "#90A596"
+    },
+    "saffronBand": {
+        "lilac": "#BEA4C3",
+        "light": "#DAD0DC",
+        "violet": "#9E799F",
+        "mid": "#C6ADCA",
+        "red": "#AB3625",
+        "vein": "#715568"
+    },
+    "saffronPetal": {
+        "lilac": "#C5B0C7",
+        "light": "#DDD0DD",
+        "violet": "#AD95B2",
+        "mid": "#CDBBCE"
+    }
+}
+
 USAGE = {
     "palettes.default.chrome.primary": "text",
     "palettes.default.chrome.dark": "text",
@@ -239,7 +265,24 @@ USAGE = {
     "diagram.ink.text": "text",
     "diagram.ink.muted": "text",
     "diagram.ink.accent": "text",
-    "diagram.ink.rule": "graphic"
+    "diagram.ink.rule": "graphic",
+    "reader.aid.ink": "text",
+    "reader.aid.forest": "text",
+    "reader.aid.rust": "text",
+    "reader.aid.muted": "text",
+    "reader.aid.rule": "graphic",
+    "reader.aid.footerRule": "graphic",
+    "reader.aid.linkRule": "graphic",
+    "reader.saffronBand.lilac": "decorative",
+    "reader.saffronBand.light": "decorative",
+    "reader.saffronBand.violet": "decorative",
+    "reader.saffronBand.mid": "decorative",
+    "reader.saffronBand.red": "graphic",
+    "reader.saffronBand.vein": "decorative",
+    "reader.saffronPetal.lilac": "decorative",
+    "reader.saffronPetal.light": "decorative",
+    "reader.saffronPetal.violet": "decorative",
+    "reader.saffronPetal.mid": "decorative"
 }
 
 

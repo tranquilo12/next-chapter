@@ -152,5 +152,34 @@
       "accent": {"$value": "#90452C", "usage": "text", "$description": "lane headers and notes"},
       "rule": {"$value": "#AAB5AA", "usage": "graphic", "$description": "rules"}
     }
+  },
+  "reader": {
+    "$description": "Colors of the reader overhaul (docs/research/2026-11-pdf-quality/.research/reader-overhaul). Today they are the literals of the old reader builders. scripts/palette.py writes them as READER. The saffron plates also use botanical.specimen.saffron.",
+    "aid": {
+      "$description": "Reading aids: text and rules of the footer, the crane order, the route cards, the short links and the side notes.",
+      "ink": {"$value": "#233E39", "usage": "text", "$description": "INK: titles and current labels"},
+      "forest": {"$value": "#305A4D", "usage": "text", "$description": "FOREST: link labels"},
+      "rust": {"$value": "#8A4028", "usage": "text", "$description": "RUST: page numbers and markers"},
+      "muted": {"$value": "#47594F", "usage": "text", "$description": "MUTED: running chapter and details"},
+      "rule": {"$value": "#B9BEB2", "usage": "graphic", "$description": "RULE: route card rules"},
+      "footerRule": {"$value": "#A8B4A6", "usage": "graphic", "$description": "footer hairline"},
+      "linkRule": {"$value": "#90A596", "usage": "graphic", "$description": "short link underline"}
+    },
+    "saffronBand": {
+      "$description": "Saffron band marks (reader-edition/saffron.py VEINS values). Each replaces the make_saffron.py color of the same name.",
+      "lilac": {"$value": "#BEA4C3", "usage": "decorative"},
+      "light": {"$value": "#DAD0DC", "usage": "decorative"},
+      "violet": {"$value": "#9E799F", "usage": "decorative"},
+      "mid": {"$value": "#C6ADCA", "usage": "decorative"},
+      "red": {"$value": "#AB3625", "usage": "graphic", "$description": "stigma"},
+      "vein": {"$value": "#715568", "usage": "decorative"}
+    },
+    "saffronPetal": {
+      "$description": "Petal colors of the saffron spread plate (lilac, light, violet and mid of make_saffron.py).",
+      "lilac": {"$value": "#C5B0C7", "usage": "decorative"},
+      "light": {"$value": "#DDD0DD", "usage": "decorative"},
+      "violet": {"$value": "#AD95B2", "usage": "decorative"},
+      "mid": {"$value": "#CDBBCE", "usage": "decorative"}
+    }
   }
 }
