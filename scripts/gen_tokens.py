@@ -5,6 +5,9 @@ Usage (from any folder):
     python3 scripts/gen_tokens.py           # write the outputs that are out of date
     python3 scripts/gen_tokens.py --check   # write nothing; exit 1 if an output is out of date
 
+The check mode also prints the report of the color check (scripts/check_colors.py, tests 1
+to 4, report-only mode). That report does not change the exit status.
+
 The token file is the one color source. A token is a JSON object with "$value" and
 "usage". "$value" is "#RRGGBB", or an object with a "hex" field. A "gray" field in that
 object makes the header use the LaTeX gray model. "usage" is text, graphic or decorative.
@@ -25,6 +28,7 @@ Only the standard library is used, so the system python3 can run the script.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import sys
@@ -446,6 +450,17 @@ def outputs(data):
     return out
 
 
+def color_report():
+    """Print the color check report (tests 1 to 4). It never changes the exit status."""
+    try:
+        spec = importlib.util.spec_from_file_location("check_colors", ROOT / "scripts/check_colors.py")
+        check = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(check)
+        print(check.token_text(check.token_report(TOKENS)))
+    except Exception as exc:  # report-only: a check fault must not stop the generator
+        print(f"color check: NOTE: the report did not run ({exc})")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check", action="store_true",
@@ -464,6 +479,7 @@ def main(argv=None):
         for rel in stale:
             print(f"out of date: {rel}")
         print(f"gen_tokens --check: {len(wanted) - len(stale)} of {len(wanted)} outputs agree with tokens/colors.json")
+        color_report()
         return 1 if stale else 0
     for rel in stale:
         (ROOT / rel).write_bytes(wanted[rel].encode("utf-8"))

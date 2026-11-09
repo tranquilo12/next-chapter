@@ -7,6 +7,9 @@
 #   - near-blank pages,
 #   - page flow against the source (scripts/check_pdf_flow.py),
 # then render page PNGs for visual review. Any gate failure exits non-zero.
+# The color check (scripts/check_colors.py) runs in report-only mode and does not
+# change the exit status: tests 1 to 4 (tokens and sources) on the fixture run,
+# test 5 (link cue) only on each document that the caller gives.
 #
 # Usage:
 #   ./qa-pdf.sh [--out-dir DIR] [--profile P] [--engine E] [--overfull-tol PT] [doc.md ...]
@@ -40,6 +43,10 @@ Options:
 If no docs are provided, the script builds:
   - next-chapter/fixtures/layout-qa.md
   - ../GAutomations/Spice-Devis-Automation-Master-Plan.md (if present)
+
+Color check (report-only; it does not change the exit status):
+  - no docs: tests 1 to 4 on tokens/colors.json -> DIR/color-check.json
+  - with docs: test 5 (link cue) on each PDF -> DIR/<name>-colors.json
 EOF
     exit 2
 }
@@ -256,6 +263,9 @@ is_accessible_profile() {
     return 1
 }
 
+# The caller's documents get the link cue test only; the fixture run gets tests 1 to 4.
+AUTHOR_DOCS=${#DOCS[@]}
+
 if [ ${#DOCS[@]} -eq 0 ]; then
     DOCS+=("$ROOT_DIR/fixtures/layout-qa.md")
     DOCS+=("$ROOT_DIR/fixtures/table-matrix.md")
@@ -276,6 +286,13 @@ SUMMARY_TSV="$OUT_DIR/summary.tsv"
 printf "fixture\tpdf\tpages\tpage_size\tpdf_version\toverfull\tfonts\tverapdf\tnear_blank_pages\tflow\n" > "$SUMMARY_TSV"
 
 status=0
+
+# Color check, tests 1 to 4 (report-only: the result does not change the status).
+if [ "$AUTHOR_DOCS" -eq 0 ]; then
+    if ! "$QA_PYTHON" "$ROOT_DIR/scripts/check_colors.py" --json "$OUT_DIR/color-check.json"; then
+        echo "NOTE: the color check (tests 1 to 4) did not run." >&2
+    fi
+fi
 
 for doc in "${DOCS[@]}"; do
     [ -f "$doc" ] || { echo "Fixture not found: $doc" >&2; exit 1; }
@@ -351,6 +368,14 @@ for doc in "${DOCS[@]}"; do
 
         # --- Gate: page flow (rows, labels, headings, links, body area) ---
         flow_status="$(flow_gate "$doc" "$pdf" "$OUT_DIR/$name-flow.json")" || status=1
+
+        # Color check, test 5 (link cue) on the caller's documents. Report-only.
+        if [ "$AUTHOR_DOCS" -gt 0 ]; then
+            if ! "$QA_PYTHON" "$ROOT_DIR/scripts/check_colors.py" --pdf "$pdf" \
+                --json "$OUT_DIR/$name-colors.json"; then
+                echo "NOTE: the color check (link cue) did not run on $pdf." >&2
+            fi
+        fi
 
         printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
             "$doc" "$pdf" "$pages" "$page_size" "$pdf_version" \
