@@ -233,10 +233,28 @@ EOF
     return 0
 }
 
+# The palette of a document: its front-matter 'palette' key, normalised as
+# metadata.lua does (lower case, no spaces). No key, or a name without palette
+# files in pandoc/, gives "default". The LaTeX header also uses the default
+# colors for an unknown name. scripts/gen_tokens.py writes the palette files;
+# this function only reads them.
+front_matter_palette() {
+    local template name
+    template="$(mktemp)"
+    printf '%s\n' '$palette$' > "$template"
+    name="$(pandoc "$1" --from markdown --to plain --template "$template" 2>/dev/null \
+        | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" || name=""
+    rm -f "$template"
+    case "$name" in ''|*[!a-z0-9-]*) name="default" ;; esac
+    { [ -f "$2/mermaid-config-$name.json" ] && [ -f "$2/preview-$name.css" ]; } || name="default"
+    printf '%s\n' "$name"
+}
+
 mkdir -p "$(dirname "$OUTPUT_PATH")" "$ASSET_DIR"
 export NC_SOURCE_DIR="$(cd "$(dirname "$INPUT_PATH")" && pwd -P)"
 export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
-export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config.json"
+PALETTE="$(front_matter_palette "$INPUT_PATH" "$PANDOC_DIR")"
+export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config-$PALETTE.json"
 # Toolkit root so filters can find helper scripts (e.g. scripts/flatten-pdf.sh,
 # which converts diagram text to paths to keep the report's font set clean).
 export NC_TOOLKIT_DIR="$TOOLKIT_DIR"

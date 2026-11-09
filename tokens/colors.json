@@ -1,0 +1,138 @@
+{
+  "$description": "The one color source of next-chapter. The palettes object has one entry for each value of the front-matter palette key; today the conservative palette changes only the PDF chrome, and its Mermaid and preview tokens keep the default values. A token is an object with $value and usage. usage is text, graphic or decorative. Edit a value here, then run scripts/gen_tokens.py. The generator writes the color blocks of both PDF headers, scripts/palette.py, and one Mermaid config and one preview style sheet for each palette.",
+  "palettes": {
+    "default": {
+      "chrome": {
+        "$description": "PDF chrome colors. The generator writes them as the nc* colors of both headers.",
+        "primary": {"$value": "#A63A1E", "usage": "text", "$description": "paprika red"},
+        "dark": {"$value": "#7A2412", "usage": "text", "$description": "deep chili (headings)"},
+        "accent": {"$value": "#DE9A00", "usage": "decorative", "$description": "saffron / turmeric"},
+        "ink": {"$value": "#26282C", "usage": "text", "$description": "neutral-cool charcoal (body)"},
+        "rule": {"$value": "#BFBDB5", "usage": "graphic", "$description": "neutral taupe rule"},
+        "rowShade": {"$value": "#F7EFE4", "usage": "decorative", "$description": "table zebra shade"},
+        "headBg": {"$value": "#A63A1E", "usage": "graphic", "$description": "table header fill"},
+        "tint": {"$value": "#FBEAD6", "usage": "decorative", "$description": "light callout tint"},
+        "tintDeep": {"$value": "#F1DCC0", "usage": "decorative", "$description": "slightly deeper tint"},
+        "muted": {"$value": "#6B5B4B", "usage": "text", "$description": "muted brown (asides)"}
+      },
+      "mermaid": {
+        "$description": "Mermaid theme colors (pandoc/mermaid-config-default.json).",
+        "nodeFill": {"$value": "#FBEAD6", "usage": "decorative", "$description": "primaryColor, mainBkg"},
+        "text": {"$value": "#2B2320", "usage": "text", "$description": "node, edge and theme text"},
+        "nodeBorder": {"$value": "#A63A1E", "usage": "graphic", "$description": "primaryBorderColor, nodeBorder"},
+        "clusterFill": {"$value": "#FCF4E8", "usage": "decorative", "$description": "secondaryColor, clusterBkg"},
+        "clusterBorder": {"$value": "#D9A441", "usage": "graphic", "$description": "secondary, tertiary and cluster borders"},
+        "tertiaryFill": {"$value": "#F3E7D6", "usage": "decorative", "$description": "tertiaryColor"},
+        "line": {"$value": "#52341B", "usage": "graphic", "$description": "lines and arrowheads"},
+        "title": {"$value": "#7A2412", "usage": "text", "$description": "titles and cluster labels"},
+        "edgeLabelFill": {"$value": "#FFFFFF", "usage": "decorative", "$description": "edge label background"}
+      },
+      "preview": {
+        "$description": "HTML preview custom properties (pandoc/preview-default.css).",
+        "primary": {"$value": "#A63A1E", "usage": "text"},
+        "dark": {"$value": "#7A2412", "usage": "text"},
+        "accent": {"$value": "#DE9A00", "usage": "decorative"},
+        "ink": {"$value": "#26282C", "usage": "text"},
+        "rule": {"$value": "#BFBDB5", "usage": "graphic"},
+        "rowshade": {"$value": "#F7EFE4", "usage": "decorative"},
+        "headbg": {"$value": "#A63A1E", "usage": "graphic"},
+        "tint": {"$value": "#FBEAD6", "usage": "decorative"},
+        "muted": {"$value": "#6B5B4B", "usage": "text"}
+      }
+    },
+    "conservative": {
+      "chrome": {
+        "$description": "PDF chrome colors. The generator writes them as the cons* colors of both headers.",
+        "primary": {"$value": "#3A5A7A", "usage": "text"},
+        "dark": {"$value": "#2A4055", "usage": "text"},
+        "accent": {"$value": "#7A8A9A", "usage": "decorative"},
+        "ink": {"$value": "#2C2E33", "usage": "text"},
+        "rule": {"$value": "#B5B8BD", "usage": "graphic"},
+        "rowShade": {"$value": "#EEF0F3", "usage": "decorative"},
+        "headBg": {"$value": "#3A5A7A", "usage": "graphic"},
+        "tint": {"$value": "#E8EDF1", "usage": "decorative"},
+        "tintDeep": {"$value": "#D5DCE3", "usage": "decorative"},
+        "muted": {"$value": "#5A6068", "usage": "text"}
+      },
+      "mermaid": {
+        "$description": "Mermaid theme colors (pandoc/mermaid-config-conservative.json). Today they are the default values.",
+        "nodeFill": {"$value": "#FBEAD6", "usage": "decorative"},
+        "text": {"$value": "#2B2320", "usage": "text"},
+        "nodeBorder": {"$value": "#A63A1E", "usage": "graphic"},
+        "clusterFill": {"$value": "#FCF4E8", "usage": "decorative"},
+        "clusterBorder": {"$value": "#D9A441", "usage": "graphic"},
+        "tertiaryFill": {"$value": "#F3E7D6", "usage": "decorative"},
+        "line": {"$value": "#52341B", "usage": "graphic"},
+        "title": {"$value": "#7A2412", "usage": "text"},
+        "edgeLabelFill": {"$value": "#FFFFFF", "usage": "decorative"}
+      },
+      "preview": {
+        "$description": "HTML preview custom properties (pandoc/preview-conservative.css). Today they are the default values.",
+        "primary": {"$value": "#A63A1E", "usage": "text"},
+        "dark": {"$value": "#7A2412", "usage": "text"},
+        "accent": {"$value": "#DE9A00", "usage": "decorative"},
+        "ink": {"$value": "#26282C", "usage": "text"},
+        "rule": {"$value": "#BFBDB5", "usage": "graphic"},
+        "rowshade": {"$value": "#F7EFE4", "usage": "decorative"},
+        "headbg": {"$value": "#A63A1E", "usage": "graphic"},
+        "tint": {"$value": "#FBEAD6", "usage": "decorative"},
+        "muted": {"$value": "#6B5B4B", "usage": "text"}
+      }
+    }
+  },
+  "profiles": {
+    "print": {
+      "chrome": {
+        "$description": "Print profile chrome colors (print* in both headers). A value with a gray field is written in the gray model; its hex is the nearest sRGB value.",
+        "primary": {"$value": "#333333", "usage": "text"},
+        "dark": {"$value": "#222222", "usage": "text"},
+        "accent": {"$value": "#4D4D4D", "usage": "decorative"},
+        "ink": {"$value": "#1A1A1A", "usage": "text"},
+        "rule": {"$value": {"hex": "#737373", "gray": "0.45"}, "usage": "graphic"},
+        "rowShade": {"$value": {"hex": "#F2F2F2", "gray": "0.95"}, "usage": "decorative"},
+        "headBg": {"$value": {"hex": "#EDEDED", "gray": "0.93"}, "usage": "graphic"},
+        "tint": {"$value": {"hex": "#FBFBFB", "gray": "0.985"}, "usage": "decorative"},
+        "tintDeep": {"$value": {"hex": "#F5F5F5", "gray": "0.96"}, "usage": "decorative"},
+        "muted": {"$value": {"hex": "#8F8F8F", "gray": "0.56"}, "usage": "text"}
+      }
+    }
+  },
+  "data": {
+    "lane": {
+      "$description": "Source-map lane colors (lane* in both headers, used by lanebox).",
+      "commercial": {"$value": "#1D4ED8", "usage": "graphic"},
+      "regulatory": {"$value": "#15803D", "usage": "graphic"},
+      "execution": {"$value": "#B45309", "usage": "graphic"},
+      "logistics": {"$value": "#6D28D9", "usage": "graphic"},
+      "asset": {"$value": "#B91C1C", "usage": "graphic"},
+      "procurement": {"$value": "#0369A1", "usage": "graphic"},
+      "evidence": {"$value": "#374151", "usage": "graphic"}
+    }
+  },
+  "botanical": {
+    "specimen": {
+      "$description": "Ink ramps of today's botanical drawings. No build output uses them yet; scripts/palette.py exposes them.",
+      "saffron": {
+        "$description": "The six named colors of botanical-revision/saffron/make_saffron.py.",
+        "ink": {"$value": "#54404A", "usage": "graphic", "$description": "INK"},
+        "leafInk": {"$value": "#484937", "usage": "graphic", "$description": "LEAF_INK"},
+        "vein": {"$value": "#76596D", "usage": "decorative", "$description": "VEIN"},
+        "red": {"$value": "#AD432F", "usage": "graphic", "$description": "RED"},
+        "gold": {"$value": "#B98744", "usage": "graphic", "$description": "GOLD"},
+        "ground": {"$value": "#817361", "usage": "decorative", "$description": "GROUND"}
+      },
+      "pepper": {
+        "$description": "The nine colors of botanical-revision/pepper/pepper-spread.tex.",
+        "ink": {"$value": "#74805C", "usage": "graphic"},
+        "accent": {"$value": "#AA8056", "usage": "graphic"},
+        "stalk": {"$value": "#575B43", "usage": "graphic"},
+        "newwood": {"$value": "#828464", "usage": "graphic"},
+        "fiber": {"$value": "#BBB193", "usage": "decorative"},
+        "ripe": {"$value": "#934A39", "usage": "graphic"},
+        "amber": {"$value": "#C69362", "usage": "graphic"},
+        "unripe": {"$value": "#72805A", "usage": "graphic"},
+        "stone": {"$value": "#ECE4CA", "usage": "decorative"}
+      }
+    }
+  }
+}

@@ -11,7 +11,7 @@
 #     (mermaid to SVG; a .pdf asset is swapped to its .svg sibling),
 #   * the story-style and table filters no-op under HTML (FORMAT-guarded), so
 #     .aside spans, .story-sequence / .gate divs and native tables survive to
-#     the writer and are styled by pandoc/preview.css.
+#     the writer and are styled by pandoc/preview-<palette>.css.
 # --embed-resources inlines the CSS and the SVGs, so the output is one file.
 #
 # --check parses the source and the rendered HTML and asserts every source
@@ -22,7 +22,6 @@ set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEFAULTS_FILE="$ROOT_DIR/defaults/next-chapter.yaml"
-CSS_FILE="$ROOT_DIR/pandoc/preview.css"
 
 CHECK=0
 declare -a POS=()
@@ -46,10 +45,29 @@ ASSET_DIR="${POS[2]:-$(dirname "$OUTPUT_PATH")/html-assets}"
 
 command -v pandoc >/dev/null 2>&1 || { echo "Missing required command: pandoc" >&2; exit 1; }
 
+# The palette of a document: its front-matter 'palette' key, normalised as
+# metadata.lua does (lower case, no spaces). No key, or a name without palette
+# files in pandoc/, gives "default". The LaTeX header also uses the default
+# colors for an unknown name. scripts/gen_tokens.py writes the palette files;
+# this function only reads them.
+front_matter_palette() {
+    local template name
+    template="$(mktemp)"
+    printf '%s\n' '$palette$' > "$template"
+    name="$(pandoc "$1" --from markdown --to plain --template "$template" 2>/dev/null \
+        | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" || name=""
+    rm -f "$template"
+    case "$name" in ''|*[!a-z0-9-]*) name="default" ;; esac
+    { [ -f "$2/mermaid-config-$name.json" ] && [ -f "$2/preview-$name.css" ]; } || name="default"
+    printf '%s\n' "$name"
+}
+
 mkdir -p "$(dirname "$OUTPUT_PATH")" "$ASSET_DIR"
 export NC_SOURCE_DIR="$(cd "$(dirname "$INPUT_PATH")" && pwd -P)"
 export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
-export NC_MERMAID_CONFIG="$ROOT_DIR/pandoc/mermaid-config.json"
+PALETTE="$(front_matter_palette "$INPUT_PATH" "$ROOT_DIR/pandoc")"
+CSS_FILE="$ROOT_DIR/pandoc/preview-$PALETTE.css"
+export NC_MERMAID_CONFIG="$ROOT_DIR/pandoc/mermaid-config-$PALETTE.json"
 export NC_TOOLKIT_DIR="$ROOT_DIR"
 
 # A small banner makes clear this is a preview, not the deliverable PDF.

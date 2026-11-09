@@ -72,7 +72,7 @@ A native vector figure supplies a PDF for print and an SVG for HTML. The followi
 |------|------|
 | `build-pdf.sh` | PDF entry point. Resolves paths, pulls front-matter scalars, and runs pandoc with the shared defaults + filters + header. |
 | `scripts/nc-lint.sh` + `pandoc/nc-lint.lua` | The Next Chapter AST linter: parses with the production reader and rejects invalid dialect (metadata enums, body H1s, heading jumps, duplicate/broken ids, raw LaTeX, unknown classes, un-captioned figures/tables, unsupported glyphs). Complemented by `markdownlint-cli2`. |
-| `scripts/build-html.sh` + `pandoc/preview.css` | The HTML preview: a second pandoc pass to a self-contained HTML5 file through the same filters; `--check` asserts all source content is present. |
+| `scripts/build-html.sh` + `pandoc/preview-<palette>.css` | The HTML preview: a second pandoc pass to a self-contained HTML5 file through the same filters; `--check` asserts all source content is present. |
 | `defaults/next-chapter.yaml` | The single source of truth for the reader extensions and the Lua filter order, shared by build, lint, and HTML. |
 | `qa-pdf.sh` | Builds QA fixtures/docs, gates fonts/overfull/near-blank pages and page flow, and renders PNGs with `pdftoppm` for visual review. |
 | `scripts/check_pdf_flow.py` | Compares a Markdown source with its visible PDF pages: rows, column labels, headings, figures, story lists, and link destinations. |
@@ -81,7 +81,10 @@ A native vector figure supplies a PDF for print and an SVG for HTML. The followi
 | `pandoc/mermaid-to-pdf.lua` | Normalises native figures / attributed Mermaid fences and places them (keep-with-heading, per-diagram portrait/landscape, fill-to-size); renders SVG figures for the HTML preview. |
 | `pandoc/latex-table-layout.lua` | Renders tables with auto width policy (text-width vs full-width) and native `width=`/caption support, wrapping columns, and the breakable/non-breaking decision. |
 | `scripts/diagram_layout.py` | Measures visible text and emits the same diagram geometry to TikZ/PDF and SVG. |
-| `pandoc/mermaid-config.json` | Theme for existing Mermaid sources. |
+| `pandoc/mermaid-config-<palette>.json` | Theme for existing Mermaid sources. The front-matter `palette` key selects the file (no key: `default`). `pandoc/mermaid-config.json` and `pandoc/preview.css` are copies of the `default` files for callers that use the old names. |
+| `tokens/colors.json` | The one color source. Each token has a `$value` and a `usage` (`text`, `graphic` or `decorative`). It holds the `default` and `conservative` palettes, the print colors, the lane colors and the `botanical.specimen` ramps. |
+| `scripts/gen_tokens.py` | Writes the color outputs from `tokens/colors.json`: the marked blocks in both PDF headers, the Mermaid config and preview style sheet of each palette, and `scripts/palette.py`. `--check` writes nothing and exits 1 when an output is out of date. |
+| `scripts/palette.py` | Generated. The token values as Python constants. Do not edit it; change `tokens/colors.json` and run `python3 scripts/gen_tokens.py`. |
 | `fixtures/layout-qa.md` | Focused fixture that exercises figures, tables, and every semantic construct. |
 | `fixtures/lint-invalid/` | Deliberately invalid documents proving the linter's diagnostics. |
 | `templates/starter.md` | Copy-paste skeleton showing every supported element in the new syntax. |
