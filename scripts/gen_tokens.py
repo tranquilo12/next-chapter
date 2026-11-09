@@ -17,7 +17,8 @@ Outputs:
     build-pdf.sh and scripts/build-html.sh select them with the front-matter palette key.
   - pandoc/mermaid-config.json and pandoc/preview.css: copies of the default palette files,
     kept for callers that use the old names.
-  - scripts/palette.py: the token values as Python constants.
+  - scripts/palette.py: the token values as Python constants. DIAGRAM holds the diagram
+    connector roles and inks of the "diagram" group.
 
 Only the standard library is used, so the system python3 can run the script.
 """
@@ -408,6 +409,8 @@ def palette_module(data):
                 for p in PALETTES}
     specimen = {name: flat(("botanical", "specimen", name))
                 for name, _ in group(data, ("botanical", "specimen")).items() if not name.startswith("$")}
+    diagram = {name: flat(("diagram", name))
+               for name in group(data, ("diagram",)) if not name.startswith("$")}
     usage = {".".join(path): token["usage"] for path, token in tokens(data)}
     return (
         '"""Color tokens as Python constants.\n\n'
@@ -419,6 +422,7 @@ def palette_module(data):
         + dump("PRINT", flat(("profiles", "print", "chrome"))) + "\n"
         + dump("LANES", flat(("data", "lane"))) + "\n"
         + dump("SPECIMEN", specimen) + "\n"
+        + dump("DIAGRAM", diagram) + "\n"
         + dump("USAGE", usage) + "\n\n"
         "def palette(name: str) -> dict:\n"
         '    """Return the token groups of a palette; an unknown name gives the default palette."""\n'

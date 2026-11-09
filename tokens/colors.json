@@ -134,5 +134,23 @@
         "stone": {"$value": "#ECE4CA", "usage": "decorative"}
       }
     }
+  },
+  "diagram": {
+    "$description": "Colors of the fixed-layout diagrams (scripts/diagram_layout.py and scripts/check_diagram_layout.py). scripts/palette.py writes them as DIAGRAM.",
+    "connector": {
+      "$description": "One color for each connector role. The role name is the edge kind and the legend key.",
+      "primary": {"$value": "#263F39", "usage": "graphic", "$description": "primary path"},
+      "evidence": {"$value": "#286B74", "usage": "graphic", "$description": "supporting record"},
+      "handoff": {"$value": "#286B74", "usage": "graphic", "$description": "evidence handoff (dashed)"},
+      "workflow": {"$value": "#90452C", "usage": "graphic", "$description": "workflow"},
+      "writeback": {"$value": "#90452C", "usage": "graphic", "$description": "approved write-back (dash-dot)"}
+    },
+    "ink": {
+      "$description": "Diagram text and rule colors.",
+      "text": {"$value": "#263F39", "usage": "text", "$description": "titles and node headings"},
+      "muted": {"$value": "#43574E", "usage": "text", "$description": "subtitles, details, captions, legend labels"},
+      "accent": {"$value": "#90452C", "usage": "text", "$description": "lane headers and notes"},
+      "rule": {"$value": "#AAB5AA", "usage": "graphic", "$description": "rules"}
+    }
   }
 }

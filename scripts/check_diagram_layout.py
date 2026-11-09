@@ -23,6 +23,8 @@ import pymupdf as pdf
 from pypdf import PdfReader
 from PIL import Image, ImageFont
 
+import palette
+
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / "docs/research/2026-11-pdf-quality/.research/layout-review"
@@ -31,13 +33,9 @@ EPS = 0.18
 MINIMUM_STEP = 12.0  # A shorter sideways step reads as a misaligned port.
 NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
 DIRECTIONS = {"east": (1, 0), "west": (-1, 0), "north": (0, -1), "south": (0, 1)}
-COLORS = {
-    "primary": "#263F39",
-    "evidence": "#286B74",
-    "handoff": "#286B74",
-    "workflow": "#90452C",
-    "writeback": "#90452C",
-}
+# The connector role colors come from tokens/colors.json through scripts/palette.py.
+COLORS = {role: palette.DIAGRAM["connector"][role]
+          for role in ("primary", "evidence", "handoff", "workflow", "writeback")}
 DASHES = {
     "primary": [],
     "evidence": [],

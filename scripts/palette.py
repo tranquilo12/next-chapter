@@ -126,6 +126,22 @@ SPECIMEN = {
     }
 }
 
+DIAGRAM = {
+    "connector": {
+        "primary": "#263F39",
+        "evidence": "#286B74",
+        "handoff": "#286B74",
+        "workflow": "#90452C",
+        "writeback": "#90452C"
+    },
+    "ink": {
+        "text": "#263F39",
+        "muted": "#43574E",
+        "accent": "#90452C",
+        "rule": "#AAB5AA"
+    }
+}
+
 USAGE = {
     "palettes.default.chrome.primary": "text",
     "palettes.default.chrome.dark": "text",
@@ -214,7 +230,16 @@ USAGE = {
     "botanical.specimen.pepper.ripe": "graphic",
     "botanical.specimen.pepper.amber": "graphic",
     "botanical.specimen.pepper.unripe": "graphic",
-    "botanical.specimen.pepper.stone": "decorative"
+    "botanical.specimen.pepper.stone": "decorative",
+    "diagram.connector.primary": "graphic",
+    "diagram.connector.evidence": "graphic",
+    "diagram.connector.handoff": "graphic",
+    "diagram.connector.workflow": "graphic",
+    "diagram.connector.writeback": "graphic",
+    "diagram.ink.text": "text",
+    "diagram.ink.muted": "text",
+    "diagram.ink.accent": "text",
+    "diagram.ink.rule": "graphic"
 }
 
 

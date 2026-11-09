@@ -17,23 +17,33 @@ from xml.etree import ElementTree as ET
 from PIL import ImageFont
 
 from diagram_kit import PALETTE
+import palette
 
-INK = "#263F39"
-MUTED = "#43574E"
-COPPER = "#90452C"
-TEAL = "#286B74"
-RULE = "#AAB5AA"
+# Colors come from tokens/colors.json through scripts/palette.py (group "diagram").
+CONNECTOR = palette.DIAGRAM["connector"]
+INK = palette.DIAGRAM["ink"]["text"]
+MUTED = palette.DIAGRAM["ink"]["muted"]
+COPPER = palette.DIAGRAM["ink"]["accent"]
+RULE = palette.DIAGRAM["ink"]["rule"]
 FONT_FILES = {
     "regular": "LibertinusSans-Regular.otf",
     "bold": "LibertinusSans-Bold.otf",
     "display": "LibertinusSerif-Regular.otf",
 }
-STYLES = {
-    "primary": (INK, ()),
-    "evidence": (TEAL, ()),
-    "handoff": (TEAL, (3.5, 2.2)),
-    "workflow": (COPPER, ()),
-    "writeback": (COPPER, (6, 2, 1.1, 2)),
+DASHES = {
+    "primary": (),
+    "evidence": (),
+    "handoff": (3.5, 2.2),
+    "workflow": (),
+    "writeback": (6, 2, 1.1, 2),
+}
+# Each connector role (edge kind) maps to its token color and its dash pattern.
+STYLES = {role: (CONNECTOR[role], dash) for role, dash in DASHES.items()}
+# A source graph marks an edge or a legend entry with a diagram_kit category stroke.
+# These category roles give the connector role.
+CATEGORY_ROLES = {
+    PALETTE["workflow"][1]: "workflow",
+    PALETTE["procurement"][1]: "evidence",
 }
 SCALE = 1024
 GAP = 3.5
@@ -420,7 +430,8 @@ def inferred(a, b):
 
 
 def edge_style(edge):
-    if edge.color == "#B45309":
+    """Return the connector role of a source edge."""
+    if CATEGORY_ROLES.get(edge.color) == "workflow":
         return "writeback" if edge.kind == "dash" else "workflow"
     if edge.kind == "dash":
         return "handoff"
@@ -546,9 +557,10 @@ def furniture(layout, title, subtitle, caption, styles, legend):
         "writeback": "Approved write-back",
     }
     for shape, ink, label in legend or []:
-        if ink == "#B45309":
+        role = CATEGORY_ROLES.get(ink)
+        if role == "workflow":
             style = "writeback" if "writeback" in styles else "workflow"
-        elif ink == "#2C6E88":
+        elif role == "evidence":
             style = "evidence"
         elif shape == "dash":
             style = "handoff"
@@ -870,7 +882,8 @@ def pdf_bytes(layout, nodes, edges, extra, key):
             + "/}]"
         )
     for ink in sorted(
-        {INK, MUTED, COPPER, TEAL, RULE}
+        {INK, MUTED, COPPER, RULE}
+        | {ink for ink, _ in STYLES.values()}
         | {t.ink for n in nodes.values() for t in n.lines}
         | {t.ink for t in extra}
     ):
