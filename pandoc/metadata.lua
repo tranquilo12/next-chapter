@@ -1,3 +1,6 @@
+package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
+local common = require("nc-common")
+
 -- metadata.lua
 -- Inject Next Chapter document metadata into the LaTeX stream using a single pandoc
 -- channel: this script adds the shared header include plus all metadata-based
@@ -21,23 +24,7 @@ local function clean_scalar(value)
     return text
 end
 
-local function latex_escape(value)
-    local replacements = {
-        ["\\"] = "\\textbackslash{}",
-        ["&"] = "\\&",
-        ["%"] = "\\%",
-        ["#"] = "\\#",
-        ["$"] = "\\$",
-        ["^"] = "\\textasciicircum{}",
-        ["~"] = "\\textasciitilde{}",
-        ["_"] = "\\_",
-        ["{"] = "\\{",
-        ["}"] = "\\}",
-    }
-    return value:gsub("[\\&%%#_%{%}%^~%$]", function(ch)
-        return replacements[ch] or ch
-    end)
-end
+local latex_escape = common.escape
 
 local function script_dir()
     local source = debug.getinfo(1, "S").source
@@ -55,13 +42,35 @@ local HEADER_PATH = script_dir() .. "/pdf-header.tex"
 -- subset avoids). Selected in Meta() by build profile.
 local HEADER_PATH_ACCESSIBLE = script_dir() .. "/pdf-header-accessible.tex"
 
+local function compose_header(text)
+    local path = script_dir() .. "/header/shared.tex"
+    local file = assert(io.open(path, "r"), "metadata.lua: unable to read " .. path)
+    local shared = file:read("*a")
+    file:close()
+    local blocks = {}
+    for name, body in shared:gmatch("%% NC BLOCK ([%w_]+)\n(.-)%% NC END %1\n") do
+        if blocks[name] then error("metadata.lua: duplicate header block " .. name) end
+        blocks[name] = body
+    end
+    for name, body in shared:gmatch("%% NC INLINE ([%w_]+)\n(.-)\n%% NC END %1\n") do
+        if blocks[name] then error("metadata.lua: duplicate header block " .. name) end
+        blocks[name] = body
+    end
+    local function expand(name)
+        if not blocks[name] then error("metadata.lua: missing header block " .. name) end
+        return blocks[name]
+    end
+    text = text:gsub("%% NC INCLUDE ([%w_]+)\n", expand)
+    return (text:gsub("@NC%(([%w_]+)%)@", expand))
+end
+
 local function inject_header_blocks(header_path)
     local header_file = io.open(header_path, "r")
     if not header_file then
         error("metadata.lua: unable to read header at " .. header_path)
     end
 
-    local header_contents = header_file:read("*a")
+    local header_contents = compose_header(header_file:read("*a"))
     header_file:close()
 
     return {

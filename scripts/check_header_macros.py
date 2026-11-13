@@ -47,8 +47,32 @@ def emitted():
     return commands, environments
 
 
+def compose_header(path):
+    path = Path(path)
+    shared = path.parent / "header/shared.tex"
+    pattern = r"^% NC BLOCK ([\w_]+)\n(.*?)^% NC END \1\n"
+    blocks = {}
+    contents = shared.read_text()
+    inline = r"^% NC INLINE ([\w_]+)\n(.*?)\n% NC END \1\n"
+    for expression in (pattern, inline):
+        for match in re.finditer(expression, contents, re.M | re.S):
+            name, body = match.groups()
+            if name in blocks:
+                raise ValueError(f"duplicate header block: {name}")
+            blocks[name] = body
+
+    def expand(match):
+        name = match.group(1)
+        if name not in blocks:
+            raise ValueError(f"missing header block: {name}")
+        return blocks[name]
+
+    text = re.sub(r"^% NC INCLUDE ([\w_]+)\n", expand, path.read_text(), flags=re.M)
+    return re.sub(r"@NC\(([\w_]+)\)@", expand, text)
+
+
 def defined(path):
-    text = (ROOT / path).read_text()
+    text = compose_header(ROOT / path)
     names = set(DEFINE.findall(text))
     for flag in re.findall(r"\\newif\s*\\if([A-Za-z@]+)", text):
         names |= {"if" + flag, flag + "true", flag + "false"}

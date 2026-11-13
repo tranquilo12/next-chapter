@@ -1,3 +1,6 @@
+package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
+local common = require("nc-common")
+
 -- mermaid-to-pdf.lua
 -- Normalise diagrams to a single internal spec, then place them per output format.
 --
@@ -44,19 +47,7 @@ local PORTRAIT_INIT = '%%{init: {"themeVariables": {"fontSize": "28px"}, "flowch
 local TALL_PORTRAIT_INIT = '%%{init: {"themeVariables": {"fontSize": "36px"}, "flowchart": {"padding": 8, "nodeSpacing": 18, "rankSpacing": 10, "htmlLabels": true}}}%%'
 
 -- ---------- Deprecation channel (visible in build stderr) --------------------
-local function log_warn(msg)
-    if pandoc.log and pandoc.log.warn then
-        pandoc.log.warn(msg)
-    else
-        io.stderr:write("[nc/mermaid] " .. msg .. "\n")
-    end
-end
-local warned = {}
-local function warn_once(key, msg)
-    if warned[key] then return end
-    warned[key] = true
-    log_warn(msg)
-end
+local warn_once = common.warning_channel("[nc/mermaid] ")
 
 local function read_file(p)
     local f = io.open(p, "rb")
@@ -91,25 +82,8 @@ end
 -- A native figure counts as a diagram figure when its image points at a diagram
 -- asset (a diagram-assets path) or explicitly carries a layout attribute. This
 -- is deliberately narrow so it never hijacks an unrelated image figure.
-local function figure_image(fig)
-    local img
-    for _, blk in ipairs(fig.content) do
-        pandoc.walk_block(blk, { Image = function(im) if not img then img = im end end })
-    end
-    return img
-end
-
-local function is_diagram_src(src)
-    return src ~= nil and src:find("diagram%-assets") ~= nil
-end
-
-local function is_native_diagram_figure(b)
-    if b.t ~= "Figure" then return false end
-    local img = figure_image(b)
-    if not img then return false end
-    if img.attributes and nz(img.attributes.layout) then return true end
-    return is_diagram_src(img.src)
-end
+local figure_image = common.figure_image
+local is_native_diagram_figure = common.is_native_diagram_figure
 
 local function ensure_dir() pandoc.pipe("mkdir", {"-p", asset_dir}, "") end
 
@@ -198,57 +172,12 @@ end
 
 local function raw(s) return pandoc.RawBlock("latex", s) end
 
-local function latex_escape(s)
-    local map = {
-        ["\\"] = "\\textbackslash{}", ["{"] = "\\{", ["}"] = "\\}",
-        ["$"] = "\\$", ["&"] = "\\&", ["#"] = "\\#", ["%"] = "\\%",
-        ["_"] = "\\_", ["^"] = "\\textasciicircum{}", ["~"] = "\\textasciitilde{}",
-    }
-    return (s:gsub("[\\{}%$&#%%_%^~]", function(c) return map[c] end))
-end
-
-local function blocks_latex(blocks)
-    local s = pandoc.write(pandoc.Pandoc(blocks), "latex")
-    return s:gsub("%s+$", "")
-end
-
-local function attr_value(block, key)
-    return block.attributes and block.attributes[key] or nil
-end
-
-local function is_figure_meta(block)
-    return block
-        and block.t == "Div"
-        and block.classes
-        and block.classes:includes("figure-meta")
-end
-
-local function figure_meta(block)
-    if not is_figure_meta(block) then return nil end
-    local body = block.content or {}
-    if #body == 0 then body = nil end
-    local title = attr_value(block, "title")
-    if title == "" then title = nil end
-    local note = attr_value(block, "note")
-    if note == "" then note = nil end
-    return {
-        title = title,
-        note = note,
-        body = body,
-    }
-end
-
-local function figure_title(title, note, fallback)
-    local shown = title
-    if (not shown or shown == "") and note then shown = fallback end
-    if not shown then return nil end
-    if note and note ~= "" then
-        return "\\ncfiguretitlewithnote{"
-            .. latex_escape(note)
-            .. "}{" .. latex_escape(shown) .. "}"
-    end
-    return "\\ncfiguretitle{" .. latex_escape(shown) .. "}"
-end
+local latex_escape = common.escape
+local blocks_latex = common.blocks_latex
+local attr_value = common.attr_value
+local is_figure_meta = common.is_figure_meta
+local figure_meta = common.figure_meta
+local figure_title = common.figure_title
 
 -- Emit the diagram's accessibility description (the `alt=` text) as a
 -- \ncdiagramalt{...} call placed right after the image. The header decides
@@ -263,12 +192,7 @@ local function figure_alt(alt)
     return "\\ncdiagramalt{" .. latex_escape(alt) .. "}"
 end
 
-local function figure_explanation(blocks)
-    if not blocks or #blocks == 0 then return nil end
-    return raw("\\begin{ncfigureexplanation}\n"
-        .. blocks_latex(blocks)
-        .. "\n\\end{ncfigureexplanation}")
-end
+local figure_explanation = common.figure_explanation
 
 -- Zero-width cross-reference anchor. Emits BOTH the name-based (\hypertarget,
 -- paired with legacy \hyperlink) and label-based (\label, paired with native
@@ -683,7 +607,7 @@ local function place_latex(spec, out)
     end
 end
 
-function Pandoc(doc)
+return { { Pandoc = function(doc)
     local blocks = doc.blocks
     local out = {}
     local i = 1
@@ -723,4 +647,4 @@ function Pandoc(doc)
     end
     doc.blocks = out
     return doc
-end
+end } }

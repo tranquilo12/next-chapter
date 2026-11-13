@@ -27,14 +27,7 @@
 %==============================================================
 
 % ---------- Packages (tagging-compatible subset) ----------
-\usepackage{geometry}
-\usepackage{xcolor}
-\usepackage{colortbl}
-\usepackage{array}
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{xltabular}
-\usepackage{multirow}   % genuine vertical cell merges (row_span > 1)
+% NC INCLUDE table_packages
 % siunitx: same \IfFileExists guard as production. The tagging project lists
 % siunitx as only partially compatible, so numeric columns stay opt-in; when the
 % package is absent the N column degrades to plain right-aligned text.
@@ -42,21 +35,7 @@
 \IfFileExists{siunitx.sty}{%
   \ncsiunitxtrue
   \usepackage{siunitx}%
-  \sisetup{
-    detect-all,
-    input-ignore = {,},
-    input-decimal-markers = {.},
-    group-separator = {,},
-    group-minimum-digits = 4,
-    table-align-text-before = false,
-    table-align-text-after = false
-  }%
-}{%
-  \ncsiunitxfalse
-}
-\usepackage{ragged2e}
-\usepackage{enumitem}
-\usepackage{amssymb}
+% NC INCLUDE numeric_setup
 \usepackage{needspace}
 \usepackage{graphicx}
 \usepackage{adjustbox} % image sizing wrapper used by the diagram filter (portrait
@@ -65,23 +44,7 @@
 \usepackage{fontspec}
 % Long table column labels after a page break: the same block as pdf-header.tex.
 % The labels repeat only on a page that comes after the start of their table.
-\makeatletter
-\newmarks\nc@ltmarks
-\newcount\nc@ltserial
-% latex-table-layout.lua writes \nclongtablemark just before each long table.
-% The longtable start code differs between TeX distributions, so the filter
-% writes the mark instead of a patch to that code.
-\def\nclongtablemark{\global\advance\nc@ltserial\@ne
-  \marks\nc@ltmarks{\the\nc@ltserial}}
-\def\nc@lthead{%
-  \edef\nc@ltlast{\botmarks\nc@ltmarks}%
-  \ifnum0\nc@ltlast=\nc@ltserial\relax\copy\LT@head\nobreak\fi}
-\patchcmd{\LT@output}{\copy\LT@head\nobreak}{\nc@lthead}{}{%
-  \errorcontextlines=0\relax
-  \errmessage{next-chapter: cannot change the longtable output routine. The
-    installed longtable package has different code}%
-  \batchmode\csname @@end\endcsname}
-\makeatother
+% NC INCLUDE longtable_marks
 % titling only for its storage macros (\thetitle/\thedate/\theauthor), which our
 % custom \maketitle reads. We override \maketitle entirely, so titling's own
 % title typesetting never runs — no tagging impact.
@@ -101,37 +64,11 @@
   \providecommand{\st}[1]{\sout{#1}}%
   \providecommand{\passthrough}[1]{#1}%
 }
-\newunicodechar{≥}{\ensuremath{\geq}}
-\newunicodechar{≤}{\ensuremath{\leq}}
-\newunicodechar{≠}{\ensuremath{\neq}}
-\newunicodechar{≈}{\ensuremath{\approx}}
-\newunicodechar{×}{\ensuremath{\times}}
-\newunicodechar{÷}{\ensuremath{\div}}
-\newunicodechar{±}{\ensuremath{\pm}}
-\newunicodechar{·}{\ensuremath{\cdot}}
-\newunicodechar{→}{\ensuremath{\rightarrow}}
-\newunicodechar{←}{\ensuremath{\leftarrow}}
-\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
-\newunicodechar{…}{\ldots}
-\newunicodechar{★}{\ding{72}}
-\newunicodechar{☆}{\ding{73}}
-\newunicodechar{✓}{\ding{51}}
-\newunicodechar{✔}{\ding{51}}
-\newunicodechar{✗}{\ding{55}}
-\newunicodechar{✘}{\ding{55}}
-\newunicodechar{✅}{\ding{51}}
-\newunicodechar{❌}{\ding{55}}
+% NC INCLUDE unicode_math
+% NC INCLUDE unicode_dingbats
 % Task-list checkboxes — same override strategy as production (Pandoc emits
 % \item[$\boxtimes$] / \item[$\square$] math markers, not the Unicode char).
-\newcommand{\nccheckedbox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
-  \fcolorbox{ncRule}{white}{\scriptsize\color{ncPrimary}\ding{51}}}}
-\newcommand{\ncemptybox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
-  \fcolorbox{ncRule}{white}{\scriptsize\phantom{\ding{51}}}}}
-\AtBeginDocument{%
-  \renewcommand{\boxtimes}{\mbox{\nccheckedbox}}%
-  \renewcommand{\square}{\mbox{\ncemptybox}}%
-}
-
+% NC INCLUDE checkboxes
 % ---------- Next Chapter palette (verbatim — xcolor is tagging-safe) ----------
 % BEGIN GENERATED TOKENS
 \definecolor{ncPrimary}{HTML}{A63A1E}
@@ -185,18 +122,7 @@
 
 \newcommand{\ncprofile}{compatibility}
 \newcommand{\ncpalette}{}
-\newcommand{\ncapplypalette}{%
-  \ifdefstring{\ncpalette}{conservative}{%
-    \colorlet{ncPrimary}{consPrimary}%
-    \colorlet{ncDark}{consDark}%
-    \colorlet{ncAccent}{consAccent}%
-    \colorlet{ncInk}{consInk}%
-    \colorlet{ncRule}{consRule}%
-    \colorlet{ncRowShade}{consRowShade}%
-    \colorlet{ncHeadBg}{consHeadBg}%
-    \colorlet{ncTint}{consTint}%
-    \colorlet{ncTintDeep}{consTintDeep}%
-    \colorlet{ncMuted}{consMuted}%
+% NC INCLUDE palette_apply
   }{}%
 }
 % Print palette/link helpers are defined as (effectively) no-ops for accessible —
@@ -207,76 +133,17 @@
     \hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black,%
       filecolor=black,linkbordercolor=black,urlbordercolor=black,%
       citebordercolor=black,filebordercolor=black}%
-  }{}%
-}
-\newcommand{\ncapplyprintpalette}{%
-  \ifdefstring{\ncprofile}{print}{%
-    \colorlet{ncPrimary}{printPrimary}%
-    \colorlet{ncDark}{printDark}%
-    \colorlet{ncAccent}{printAccent}%
-    \colorlet{ncInk}{printInk}%
-    \colorlet{ncRule}{printRule}%
-    \colorlet{ncRowShade}{printRowShade}%
-    \colorlet{ncHeadBg}{printHeadBg}%
-    \colorlet{ncTint}{printTint}%
-    \colorlet{ncTintDeep}{printTintDeep}%
-    \colorlet{ncMuted}{printMuted}%
-    \ncapplyprintlinks%
-  }{}%
-}
+% NC INCLUDE print_palette
 
 % ---------- Context-aware fonts (verbatim cascade — fontspec is engine-agnostic
 % and embeds Libertinus identically under lualatex) ----------
-\IfFontExistsTF{TeX Gyre Pagella}{%
-  \setmainfont{TeX Gyre Pagella}[Numbers=OldStyle]%
-}{\IfFontExistsTF{texgyrepagella-regular.otf}{%
-  \setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic,Numbers=OldStyle]%
-}{}}
+% NC INCLUDE pagella_fonts
 \IfFontExistsTF{Libertinus Sans}{%
   \setsansfont{Libertinus Sans}[Scale=0.92]%
 }{\IfFontExistsTF{libertinussans-regular.otf}{%
-  \setsansfont{libertinussans}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,Scale=0.92]%
-}{\IfFontExistsTF{TeX Gyre Heros}{%
-  \setsansfont{TeX Gyre Heros}[Scale=0.92]%
-}{\IfFontExistsTF{texgyreheros-regular.otf}{%
-  \setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic,Scale=0.92]%
-}{}}}}
-\IfFontExistsTF{Libertinus Display}{%
-  \newfontfamily\ncdisplay{Libertinus Display}[AutoFakeBold=2.5]%
-}{\IfFontExistsTF{libertinusserifdisplay-regular.otf}{%
-  \newfontfamily\ncdisplay{libertinusserifdisplay}[Extension=.otf,%
-    UprightFont=*-regular,AutoFakeBold=2.5,%
-    ItalicFont=libertinusserif-italic.otf,%
-    BoldItalicFont=libertinusserif-bolditalic.otf]%
-}{\IfFontExistsTF{TeX Gyre Adventor}{%
-  \newfontfamily\ncdisplay{TeX Gyre Adventor}%
-}{\IfFontExistsTF{texgyreadventor-regular.otf}{%
-  \newfontfamily\ncdisplay{texgyreadventor}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic]%
-}{%
-  \newcommand{\ncdisplay}{\sffamily}%
-}}}}
-\IfFontExistsTF{Libertinus Serif}{%
-  \newfontfamily\ncserif{Libertinus Serif}%
-}{\IfFontExistsTF{libertinusserif-regular.otf}{%
-  \newfontfamily\ncserif{libertinusserif}[Extension=.otf,%
-    UprightFont=*-regular,ItalicFont=*-italic,%
-    BoldFont=*-bold,BoldItalicFont=*-bolditalic]%
-}{%
-  \newcommand{\ncserif}{\rmfamily}%
-}}
-\IfFontExistsTF{DejaVu Sans Mono}{%
-  \setmonofont{DejaVu Sans Mono}[Scale=0.80]%
-}{\IfFontExistsTF{DejaVuSansMono.ttf}{%
-  \setmonofont{DejaVuSansMono}[Extension=.ttf,UprightFont=*,BoldFont=*-Bold,%
-    ItalicFont=*-Oblique,BoldItalicFont=*-BoldOblique,Scale=0.80]%
-}{%
-  \IfFontExistsTF{TeX Gyre Cursor}{\setmonofont{TeX Gyre Cursor}[Scale=0.86]}{}%
-}}
-
+% NC INCLUDE sans_font_files
+% NC INCLUDE display_fonts
+% NC INCLUDE libertinus_serif
 % ---------- Geometry (verbatim; geometry is tagging-safe) ----------
 % The accessible profile keeps the same page/measure as production so long-report
 % pagination stays comparable (the promotion gate compares pagination to digital).
@@ -317,12 +184,7 @@
 
 % ---------- Body text ----------
 \linespread{1.08}
-\setlength{\parskip}{0.4em}
-\setlength{\parindent}{0pt}
-\color{ncInk}
-\setlist[itemize]{leftmargin=1.3em, topsep=3pt, itemsep=2.5pt, parsep=0pt}
-\setlist[enumerate]{leftmargin=1.6em, topsep=3pt, itemsep=2.5pt, parsep=0pt}
-
+% NC INCLUDE paragraph_spacing
 % ---------- Section numbering + headings (DEFAULT sectioning — no titlesec) ----------
 % The LaTeX tagging project lists titlesec as incompatible. The accessible profile
 % therefore uses standard LaTeX sectioning, which the tagging code hooks to emit
@@ -346,12 +208,7 @@
   {\sffamily\normalsize\bfseries\color{ncPrimary}}}
 \makeatother
 % Keep headings off page feet (same reservations as production B2).
-\preto{\section}{\needspace{8\baselineskip}}
-\preto{\subsection}{\needspace{4\baselineskip}}
-\raggedbottom
-\widowpenalty=10000
-\clubpenalty=10000
-
+% NC INCLUDE heading_needspace
 % ---------- Page style: plain (no fancyhdr) ----------
 % Running headers/footers are page furniture; under tagging the plain page number
 % is emitted as an artifact automatically. \ncfooter is provided for documents
@@ -426,20 +283,7 @@
 }{\endgroup\nccalloutclose}
 
 % ---------- Story steps / labels (plain titled blocks — no tcolorbox) ----------
-% The author supplies an ordered list. Keep its numbering and allow page breaks.
-\newenvironment{ncstory}{%
-  \par\Needspace{3\baselineskip}\begingroup
-  \setlist[enumerate,1]{leftmargin=1.95em,labelsep=.65em,align=right,
-    font=\sffamily\bfseries\color{ncPrimary},topsep=5pt,itemsep=5pt,parsep=2pt}
-  \def\tightlist{\setlength{\itemsep}{5pt}\setlength{\parskip}{0pt}}
-  \clubpenalty=10000
-}{\par\endgroup}
-% Legacy raw commands keep their supplied number, title, body and optional link.
-\newcommand{\storystep}[4]{%
-  \par\addvspace{5pt}\begingroup\hangindent=1.95em\hangafter=1\noindent
-  \makebox[1.3em][r]{\sffamily\bfseries\color{ncPrimary}#1.}\hspace{.65em}%
-  {\bfseries #2}\enspace #3%
-  \ifstrempty{#4}{}{\enspace{\sffamily\small\color{ncMuted}#4}}\par\endgroup}
+% NC INCLUDE story_list
 \newcommand{\storylabel}[1]{%
   \par\addvspace{5pt}\noindent{\sffamily\bfseries\footnotesize\color{ncPrimary}%
   \MakeUppercase{#1}}\par\addvspace{1pt}}
@@ -508,16 +352,7 @@
 \newcolumntype{Y}[1]{>{\hsize=#1\hsize\RaggedRight\arraybackslash}X}
 \newcolumntype{Z}[1]{>{\hsize=#1\hsize\centering\arraybackslash}X}
 \newcolumntype{W}[1]{>{\hsize=#1\hsize\RaggedLeft\arraybackslash}X}
-\ifncsiunitx
-  \newcolumntype{N}[2]{S[table-format=#2]}
-\else
-  \newcolumntype{N}[2]{>{\hsize=#1\hsize\RaggedLeft\arraybackslash}X}
-\fi
-\arrayrulecolor{ncRule}
-\renewcommand{\arraystretch}{1.20}
-\setlength{\tabcolsep}{7pt}
-\setlength{\LTpre}{8pt}
-\setlength{\LTpost}{10pt}
+% NC INCLUDE numeric_column
 % Force the editorial variant on the accessible path (booktabs rules, no header
 % fill, no zebra) — the tagging-friendlier of the two Phase 3 variants.
 \newcommand{\nctablevariant}{editorial}
@@ -526,26 +361,14 @@
 \newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
 
 % ---------- Front-matter macro defaults + simplified tagged title page ----------
-\newcommand{\ncsubtitle}{}
-\newcommand{\ncauthor}{}
-\newcommand{\nceyebrow}{}
-\newcommand{\ncorganization}{}
-\newcommand{\ncdocnumber}{}
-\newcommand{\ncconfidential}{}
-\newcommand{\nccontact}{}
+% NC INCLUDE title_defaults
 \newcommand{\nccontentsintro}{}
 \newif\ifncshowcontents
 \ncshowcontentstrue
 % A tagging-safe title page: real, tagged text (no hand-built decorative boxes that
 % would need artifacting). Decorative rules are minimal. Contents uses the default
 % \tableofcontents (well-tagged), not \@starttoc with injected paragraphs.
-\makeatletter
-\renewcommand{\maketitle}{%
-  \begin{titlepage}
-  \thispagestyle{empty}
-  \pagenumbering{roman}%
-  \begingroup
-  \setlength{\parindent}{0pt}\RaggedRight
+% NC INCLUDE contents_start
   \vspace*{1.2in}
   \ifdefempty{\nceyebrow}{}{%
     {\sffamily\bfseries\small\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
@@ -579,13 +402,4 @@
     \section*{\contentsname}%
     \ifdefempty{\nccontentsintro}{}{%
       \begin{nccontentsnote}\nccontentsintro\end{nccontentsnote}}%
-    \@starttoc{toc}%
-    \clearpage
-    \pagenumbering{arabic}%
-  \else
-    \clearpage
-    \pagenumbering{arabic}%
-  \fi
-}
-\makeatother
-\renewcommand{\contentsname}{Contents}
+% NC INCLUDE contents_tail
