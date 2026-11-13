@@ -7,14 +7,7 @@
 %==============================================================
 
 % ---------- Packages ----------
-\usepackage{geometry}
-\usepackage{xcolor}
-\usepackage{colortbl}
-\usepackage{array}
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{xltabular}
-\usepackage{multirow}   % genuine vertical cell merges (row_span > 1)
+% NC INCLUDE table_packages
 % siunitx powers decimal-aligned numeric columns (opt-in via a table's
 % `numeric=` attribute). It is loaded ONLY when present in the current engine's
 % tree (\IfFileExists): tectonic fetches it on demand; a full TeX Live has it;
@@ -26,21 +19,7 @@
   \usepackage{siunitx}%
   % Parse authored thousands commas ("4,120.00"): drop commas on input, treat
   % the period as the decimal marker, then re-render the group separator.
-  \sisetup{
-    detect-all,
-    input-ignore = {,},
-    input-decimal-markers = {.},
-    group-separator = {,},
-    group-minimum-digits = 4,
-    table-align-text-before = false,
-    table-align-text-after = false
-  }%
-}{%
-  \ncsiunitxfalse
-}
-\usepackage{ragged2e}
-\usepackage{enumitem}
-\usepackage{amssymb}
+% NC INCLUDE numeric_setup
 \usepackage{titlesec}
 \usepackage{titling}
 \usepackage{fancyhdr}
@@ -63,23 +42,7 @@
 % next page, so the labels print twice. A mark records the start of each table.
 % The labels repeat only on a page that comes after the start of their table.
 % pdf-header-accessible.tex has the same block.
-\makeatletter
-\newmarks\nc@ltmarks
-\newcount\nc@ltserial
-% latex-table-layout.lua writes \nclongtablemark just before each long table.
-% The longtable start code differs between TeX distributions, so the filter
-% writes the mark instead of a patch to that code.
-\def\nclongtablemark{\global\advance\nc@ltserial\@ne
-  \marks\nc@ltmarks{\the\nc@ltserial}}
-\def\nc@lthead{%
-  \edef\nc@ltlast{\botmarks\nc@ltmarks}%
-  \ifnum0\nc@ltlast=\nc@ltserial\relax\copy\LT@head\nobreak\fi}
-\patchcmd{\LT@output}{\copy\LT@head\nobreak}{\nc@lthead}{}{%
-  \errorcontextlines=0\relax
-  \errmessage{next-chapter: cannot change the longtable output routine. The
-    installed longtable package has different code}%
-  \batchmode\csname @@end\endcsname}
-\makeatother
+% NC INCLUDE longtable_marks
 
 % ---------- Wrapping code / verbatim blocks ----------
 % Fenced code blocks are pandoc's Verbatim (fancyvrb), which by default does NOT
@@ -113,42 +76,16 @@
   \providecommand{\passthrough}[1]{#1}%   % inline-code passthrough marker
 }
 % Math relations / operators -> always-present math font
-\newunicodechar{≥}{\ensuremath{\geq}}
-\newunicodechar{≤}{\ensuremath{\leq}}
-\newunicodechar{≠}{\ensuremath{\neq}}
-\newunicodechar{≈}{\ensuremath{\approx}}
-\newunicodechar{×}{\ensuremath{\times}}
-\newunicodechar{÷}{\ensuremath{\div}}
-\newunicodechar{±}{\ensuremath{\pm}}
-\newunicodechar{·}{\ensuremath{\cdot}}
-\newunicodechar{→}{\ensuremath{\rightarrow}}
-\newunicodechar{←}{\ensuremath{\leftarrow}}
-\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
-\newunicodechar{…}{\ldots}
+% NC INCLUDE unicode_math
 % Dingbat marks -> pifont (render in body AND inside table cells)
-\newunicodechar{★}{\ding{72}}
-\newunicodechar{☆}{\ding{73}}
-\newunicodechar{✓}{\ding{51}}
-\newunicodechar{✔}{\ding{51}}
-\newunicodechar{✗}{\ding{55}}
-\newunicodechar{✘}{\ding{55}}
-\newunicodechar{✅}{\ding{51}}
-\newunicodechar{❌}{\ding{55}}
+% NC INCLUDE unicode_dingbats
 % Task-list checkboxes. Pandoc's LaTeX writer emits `- [x]`/`- [ ]` list items
 % as \item[$\boxtimes$] / \item[$\square$] (math-mode markers), NOT the Unicode
 % char — so we override those two commands rather than \newunicodechar. The
 % default \boxtimes reads as a "cancelled" boxed-times; map done -> a ruled box
 % with a paprika check, todo -> an empty ruled box. Sized to sit inline in the
 % list label. \AtBeginDocument so amssymb's originals are defined first.
-\newcommand{\nccheckedbox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
-  \fcolorbox{ncRule}{white}{\scriptsize\color{ncPrimary}\ding{51}}}}
-\newcommand{\ncemptybox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
-  \fcolorbox{ncRule}{white}{\scriptsize\phantom{\ding{51}}}}}
-\AtBeginDocument{%
-  \renewcommand{\boxtimes}{\mbox{\nccheckedbox}}%
-  \renewcommand{\square}{\mbox{\ncemptybox}}%
-}
-
+% NC INCLUDE checkboxes
 % ---------- Next Chapter palette ----------
 % BEGIN GENERATED TOKENS
 \definecolor{ncPrimary}{HTML}{A63A1E}  % paprika red
@@ -193,35 +130,8 @@
 \definecolor{printMuted}{gray}{0.56}
 % END GENERATED TOKENS
 
-\newcommand{\ncapplypalette}{%
-  \ifdefstring{\ncpalette}{conservative}{%
-    \colorlet{ncPrimary}{consPrimary}%
-    \colorlet{ncDark}{consDark}%
-    \colorlet{ncAccent}{consAccent}%
-    \colorlet{ncInk}{consInk}%
-    \colorlet{ncRule}{consRule}%
-    \colorlet{ncRowShade}{consRowShade}%
-    \colorlet{ncHeadBg}{consHeadBg}%
-    \colorlet{ncTint}{consTint}%
-    \colorlet{ncTintDeep}{consTintDeep}%
-    \colorlet{ncMuted}{consMuted}%
-  }{}%
-}
-\newcommand{\ncapplyprintpalette}{%
-  \ifdefstring{\ncprofile}{print}{%
-    \colorlet{ncPrimary}{printPrimary}%
-    \colorlet{ncDark}{printDark}%
-    \colorlet{ncAccent}{printAccent}%
-    \colorlet{ncInk}{printInk}%
-    \colorlet{ncRule}{printRule}%
-    \colorlet{ncRowShade}{printRowShade}%
-    \colorlet{ncHeadBg}{printHeadBg}%
-    \colorlet{ncTint}{printTint}%
-    \colorlet{ncTintDeep}{printTintDeep}%
-    \colorlet{ncMuted}{printMuted}%
-    \ncapplyprintlinks%
-  }{}%
-}
+% NC INCLUDE palette_apply
+% NC INCLUDE print_palette
 % Print-safe black links. Factored out so it can be RE-ASSERTED in the final
 % AtBeginDocument hook, after the base coloured-link \hypersetup — otherwise that
 % later hook re-overrides print's links to grey (the palette colour-lets make
@@ -263,12 +173,7 @@
 % installed as a system font, but they DO find it by FILENAME in the TeX
 % distribution's own tree (where these fonts always ship) — so the design
 % renders correctly even if the fonts were never installed at the OS level.
-\IfFontExistsTF{TeX Gyre Pagella}{%
-  \setmainfont{TeX Gyre Pagella}[Numbers=OldStyle]%
-}{\IfFontExistsTF{texgyrepagella-regular.otf}{%
-  \setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic,Numbers=OldStyle]%
-}{}}
+% NC INCLUDE pagella_fonts
 % Libertinus Sans is preferred for all sans-serif roles (subtitles, labels,
 % tables, callouts, footer). Falls back to TeX Gyre Heros (Helvetica-like).
 \IfFontExistsTF{Libertinus Sans}{%
@@ -277,52 +182,14 @@
   % Libertinus Sans ships no bold-italic cut (only Regular/Bold/Italic), so we
   % omit BoldItalicFont — fontspec synthesises a faux bold italic from the
   % italic. Naming a nonexistent *-bolditalic file hard-errors under xelatex.
-  \setsansfont{libertinussans}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,Scale=0.92]%
-}{\IfFontExistsTF{TeX Gyre Heros}{%
-  \setsansfont{TeX Gyre Heros}[Scale=0.92]%
-}{\IfFontExistsTF{texgyreheros-regular.otf}{%
-  \setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic,Scale=0.92]%
-}{}}}}
+% NC INCLUDE sans_font_files
 % Libertinus Display is preferred for large display text (title page, section
 % headings). Falls back to TeX Gyre Adventor (geometric sans, Avant Garde-like).
-\IfFontExistsTF{Libertinus Display}{%
-  \newfontfamily\ncdisplay{Libertinus Display}[AutoFakeBold=2.5]%
-}{\IfFontExistsTF{libertinusserifdisplay-regular.otf}{%
-  \newfontfamily\ncdisplay{libertinusserifdisplay}[Extension=.otf,%
-    UprightFont=*-regular,AutoFakeBold=2.5,%
-    ItalicFont=libertinusserif-italic.otf,%
-    BoldItalicFont=libertinusserif-bolditalic.otf]%
-}{\IfFontExistsTF{TeX Gyre Adventor}{%
-  \newfontfamily\ncdisplay{TeX Gyre Adventor}%
-}{\IfFontExistsTF{texgyreadventor-regular.otf}{%
-  \newfontfamily\ncdisplay{texgyreadventor}[Extension=.otf,UprightFont=*-regular,%
-    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic]%
-}{%
-  \newcommand{\ncdisplay}{\sffamily}%
-}}}}
+% NC INCLUDE display_fonts
 % Libertinus Serif (text cut) for section headings — has true bold/italic,
 % unlike Display which is Regular-only. Falls back to Pagella (same body
 % family) then to Latin Modern Roman.
-\IfFontExistsTF{Libertinus Serif}{%
-  \newfontfamily\ncserif{Libertinus Serif}%
-}{\IfFontExistsTF{libertinusserif-regular.otf}{%
-  \newfontfamily\ncserif{libertinusserif}[Extension=.otf,%
-    UprightFont=*-regular,ItalicFont=*-italic,%
-    BoldFont=*-bold,BoldItalicFont=*-bolditalic]%
-}{%
-  \newcommand{\ncserif}{\rmfamily}%
-}}
-\IfFontExistsTF{DejaVu Sans Mono}{%
-  \setmonofont{DejaVu Sans Mono}[Scale=0.80]%
-}{\IfFontExistsTF{DejaVuSansMono.ttf}{%
-  \setmonofont{DejaVuSansMono}[Extension=.ttf,UprightFont=*,BoldFont=*-Bold,%
-    ItalicFont=*-Oblique,BoldItalicFont=*-BoldOblique,Scale=0.80]%
-}{%
-  \IfFontExistsTF{TeX Gyre Cursor}{\setmonofont{TeX Gyre Cursor}[Scale=0.86]}{}%
-}}
-
+% NC INCLUDE libertinus_serif
 % ---------- Geometry: Tufte-inspired wide outer margin ----------
 % Base page size comes from front-matter: `paper:` (defaults to `letter`).
 % The value is defined by metadata.lua as `\ncpaper` and defaults here to
@@ -335,22 +202,12 @@
     \geometry{
       paperwidth=8.2677in,
       paperheight=11.6929in,
-      top=1in, bottom=1.1in,
-      left=1in,
-      textwidth=5.05in,
-      marginparsep=0.3in,
-      marginparwidth=1.7in,
-      headheight=15pt, headsep=18pt, footskip=14pt
+@NC(geometry_dimensions)@
     }%
   }{%
     \geometry{
       paperwidth=8.5in, paperheight=11in,
-      top=1in, bottom=1.1in,
-      left=1in,
-      textwidth=5.05in,
-      marginparsep=0.3in,
-      marginparwidth=1.7in,
-      headheight=15pt, headsep=18pt, footskip=14pt
+@NC(geometry_dimensions)@
     }%
   }%
 }
@@ -398,20 +255,20 @@
     \setlength{\ncfullbleed}{0pt}%
   \fi}
 \newenvironment{fullwidth}%
-  {\nccomputefullbleed
-   \begin{adjustwidth}{-\ncfullbleed}%
-                      {-\dimexpr\marginparsep+\marginparwidth-\ncfullbleed\relax}}%
-  {\end{adjustwidth}}
+  {@NC(fullwidth_bleed)@
+   @NC(fullwidth_open)@
+                      @NC(fullwidth_outer)@}%
+  {@NC(fullwidth_close)@}
 % Center any box across the full-width span.  The nested-makebox approach
 % overflows the right margin because \ncfullwidth > \textwidth; using the
 % fullwidth (adjustwidth) environment extends into the margin column correctly.
 \newcommand{\ncfullbox}[1]{%
   \par\noindent
-  \nccomputefullbleed
-  \begin{adjustwidth}{-\ncfullbleed}%
-                     {-\dimexpr\marginparsep+\marginparwidth-\ncfullbleed\relax}%
+  @NC(fullwidth_bleed)@
+  @NC(fullwidth_open)@
+                     @NC(fullwidth_outer)@%
   \centering #1\par
-  \end{adjustwidth}}
+  @NC(fullwidth_close)@}
 
 % Dedicated landscape pages for wide diagrams/tables.  pdflscape rotates
 % the page in the viewer.  Footer text is placed inside the landscape box
@@ -493,12 +350,7 @@
 
 % ---------- Body text ----------
 \linespread{1.08}  % Pagella ships tight; Libertinus needs slightly more air
-\setlength{\parskip}{0.4em}
-\setlength{\parindent}{0pt}
-\color{ncInk}
-\setlist[itemize]{leftmargin=1.3em, topsep=3pt, itemsep=2.5pt, parsep=0pt}
-\setlist[enumerate]{leftmargin=1.6em, topsep=3pt, itemsep=2.5pt, parsep=0pt}
-
+% NC INCLUDE paragraph_spacing
 % ---------- Section numbering ----------
 % Manual "N." prefixes are stripped by the story-style filter; LaTeX supplies
 % the (identical) sequential number, shown once as a chip. Subsections unnumbered.
@@ -518,16 +370,16 @@
   \endgroup}
 
 \titleformat{\section}[hang]
-  {\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}
+  {@NC(section_font)@}
   {\ncsecnum{\thesection}}{0.55em}{}
-  [{\vspace{2pt}{\color{ncAccent}\titlerule[1.4pt]}}]
+  [@NC(section_rule)@]
 \titlespacing*{\section}{0pt}{1.7\baselineskip}{0.7\baselineskip}
 % Numberless sections (e.g. "Contents") must NOT inherit the numbered-section
 % format with its paprika number chip. titlesec stores the numberless variant
 % as \ttlf@section/*; we define it directly with a clean (no-chip) format.
 \makeatletter
-\@namedef{ttlf@section/*}{\ttl@hang{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}{}{\z@}{}{}[]%
-  [{\vspace{2pt}{\color{ncAccent}\titlerule[1.4pt]}}]}
+\@namedef{ttlf@section/*}{\ttl@hang{@NC(section_font)@}{}{\z@}{}{}[]%
+  [@NC(section_rule)@]}
 \makeatother
 
 \titleformat{\subsection}[hang]
@@ -548,12 +400,7 @@
 % 16/7 reserves were sized for a now-removed per-section clearpage regime and
 % left large blank page feet once sections began flowing continuously (B1).
 % Ragged bottom absorbs the remaining slack without stretching short pages.
-\preto{\section}{\needspace{8\baselineskip}}
-\preto{\subsection}{\needspace{4\baselineskip}}
-\raggedbottom
-\widowpenalty=10000
-\clubpenalty=10000
-
+% NC INCLUDE heading_needspace
 % ---------- Running headers / footers ----------
 % Footer text: metadata.lua injects the document's `footer:` key (or its title
 % if absent) as a \def. This \thetitle value is only a fallback for
@@ -564,11 +411,11 @@
 \renewcommand{\headrulewidth}{0pt}
 \renewcommand{\footrulewidth}{0pt}
 \fancyhead[R]{\sffamily\footnotesize\color{ncMuted}\rightmark}
-\fancyfoot[L]{\sffamily\footnotesize\color{ncMuted}\ncfooter}
-\fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}
-\fancyfoot[C]{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}
+@NC(footer_left)@
+@NC(footer_right)@
+@NC(footer_center)@
 \renewcommand{\sectionmark}[1]{\markright{#1}}
-\fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\sffamily\footnotesize\color{ncMuted}\ncfooter}\fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}\fancyfoot[C]{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}\renewcommand{\headrulewidth}{0pt}}
+\fancypagestyle{plain}{\fancyhf{}@NC(footer_left)@@NC(footer_right)@@NC(footer_center)@\renewcommand{\headrulewidth}{0pt}}
 
 % ---------- Chapter navigation strip (front matter `navigation: chapters`) ----------
 % navigation.lua registers each chapter's short name (\ncnavadd) and places
@@ -716,26 +563,14 @@
 % ---------- Generic callout / "At a glance" panel ----------
 \newtcolorbox{calloutbox}[1][At a glance]{
   enhanced, breakable,
-  colback=ncTint!35, colframe=ncPrimary,
-  boxrule=0pt, leftrule=4pt, arc=3pt, outer arc=3pt,
-  left=13pt, right=13pt, top=10pt, bottom=11pt,
-  before skip=10pt, after skip=12pt,
-  fonttitle=\sffamily\bfseries\normalsize\color{ncDark},
-  coltitle=ncDark,
-  title={#1}, attach title to upper={\par\smallskip}
+@NC(callout_style)@
 }
 
 % Same panel, kept on one page. story-style.lua uses it for short callouts, so a
 % box title is never left alone at the foot of a page.
 \newtcolorbox{calloutboxkeep}[1][At a glance]{
   enhanced, breakable=false,
-  colback=ncTint!35, colframe=ncPrimary,
-  boxrule=0pt, leftrule=4pt, arc=3pt, outer arc=3pt,
-  left=13pt, right=13pt, top=10pt, bottom=11pt,
-  before skip=10pt, after skip=12pt,
-  fonttitle=\sffamily\bfseries\normalsize\color{ncDark},
-  coltitle=ncDark,
-  title={#1}, attach title to upper={\par\smallskip}
+@NC(callout_style)@
 }
 
 % ---------- Source-map lane explanation blocks ----------
@@ -750,20 +585,7 @@
   title={#2}, attach title to upper={\par\smallskip}
 }
 
-% The author supplies an ordered list. Keep its numbering and allow page breaks.
-\newenvironment{ncstory}{%
-  \par\Needspace{3\baselineskip}\begingroup
-  \setlist[enumerate,1]{leftmargin=1.95em,labelsep=.65em,align=right,
-    font=\sffamily\bfseries\color{ncPrimary},topsep=5pt,itemsep=5pt,parsep=2pt}
-  \def\tightlist{\setlength{\itemsep}{5pt}\setlength{\parskip}{0pt}}
-  \clubpenalty=10000
-}{\par\endgroup}
-% Legacy raw commands keep their supplied number, title, body and optional link.
-\newcommand{\storystep}[4]{%
-  \par\addvspace{5pt}\begingroup\hangindent=1.95em\hangafter=1\noindent
-  \makebox[1.3em][r]{\sffamily\bfseries\color{ncPrimary}#1.}\hspace{.65em}%
-  {\bfseries #2}\enspace #3%
-  \ifstrempty{#4}{}{\enspace{\sffamily\small\color{ncMuted}#4}}\par\endgroup}
+% NC INCLUDE story_list
 
 % A rotated page cannot continue, and a table that is too tall prints below the
 % paper with no warning. Measure the finished box and stop the build with its name.
@@ -800,16 +622,7 @@
 % sized by the per-column table-format the filter computes from actual content
 % (so a Qty column does not reserve currency width and squeeze the text column).
 % Without siunitx it degrades to a weighted right-aligned X column (format ignored).
-\ifncsiunitx
-  \newcolumntype{N}[2]{S[table-format=#2]}
-\else
-  \newcolumntype{N}[2]{>{\hsize=#1\hsize\RaggedLeft\arraybackslash}X}
-\fi
-\arrayrulecolor{ncRule}
-\renewcommand{\arraystretch}{1.20}
-\setlength{\tabcolsep}{7pt}
-\setlength{\LTpre}{8pt}
-\setlength{\LTpost}{10pt}
+% NC INCLUDE numeric_column
 % ---------- Table visual variants ----------
 % Two variants, chosen per-table by the layout filter via a `variant=` attribute
 % (default: editorial). Both keep booktabs rules; they differ only in header fill
@@ -831,23 +644,11 @@
 % ---------- Title page + TOC (fires via redefined \maketitle) ----------
 % Subtitle/author/eyebrow are empty by default; front-matter keys fill them in
 % (injected as \def by metadata.lua).
-\newcommand{\ncsubtitle}{}
-\newcommand{\ncauthor}{}
-\newcommand{\nceyebrow}{}
-\newcommand{\ncorganization}{}
-\newcommand{\ncdocnumber}{}
-\newcommand{\ncconfidential}{}
-\newcommand{\nccontact}{}
+% NC INCLUDE title_defaults
 \newcommand{\ncpalette}{}
 \newif\ifncshowcontents
 \ncshowcontentstrue
-\makeatletter
-\renewcommand{\maketitle}{%
-  \begin{titlepage}
-  \thispagestyle{empty}
-  \pagenumbering{roman}%
-  \begingroup
-  \setlength{\parindent}{0pt}\RaggedRight
+% NC INCLUDE contents_start
   \vspace*{1.4in}
   \ifdefempty{\nceyebrow}{}{%
     {\sffamily\bfseries\small\color{ncPrimary}\addfontfeatures{LetterSpace=10}{\MakeUppercase{\nceyebrow}}\par}%
@@ -891,13 +692,4 @@
       \begin{nccontentsnote}%
         \sffamily\small\color{ncInk}\nccontentsintro
       \end{nccontentsnote}}%
-    \@starttoc{toc}%
-    \clearpage
-    \pagenumbering{arabic}%
-  \else
-    \clearpage
-    \pagenumbering{arabic}%
-  \fi
-}
-\makeatother
-\renewcommand{\contentsname}{Contents}
+% NC INCLUDE contents_tail
