@@ -238,6 +238,13 @@ function Meta(meta)
         end
         local fontdir = dir .. "/fonts/"
         table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncfontdir{\\detokenize{" .. fontdir .. "}}"))
+        table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncartdir{\\detokenize{" .. dir .. "/art/}}"))
+        local art = (clean_scalar(os.getenv("NC_ART")) or clean_scalar(meta.art) or "none"):lower():gsub("%s", "")
+        append_definition(blocks, "ncart", art)
+        local artlayout = (meta.art or clean_scalar(os.getenv("NC_ART"))) and "on" or "off"
+        append_definition(blocks, "ncartlayout", artlayout)
+        local cover = (clean_scalar(meta["cover-plate"]) or "none"):lower():gsub("%s", "")
+        append_definition(blocks, "nccoverplate", cover)
         table.insert(blocks, pandoc.RawBlock("tex", "\\ncledgerfonts"))
         local stages = meta["nc-stages"]
         if stages then

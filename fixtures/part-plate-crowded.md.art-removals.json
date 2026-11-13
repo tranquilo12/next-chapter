@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "removals": [
+    {
+      "id": "crowded-opening",
+      "kind": "plate",
+      "rule": "is within 12 pt of text 'the'"
+    }
+  ]
+}

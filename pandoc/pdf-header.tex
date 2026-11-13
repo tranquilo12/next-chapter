@@ -443,7 +443,7 @@
   \setlength{\fboxsep}{2.5pt}%
   \colorbox{ncPrimary}{\makebox[1.7em][c]{%
     \rule[-0.28em]{0pt}{1.28em}%
-    \textcolor{white}{\sffamily\bfseries #1}\ifdefstring{\ncpalette}{ledger-leaf}{\ncsprigslot{\nccurrentplant}}{}}}%
+    \textcolor{white}{\sffamily\bfseries #1}}}%
   \endgroup}
 
 \titleformat{\section}[hang]
@@ -487,6 +487,19 @@
 % running without the metadata filter.
 \newcommand{\ncfooter}{\thetitle}
 % NC INCLUDE ledger_thresholds
+\renewcommand{\ncplateslot}[1]{%
+  \ifdefstring{\ncartlayout}{on}{\ifdefstring{\ncplateplacement}{margin}{\ifstrempty{#1}{}{%
+    \tikz[remember picture,overlay] \node[anchor=south west,inner sep=0]
+    at ([xshift=457.2bp,yshift=79.2bp]current page.south west)
+    {\ncfullart{\ncartgraphic[width=122bp]{\ncartdir plate-#1.pdf}}};%
+    \tikz[remember picture,overlay] \node[anchor=north west,inner sep=0,text width=122bp]
+    at ([xshift=457.2bp,yshift=75.2bp]current page.south west) {\ncplatecaption{#1}};}}{}}{}}
+\renewcommand{\ncstemslot}[1]{%
+  \ifdim\marginparwidth>0pt\makebox[0pt][l]{\raisebox{9bp}[0pt][0pt]{%
+    \tikz[baseline]{\draw[ncRule,line width=0.4bp] (0,0)--(48bp,0);
+      \foreach \n in {1,...,5}{\ifnum\n=#1\relax
+        \fill[ncCurrent] ({(\n-1)*12bp},0) circle (1.5bp);
+      \else\draw[ncMuted,line width=0.4bp] ({(\n-1)*12bp},0) circle (1.3bp);\fi}}}}\fi}
 \renewcommand{\ncstage}[5]{%
   \par\noindent
   \ifdim\marginparwidth>0pt
@@ -509,6 +522,12 @@
 @NC(footer_center)@
 \renewcommand{\sectionmark}[1]{\markright{#1}}
 \fancypagestyle{plain}{\fancyhf{}@NC(footer_left)@@NC(footer_right)@@NC(footer_center)@\renewcommand{\headrulewidth}{0pt}}
+\fancypagestyle{ncopener}{\fancyhf{}%
+  \fancyhead[R]{\sffamily\footnotesize\color{ncMuted}\rightmark}%
+  @NC(footer_left)@@NC(footer_center)@%
+  \fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage\hspace*{65bp}}%
+  \renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\ncopenerstyle}{\thispagestyle{ncopener}}
 
 % ---------- Chapter navigation strip (front matter `navigation: chapters`) ----------
 % navigation.lua registers each chapter's short name (\ncnavadd) and places
@@ -627,7 +646,7 @@
 \newcommand{\nctocpartwithplant}[2]{%
   \addvspace{4pt}\nopagebreak
   {\sffamily\bfseries\footnotesize\color{ncDark}%
-   \makebox[0pt][r]{\color{ncMuted}\rule{4bp}{4bp}\hspace{5bp}}\MakeUppercase{#1}}\par
+   \makebox[0pt][r]{\ifdefstring{\ncart}{none}{}{\ncartgraphic[width=9bp]{\ncartdir mark-#2.pdf}\hspace{13bp}}}\MakeUppercase{#1}}\par
   \nobreak\vspace{1pt}{\color{ncAccent}\hrule height 1pt}\vspace{2pt}}
 
 % A tinted "how to read this document" note under the Contents title. The text
@@ -789,8 +808,9 @@
   \ifdefempty{\ncorganization}{}{%
     \vspace{0.6em}%
     {\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypenote}{\nclegacyorganization}\color{ncMuted}\ncorganization\par}}
-  \ifdefstring{\ncpalette}{ledger-leaf}{\par\vspace{320bp}}{}%
+  \ifdefstring{\ncpalette}{ledger-leaf}{\nccoverslot}{}%
   \vfill
+  \ifdefstring{\ncpalette}{ledger-leaf}{\nccoveroverlay}{}%
   {\color{ncRule}\rule{\linewidth}{0.9pt}}\par
   \ifdefempty{\ncauthor}{}{%
     \vspace{1.0em}%

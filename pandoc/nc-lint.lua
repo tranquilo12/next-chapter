@@ -51,7 +51,7 @@ local KNOWN_ATTRS = {
     layout = true, maxh = true, title = true, note = true, caption = true,
     alt = true, width = true, variant = true, numeric = true, src = true,
     path = true, tone = true,
-    desc = true, part = true, stage = true, plant = true, pagebreak = true, ["component-index"] = true,
+    desc = true, part = true, stage = true, plant = true, sprig = true, pagebreak = true, ["component-index"] = true,
     reflow = true, ["lint-allow"] = true,
     nav = true, -- short chapter name for the navigation strip
 }
@@ -90,6 +90,7 @@ local function warn(rule, msg) add("warn", rule, msg) end
 -- Front matter `lint-allow: [raw-latex, ...]` waives named rules for a file
 -- (used by the fixture's deliberate raw-LaTeX coverage case).
 local allow = {}
+local ledger_art = false
 local function load_allowlist(meta)
     local a = meta and meta["lint-allow"]
     if not a then return end
@@ -104,6 +105,21 @@ local function allowed(rule) return allow[rule] == true end
 
 -- ---------- Rule: metadata + enums -------------------------------------------
 local function lint_meta(meta)
+    local selected = os.getenv("NC_PALETTE")
+    if not selected or selected == "" then selected = stringify(meta.palette or "") end
+    ledger_art = selected:lower():gsub("%s", "") == "ledger-leaf"
+    if ledger_art and meta.art then
+        local art = stringify(meta.art):lower():gsub("%s", "")
+        if art ~= "full" and art ~= "marks" and art ~= "none" then
+            err("meta-enum", "front-matter 'art' must be full, marks, or none")
+        end
+    end
+    if ledger_art and meta["cover-plate"] then
+        local plate = stringify(meta["cover-plate"]):lower():gsub("%s", "")
+        if plate ~= "cardamom" and plate ~= "pepper" and plate ~= "saffron" and plate ~= "none" then
+            err("meta-enum", "front-matter 'cover-plate' must be cardamom, pepper, saffron, or none")
+        end
+    end
     for _, key in ipairs(REQUIRED_META) do
         local v = meta[key]
         if not v or stringify(v) == "" then
@@ -126,6 +142,12 @@ end
 
 -- ---------- Rule: attributes / enums on a Attr ------------------------------
 local function lint_attr(attr, where)
+    if ledger_art and attr.attributes.plant and attr.attributes.plant ~= "pepper" and attr.attributes.plant ~= "saffron" then
+        err("attr-enum", "'plant=' on " .. where .. " must be pepper or saffron")
+    end
+    if ledger_art and attr.attributes.sprig and attr.attributes.sprig ~= "off" then
+        err("attr-enum", "'sprig=' on " .. where .. " must be off")
+    end
     -- unknown classes
     for _, c in ipairs(attr.classes) do
         if not KNOWN_CLASSES[c] then

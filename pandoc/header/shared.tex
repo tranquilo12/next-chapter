@@ -357,26 +357,55 @@
 % NC END title_defaults
 % NC BLOCK ledger_thresholds
 \newcommand{\nccurrentplant}{}
+\newcommand{\ncsprigstate}{on}
+\newcommand{\ncheadingart}[1]{\gdef\ncsprigstate{#1}}
+\newcommand{\ncplateplacement}{margin}
+\newcommand{\ncpartid}{}
+\newcommand{\ncpartmode}[2]{\gdef\ncplateplacement{#1}\gdef\ncpartid{#2}}
+\newcommand{\ncart}{none}
+\newcommand{\ncartlayout}{off}
+\newcommand{\nccoverplate}{none}
+\newcommand{\ncartdir}{}
+\newcommand{\ncartgraphic}[2][]{\includegraphics[#1]{#2}}
+\newcommand{\ncfullart}[1]{\ifdefstring{\ncart}{full}{#1}{}}
+\newcommand{\nccoverart}{%
+  \ncfullart{\ifdefstring{\nccoverplate}{none}{}{%
+    \ncartgraphic[height=320bp]{\ncartdir plate-\nccoverplate.pdf}}}}
+\newcommand{\nccoverslot}{%
+  \par\vspace{320bp}}
+\newcommand{\nccoveroverlay}{%
+  \makebox[0pt][l]{\hspace{.5\linewidth}\makebox[0pt][c]{\smash{\nccoverart}}}}
+\newcommand{\ncplatecaption}[1]{%
+  {\sffamily\nctypemicro\color{ncMuted}\RaggedRight\setlength{\parskip}{0pt}%
+  \ifstrequal{#1}{pepper}{Plate I\quad\textit{Piper nigrum}\par Black pepper}{%
+  \ifstrequal{#1}{saffron}{Plate II\quad\textit{Crocus sativus}\par Saffron}{}}}}
+\newcommand{\ncinlineplatecaption}[1]{%
+  \makebox[0pt][l]{\hspace*{61bp}\makebox[0pt][c]{%
+    \smash{\raisebox{-4bp}[0pt][0pt]{\parbox[t]{122bp}{\ncplatecaption{#1}}}}}}}
 \newif\ifncindexpage
 \ncindexpagefalse
 \newcommand{\ncplateslot}[1]{\smash{\rlap{}}}
 \newcommand{\ncsprigslot}[1]{\smash{\rlap{}}}
-\newcommand{\ncstemslot}{\smash{\rlap{}}}
+\newcommand{\ncstemslot}[1]{}
+\newcommand{\ncopenerstyle}{}
 \newcommand{\ncthreadlist}{}
 \newcommand{\ncthreaditem}[3]{%
   {\sffamily\nctypemicro\color{ncMuted}#1.\ #2\quad\pageref*{#3}\par}}
 \newcommand{\ncpartband}[3]{%
   \gdef\nccurrentplant{#3}%
+  \ifdefstring{\ncartlayout}{on}{\ncopenerstyle}{}%
   \par\noindent\makebox[0pt][l]{%
     \hspace*{\dimexpr(\paperwidth-\textwidth)/2-1in-\hoffset-\oddsidemargin\relax}%
     \parbox{\textwidth}{\centering\sffamily\nctypemicro\color{ncMuted}#1\par
       {\ncdisplay\nctypepart\color{ncDark}#2\par}%
       {\color{ncAccent}\rule{0.75\linewidth}{0.8bp}}\ncplateslot{#3}}}%
   \rule{0pt}{58bp}\par
-  \nctaggedplate{#3}}
-\newcommand{\nctaggedplate}[1]{}
+  \nctaggedplate{#3}\ifdefstring{\ncartlayout}{on}{\clearpage}{}}
+\newcommand{\nctaggedplate}[1]{%
+  \ifdefstring{\ncartlayout}{on}{\ifstrempty{#1}{}{\par\noindent\hypertarget{ncplateanchor-\ncpartid}{}\makebox[\textwidth][c]{\rule{0pt}{308bp}%
+    \makebox[122bp][l]{\ifdefstring{\ncplateplacement}{inflow}{\ncinlineplatecaption{#1}\ncfullart{\ncartgraphic[height=288bp]{\ncartdir plate-#1.pdf}}}{}}}\par}}{}}
 \newcommand{\ncstageline}[3]{%
-  {\sffamily\nctypemicro\color{ncMuted}Stage #1 of #2: #3\ncstemslot}}
+  {\sffamily\nctypemicro\color{ncMuted}\ncstemslot{#1}Stage #1 of #2: #3}}
 \newcommand{\ncstage}[5]{%
   \par\noindent\ncstageline{#1}{#2}{#3}\par
   \ifstrempty{#4}{}{\noindent{\sffamily\nctypenote
@@ -386,7 +415,9 @@
     \hyperref[#1]{Next stage: #2, page \pageref*{#1}}}\par}
 \newcommand{\ncindexentry}[2]{%
   \global\ncindexpagetrue{\sffamily\nctypemicro\hyperref[#1]{#2, page \pageref*{#1}}}\quad}
-\newcommand{\nctailpieceslot}{\par\noindent\hfill\rule{0pt}{72bp}\hfill\mbox{}\par}
+\newcommand{\nctailpieceslot}{\par\vspace{14bp}\noindent\hypertarget{nctailanchor}{}\hfill\rule{0pt}{72bp}%
+  \makebox[0pt][c]{\ncfullart{\ncartgraphic[height=72bp]{\ncartdir tailpiece.pdf}}}%
+  \hfill\mbox{}\par}
 % NC END ledger_thresholds
 % NC BLOCK contents_start
 \makeatletter

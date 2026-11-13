@@ -108,6 +108,23 @@ Rules:
 
 ## 3. Sections and headings
 
+### Ledger & Leaf art
+
+Set `palette: ledger-leaf` to select the look. Set `art: full` to show art. Set `art: none` to omit it. The key also accepts `marks`.
+
+Set `cover-plate: cardamom` to select the cover plate. Set `plant="pepper"` or `plant="saffron"` on a Part heading. The Part plate uses that plant. The fallback puts the plate on a dedicated opener page. Section sprigs stay off until the owner makes a decision.
+
+The Part caption stays visible when you select `art: none`. This keeps the text positions equal between the two builds.
+
+For a Tectonic build, compare the art PDF with its art-free build:
+
+```sh
+NC_ART=none ./build-pdf.sh report.md report-plain.pdf
+.venv/bin/python scripts/check_art.py report.pdf report-plain.pdf --source report.md
+```
+
+The check writes `report.md.art-removals.json` when a margin plate fails. The next build puts that plate below the title band. QA prints each removal and its rule. Keep the removal file with the source. Do not edit a removal without a new check.
+
 | Markdown | Renders as |
 |----------|------------|
 | `## Title {#id}` | A **numbered section** — paprika number chip + saffron rule. The only level in the table of contents. |
