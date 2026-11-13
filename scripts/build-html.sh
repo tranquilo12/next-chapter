@@ -2,7 +2,7 @@
 #
 # nc-html — render a Next Chapter Markdown document to a self-contained HTML preview.
 #
-#   ./scripts/build-html.sh [--check] <input.md> [output.html] [asset-dir]
+#   ./scripts/build-html.sh [--check] [--palette NAME] <input.md> [output.html] [asset-dir]
 #
 # The HTML preview is a supported SECONDARY artifact (the PDF is primary). It is
 # produced by a second pandoc invocation through the SAME defaults file and the
@@ -24,12 +24,15 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEFAULTS_FILE="$ROOT_DIR/defaults/next-chapter.yaml"
 
 CHECK=0
+PALETTE_OPT="${NC_PALETTE:-}"
 declare -a POS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --check) CHECK=1; shift ;;
+        --palette) [ $# -ge 2 ] || exit 2; PALETTE_OPT="$2"; shift 2 ;;
+        --palette=*) PALETTE_OPT="${1#*=}"; shift ;;
         -h|--help)
-            echo "Usage: build-html.sh [--check] <input.md> [output.html] [asset-dir]" >&2
+            echo "Usage: build-html.sh [--check] [--palette NAME] <input.md> [output.html] [asset-dir]" >&2
             exit 2 ;;
         --) shift; while [ $# -gt 0 ]; do POS+=("$1"); shift; done ;;
         -*) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -38,6 +41,11 @@ while [ $# -gt 0 ]; do
 done
 
 [ ${#POS[@]} -ge 1 ] || { echo "Usage: build-html.sh [--check] <input.md> [output.html] [asset-dir]" >&2; exit 2; }
+case "$PALETTE_OPT" in
+    ''|default|nc-default|conservative) ;;
+    *) echo "Unknown palette: $PALETTE_OPT" >&2; exit 2 ;;
+esac
+export NC_PALETTE="$PALETTE_OPT"
 INPUT_PATH="${POS[0]}"
 [ -f "$INPUT_PATH" ] || { echo "Input not found: $INPUT_PATH" >&2; exit 1; }
 OUTPUT_PATH="${POS[1]:-${INPUT_PATH%.*}.html}"
@@ -45,11 +53,8 @@ ASSET_DIR="${POS[2]:-$(dirname "$OUTPUT_PATH")/html-assets}"
 
 command -v pandoc >/dev/null 2>&1 || { echo "Missing required command: pandoc" >&2; exit 1; }
 
-# The palette of a document: its front-matter 'palette' key, normalised as
-# metadata.lua does (lower case, no spaces). No key, or a name without palette
-# files in pandoc/, gives "default". The LaTeX header also uses the default
-# colors for an unknown name. scripts/gen_tokens.py writes the palette files;
-# this function only reads them.
+# The front-matter palette is normalised as metadata.lua does. The default and
+# nc-default names select the same generated files.
 front_matter_palette() {
     local template name
     template="$(mktemp)"
@@ -57,15 +62,23 @@ front_matter_palette() {
     name="$(pandoc "$1" --from markdown --to plain --template "$template" 2>/dev/null \
         | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" || name=""
     rm -f "$template"
-    case "$name" in ''|*[!a-z0-9-]*) name="default" ;; esac
-    { [ -f "$2/mermaid-config-$name.json" ] && [ -f "$2/preview-$name.css" ]; } || name="default"
+    case "$name" in
+        ''|default|nc-default) name="default" ;;
+        conservative) ;;
+        *) echo "Unknown palette: $name" >&2; return 2 ;;
+    esac
     printf '%s\n' "$name"
 }
 
 mkdir -p "$(dirname "$OUTPUT_PATH")" "$ASSET_DIR"
 export NC_SOURCE_DIR="$(cd "$(dirname "$INPUT_PATH")" && pwd -P)"
 export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
-PALETTE="$(front_matter_palette "$INPUT_PATH" "$ROOT_DIR/pandoc")"
+if [ -n "$PALETTE_OPT" ]; then
+    PALETTE="$PALETTE_OPT"
+    [ "$PALETTE" != nc-default ] || PALETTE=default
+else
+    PALETTE="$(front_matter_palette "$INPUT_PATH" "$ROOT_DIR/pandoc")" || exit 2
+fi
 CSS_FILE="$ROOT_DIR/pandoc/preview-$PALETTE.css"
 export NC_MERMAID_CONFIG="$ROOT_DIR/pandoc/mermaid-config-$PALETTE.json"
 export NC_TOOLKIT_DIR="$ROOT_DIR"
