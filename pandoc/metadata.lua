@@ -1,3 +1,6 @@
+package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
+local common = require("nc-common")
+
 -- metadata.lua
 -- Inject Next Chapter document metadata into the LaTeX stream using a single pandoc
 -- channel: this script adds the shared header include plus all metadata-based
@@ -21,23 +24,7 @@ local function clean_scalar(value)
     return text
 end
 
-local function latex_escape(value)
-    local replacements = {
-        ["\\"] = "\\textbackslash{}",
-        ["&"] = "\\&",
-        ["%"] = "\\%",
-        ["#"] = "\\#",
-        ["$"] = "\\$",
-        ["^"] = "\\textasciicircum{}",
-        ["~"] = "\\textasciitilde{}",
-        ["_"] = "\\_",
-        ["{"] = "\\{",
-        ["}"] = "\\}",
-    }
-    return value:gsub("[\\&%%#_%{%}%^~%$]", function(ch)
-        return replacements[ch] or ch
-    end)
-end
+local latex_escape = common.escape
 
 local function script_dir()
     local source = debug.getinfo(1, "S").source

@@ -1,3 +1,6 @@
+package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
+local common = require("nc-common")
+
 -- story-style.lua
 -- Consistent styling for the repeating Epic/Story structure and callouts.
 --   * strips redundant manual "N." numbering from top-level section titles
@@ -25,19 +28,7 @@ end
 local stringify = pandoc.utils.stringify
 
 -- ---------- Deprecation channel (visible in build stderr) --------------------
-local function log_warn(msg)
-    if pandoc.log and pandoc.log.warn then
-        pandoc.log.warn(msg)
-    else
-        io.stderr:write("[nc/story-style] " .. msg .. "\n")
-    end
-end
-local warned = {}
-local function warn_once(key, msg)
-    if warned[key] then return end
-    warned[key] = true
-    log_warn(msg)
-end
+local warn_once = common.warning_channel("[nc/story-style] ")
 
 local STORY_LABELS = {
     ["Tasks"] = true,
@@ -72,17 +63,7 @@ local seen_section = false
 -- Missing the native form is what stranded diagram-led section headings on a
 -- near-blank page above their figure — this filter must recognise the SAME set
 -- of blocks the pull in mermaid-to-pdf.lua does.
-local function is_native_diagram_figure(b)
-    if b.t ~= "Figure" then return false end
-    local img
-    for _, blk in ipairs(b.content) do
-        pandoc.walk_block(blk, { Image = function(im) if not img then img = im end end })
-    end
-    if not img then return false end
-    local layout = img.attributes and img.attributes.layout
-    if layout and layout ~= "" then return true end
-    return img.src ~= nil and img.src:find("diagram%-assets") ~= nil
-end
+local is_native_diagram_figure = common.is_native_diagram_figure
 
 local function is_diagram_block(b)
     if not b then return false end
@@ -105,14 +86,7 @@ local CALLOUT_KEEP_CHARS = 900
 local TAGGED = os.getenv("NC_PROFILE") == "accessible"
 local TAGGED_HEADING_RESERVE = "\\Needspace{16\\baselineskip}"
 
-local function tex_escape(s)
-    local map = {
-        ["\\"] = "\\textbackslash{}", ["{"] = "\\{", ["}"] = "\\}",
-        ["$"] = "\\$", ["&"] = "\\&", ["#"] = "\\#", ["%"] = "\\%",
-        ["_"] = "\\_", ["^"] = "\\textasciicircum{}", ["~"] = "\\textasciitilde{}",
-    }
-    return (s:gsub("[\\{}%$&#%%_%^~]", function(c) return map[c] end))
-end
+local tex_escape = common.escape
 
 -- Para/Plain that is exactly one Strong span -> its text, else nil
 local function bold_only_label(block)
@@ -375,10 +349,10 @@ local function scan_deprecated(doc)
     })
 end
 
-function Pandoc(doc)
+return { { Pandoc = function(doc)
     scan_deprecated(doc)
     -- Convert semantic asides before block processing (inline pass).
     doc = doc:walk({ Span = aside_span })
     doc.blocks = process(doc.blocks)
     return doc
-end
+end } }

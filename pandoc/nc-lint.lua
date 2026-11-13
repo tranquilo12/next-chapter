@@ -1,3 +1,6 @@
+package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
+local common = require("nc-common")
+
 -- nc-lint.lua
 -- The Next Chapter dialect linter, run as a Lua filter over the EXACT production AST.
 --
@@ -168,7 +171,7 @@ local function record_id(id, kind, context)
     end
 end
 
-local function heading_text(h) return stringify(h) end
+local heading_text = common.heading_text
 
 local function lint_heading(h)
     local txt = heading_text(h)
@@ -217,13 +220,7 @@ local function lint_raw(fmt, text, is_block)
     end
 end
 
-local function figure_image(fig)
-    local img
-    for _, blk in ipairs(fig.content) do
-        pandoc.walk_block(blk, { Image = function(im) if not img then img = im end end })
-    end
-    return img
-end
+local figure_image = common.figure_image
 
 local function lint_figure(fig)
     record_id(fig.identifier, "figure", "figure")
@@ -371,7 +368,7 @@ local function report_and_exit()
     os.exit(n_err > 0 and 1 or 0)
 end
 
-function Pandoc(doc)
+return { { Pandoc = function(doc)
     load_allowlist(doc.meta)
     lint_meta(doc.meta)
     doc:walk({
@@ -391,4 +388,4 @@ function Pandoc(doc)
     })
     report_and_exit()
     return doc
-end
+end } }

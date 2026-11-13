@@ -1,3 +1,6 @@
+package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
+local common = require("nc-common")
+
 -- navigation.lua — the chapter navigation strip (opt-in).
 --
 -- With front matter `navigation: chapters`, every page header lists all
@@ -13,21 +16,14 @@
 
 local stringify = pandoc.utils.stringify
 
-local function tex_escape(s)
-    local map = {
-        ["\\"] = "\\textbackslash{}", ["{"] = "\\{", ["}"] = "\\}",
-        ["$"] = "\\$", ["&"] = "\\&", ["#"] = "\\#", ["%"] = "\\%",
-        ["_"] = "\\_", ["^"] = "\\textasciicircum{}", ["~"] = "\\textasciitilde{}",
-    }
-    return (s:gsub("[\\{}%$&#%%_%^~]", function(c) return map[c] end))
-end
+local tex_escape = common.escape
 
 local function enabled(meta)
     if not meta.navigation then return false end
     return stringify(meta.navigation):lower():gsub("%s", "") == "chapters"
 end
 
-function Pandoc(doc)
+return { { Pandoc = function(doc)
     if FORMAT ~= "latex" or not enabled(doc.meta) then
         return nil
     end
@@ -59,4 +55,4 @@ function Pandoc(doc)
     table.insert(out, 1, pandoc.RawBlock("latex", table.concat(setup, "\n")))
     doc.blocks = out
     return doc
-end
+end } }

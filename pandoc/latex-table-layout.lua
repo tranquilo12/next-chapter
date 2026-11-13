@@ -1,3 +1,6 @@
+package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
+local common = require("nc-common")
+
 -- latex-table-layout.lua
 -- Render pipe/grid tables as robust, auto-wrapping tables with an automatic
 -- text-width/full-width policy. Fixes the previous zero-width column collapse:
@@ -19,19 +22,7 @@ end
 local stringify = pandoc.utils.stringify
 
 -- ---------- Deprecation channel (visible in build stderr) --------------------
-local function log_warn(msg)
-    if pandoc.log and pandoc.log.warn then
-        pandoc.log.warn(msg)
-    else
-        io.stderr:write("[nc/table] " .. msg .. "\n")
-    end
-end
-local warned = {}
-local function warn_once(key, msg)
-    if warned[key] then return end
-    warned[key] = true
-    log_warn(msg)
-end
+local warn_once = common.warning_channel("[nc/table] ")
 
 -- Native table width attribute ("text" | "full"), or nil.
 local function native_width(tbl)
@@ -102,67 +93,12 @@ local function native_numeric(tbl, ncols)
     return set
 end
 
-local function latex_escape(s)
-    local map = {
-        ["\\"] = "\\textbackslash{}", ["{"] = "\\{", ["}"] = "\\}",
-        ["$"] = "\\$", ["&"] = "\\&", ["#"] = "\\#", ["%"] = "\\%",
-        ["_"] = "\\_", ["^"] = "\\textasciicircum{}", ["~"] = "\\textasciitilde{}",
-    }
-    return (s:gsub("[\\{}%$&#%%_%^~]", function(c) return map[c] end))
-end
-
-local function blocks_latex(blocks)
-    local s = pandoc.write(pandoc.Pandoc(blocks), "latex")
-    return s:gsub("%s+$", "")
-end
-
-local function attr_value(block, key)
-    return block.attributes and block.attributes[key] or nil
-end
-
-local function is_figure_meta(block)
-    return block
-        and block.t == "Div"
-        and block.classes
-        and block.classes:includes("figure-meta")
-end
-
-local function figure_meta(block)
-    if not is_figure_meta(block) then return nil end
-    local body = block.content or {}
-    if #body == 0 then body = nil end
-    local title = attr_value(block, "title")
-    if title == "" then title = nil end
-    local note = attr_value(block, "note")
-    if note == "" then note = nil end
-    local width = attr_value(block, "width")
-    if width == "" then width = nil end
-    return {
-        title = title,
-        note = note,
-        body = body,
-        width = width,
-    }
-end
-
-local function figure_title(title, note, fallback)
-    local shown = title
-    if (not shown or shown == "") and note then shown = fallback end
-    if not shown then return nil end
-    if note and note ~= "" then
-        return pandoc.RawBlock("latex", "\\ncfiguretitlewithnote{"
-            .. latex_escape(note)
-            .. "}{" .. latex_escape(shown) .. "}")
-    end
-    return pandoc.RawBlock("latex", "\\ncfiguretitle{" .. latex_escape(shown) .. "}")
-end
-
-local function figure_explanation(blocks)
-    if not blocks or #blocks == 0 then return nil end
-    return pandoc.RawBlock("latex", "\\begin{ncfigureexplanation}\n"
-        .. blocks_latex(blocks)
-        .. "\n\\end{ncfigureexplanation}")
-end
+local latex_escape = common.escape
+local blocks_latex = common.blocks_latex
+local is_figure_meta = common.is_figure_meta
+local figure_meta = common.figure_meta
+local figure_title = common.figure_title_block
+local figure_explanation = common.figure_explanation
 
 -- Insert break opportunities inside long URL-ish tokens (domains, paths) so
 -- they wrap instead of overflowing the column edge.
@@ -1084,7 +1020,7 @@ end
 -- `.figure-meta` block after it. A needspace sized to the table keeps a table
 -- that fits from spilling and repeating its header row; a table that is too
 -- tall to fit is allowed to span (header repeat is correct there).
-function Pandoc(doc)
+return { { Pandoc = function(doc)
     DOCUMENT_PAPER = doc.meta.paper and stringify(doc.meta.paper) or nil
     TABLE_FLOW = doc.meta.tables ~= nil
         and stringify(doc.meta.tables):lower():gsub("%s", "") == "flow"
@@ -1182,4 +1118,4 @@ function Pandoc(doc)
     end
     doc.blocks = out
     return doc
-end
+end } }
