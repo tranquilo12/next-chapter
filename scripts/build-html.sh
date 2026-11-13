@@ -22,6 +22,7 @@ set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEFAULTS_FILE="$ROOT_DIR/defaults/next-chapter.yaml"
+source "$ROOT_DIR/scripts/lib.sh" || exit 1   # require_cmd, front_matter_palette
 
 CHECK=0
 PALETTE_OPT="${NC_PALETTE:-}"
@@ -51,24 +52,7 @@ INPUT_PATH="${POS[0]}"
 OUTPUT_PATH="${POS[1]:-${INPUT_PATH%.*}.html}"
 ASSET_DIR="${POS[2]:-$(dirname "$OUTPUT_PATH")/html-assets}"
 
-command -v pandoc >/dev/null 2>&1 || { echo "Missing required command: pandoc" >&2; exit 1; }
-
-# The front-matter palette is normalised as metadata.lua does. The default and
-# nc-default names select the same generated files.
-front_matter_palette() {
-    local template name
-    template="$(mktemp)"
-    printf '%s\n' '$palette$' > "$template"
-    name="$(pandoc "$1" --from markdown --to plain --template "$template" 2>/dev/null \
-        | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" || name=""
-    rm -f "$template"
-    case "$name" in
-        ''|default|nc-default) name="default" ;;
-        conservative) ;;
-        *) echo "Unknown palette: $name" >&2; return 2 ;;
-    esac
-    printf '%s\n' "$name"
-}
+require_cmd pandoc
 
 mkdir -p "$(dirname "$OUTPUT_PATH")" "$ASSET_DIR"
 export NC_SOURCE_DIR="$(cd "$(dirname "$INPUT_PATH")" && pwd -P)"

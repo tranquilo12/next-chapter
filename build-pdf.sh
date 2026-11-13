@@ -14,6 +14,7 @@ set -euo pipefail
 TOOLKIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PANDOC_DIR="$TOOLKIT_DIR/pandoc"
 DEFAULTS_FILE="$TOOLKIT_DIR/defaults/next-chapter.yaml"
+source "$TOOLKIT_DIR/scripts/lib.sh" || exit 1   # require_cmd, front_matter_palette
 
 usage() {
     cat >&2 <<EOF
@@ -102,9 +103,6 @@ if [ -n "$PAPER_OPT" ]; then
     esac
 fi
 
-require_cmd() {
-    command -v "$1" >/dev/null 2>&1 || { echo "Missing required command: $1" >&2; exit 1; }
-}
 require_cmd pandoc
 
 # Engine selection. Explicit --engine always wins. Otherwise the default
@@ -241,23 +239,6 @@ EOF
     fi
     echo "  fonts   : Libertinus Serif/Sans/Display embedded under '$engine'" >&2
     return 0
-}
-
-# The front-matter palette is normalised as metadata.lua does. The default and
-# nc-default names select the same generated files.
-front_matter_palette() {
-    local template name
-    template="$(mktemp)"
-    printf '%s\n' '$palette$' > "$template"
-    name="$(pandoc "$1" --from markdown --to plain --template "$template" 2>/dev/null \
-        | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" || name=""
-    rm -f "$template"
-    case "$name" in
-        ''|default|nc-default) name="default" ;;
-        conservative) ;;
-        *) echo "Unknown palette: $name" >&2; return 2 ;;
-    esac
-    printf '%s\n' "$name"
 }
 
 mkdir -p "$(dirname "$OUTPUT_PATH")" "$ASSET_DIR"
