@@ -61,7 +61,7 @@ The table shows a small set of values and their sum. The total row has the same 
 
 The figure uses a caption and alternative text. The caption states the subject of the figure.
 
-![A controlled process state model with routes for rework and review.](../docs/diagram-assets/main-state-model.pdf){#fig-specimen alt="A process state model with review and rework routes." layout="portrait" maxh="0.72"}
+![A procurement, finance, and evidence loop.](../docs/diagram-assets/main-procurement-loop.pdf){#fig-specimen alt="A procurement, finance, and evidence loop from operational need to invoice." layout="portrait" maxh="0.72"}
 
 ::: {.pagebreak}
 :::
