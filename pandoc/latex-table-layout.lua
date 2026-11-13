@@ -103,10 +103,12 @@ local function native_numeric(tbl, ncols)
 end
 
 local function latex_escape(s)
-    return s:gsub("\\", "\\textbackslash{}")
-        :gsub("([%%$&#_{}])", "\\%1")
-        :gsub("~", "\\textasciitilde{}")
-        :gsub("%^", "\\textasciicircum{}")
+    local map = {
+        ["\\"] = "\\textbackslash{}", ["{"] = "\\{", ["}"] = "\\}",
+        ["$"] = "\\$", ["&"] = "\\&", ["#"] = "\\#", ["%"] = "\\%",
+        ["_"] = "\\_", ["^"] = "\\textasciicircum{}", ["~"] = "\\textasciitilde{}",
+    }
+    return (s:gsub("[\\{}%$&#%%_%^~]", function(c) return map[c] end))
 end
 
 local function blocks_latex(blocks)
