@@ -1,10 +1,79 @@
+% NC BLOCK design_tokens
+% BEGIN GENERATED DESIGN TOKENS
+\newcommand{\nclegacynormal}{\fontsize{10pt}{12pt}\selectfont}
+\newcommand{\nclegacysmall}{\fontsize{9pt}{11pt}\selectfont}
+\newcommand{\nclegacyfootnote}{\fontsize{8pt}{9.5pt}\selectfont}
+\newcommand{\nclegacyscript}{\fontsize{7pt}{8pt}\selectfont}
+\newcommand{\nclegacysection}{\fontsize{17.28pt}{22pt}\selectfont}
+\newcommand{\nclegacysubsection}{\fontsize{13.5pt}{15.5pt}\selectfont}
+\newcommand{\nclegacytitle}{\fontsize{36pt}{44pt}\selectfont}
+\newcommand{\nclegacyaccessibletitle}{\fontsize{34pt}{42pt}\selectfont}
+\newcommand{\nclegacysubtitle}{\fontsize{14pt}{17pt}\selectfont}
+\newcommand{\nclegacyorganization}{\fontsize{11pt}{13pt}\selectfont}
+\newcommand{\nclegacyauthor}{\fontsize{12.5pt}{15pt}\selectfont}
+\newcommand{\nctypemicro}{\fontsize{7.5bp}{10bp}\selectfont}
+\newcommand{\nctypenote}{\fontsize{8.5bp}{11.5bp}\selectfont}
+\newcommand{\nctypebody}{\fontsize{10.5bp}{15bp}\selectfont}
+\newcommand{\nctypelead}{\fontsize{12bp}{16bp}\selectfont}
+\newcommand{\nctypesection}{\fontsize{17bp}{21bp}\selectfont}
+\newcommand{\nctypepart}{\fontsize{24bp}{28bp}\selectfont}
+\newcommand{\nctypetitle}{\fontsize{36bp}{42bp}\selectfont}
+\newcommand{\nctypetable}{\fontsize{9.5bp}{13bp}\selectfont}
+\expandafter\def\csname nclayouttextstart\endcsname{72.0bp}
+\expandafter\def\csname nclayouttextend\endcsname{435.6bp}
+\expandafter\def\csname nclayoutmarginstart\endcsname{457.2bp}
+\expandafter\def\csname nclayoutmarginend\endcsname{579.6bp}
+\expandafter\def\csname nclayoutlivestart\endcsname{72.0bp}
+\expandafter\def\csname nclayoutliveend\endcsname{712.8bp}
+\expandafter\def\csname nclayoutband\endcsname{18bp}
+\expandafter\def\csname nclayoutclearance\endcsname{12bp}
+\expandafter\def\csname nclayoutletterheight\endcsname{792bp}
+\expandafter\def\csname nccentrepaper\endcsname{306bp}
+\expandafter\def\csname nccentrefullframe\endcsname{325.8bp}
+\expandafter\def\csname nccentretext\endcsname{253.8bp}
+\expandafter\def\csname nclegacytextstart\endcsname{72.0bp}
+\expandafter\def\csname nclegacytextend\endcsname{435.6bp}
+\expandafter\def\csname nclegacymarginstart\endcsname{457.2bp}
+\expandafter\def\csname nclegacymarginend\endcsname{579.6bp}
+\expandafter\def\csname nclegacylivestart\endcsname{72.0bp}
+\expandafter\def\csname nclegacyliveend\endcsname{712.8bp}
+% END GENERATED DESIGN TOKENS
+\AtBeginDocument{%
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \renewcommand{\baselinestretch}{1}%
+    \renewcommand{\normalsize}{\nctypebody}%
+    \renewcommand{\small}{\nctypenote}%
+    \renewcommand{\footnotesize}{\nctypenote}%
+    \renewcommand{\scriptsize}{\nctypemicro}%
+    \renewcommand{\tiny}{\nctypemicro}%
+    \renewcommand{\large}{\nctypelead}%
+    \renewcommand{\Large}{\nctypesection}%
+    \renewcommand{\LARGE}{\nctypesection}%
+    \renewcommand{\huge}{\nctypepart}%
+    \renewcommand{\Huge}{\nctypetitle}%
+    \normalsize
+  }{}%
+}
+\newcommand{\ncapplyledgerlayout}{%
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \setlength{\oddsidemargin}{\dimexpr\csname nclayouttextstart\endcsname-1in\relax}%
+    \setlength{\evensidemargin}{\oddsidemargin}%
+    \setlength{\textwidth}{\dimexpr\csname nclayouttextend\endcsname-\csname nclayouttextstart\endcsname\relax}%
+    \setlength{\marginparsep}{\dimexpr\csname nclayoutmarginstart\endcsname-\csname nclayouttextend\endcsname\relax}%
+    \setlength{\marginparwidth}{\dimexpr\csname nclayoutmarginend\endcsname-\csname nclayoutmarginstart\endcsname\relax}%
+    \setlength{\topmargin}{\dimexpr\csname nclayoutlivestart\endcsname-1in-\voffset-\headheight-\headsep\relax}%
+    \setlength{\textheight}{\dimexpr\paperheight-\csname nclayoutletterheight\endcsname+\csname nclayoutliveend\endcsname-\csname nclayoutlivestart\endcsname\relax}%
+    \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}%
+  }{}%
+}
+% NC END design_tokens
 % NC BLOCK libertinus_serif
 \newcommand{\ncledgerfonts}{%
-  \setmainfont{LibertinusSerif-Regular.otf}[Path=\ncfontdir,ItalicFont=LibertinusSerif-Italic.otf,BoldFont=LibertinusSerif-Bold.otf,BoldItalicFont=LibertinusSerif-BoldItalic.otf,Numbers=OldStyle]%
-  \setsansfont{LibertinusSans-Regular.otf}[Path=\ncfontdir,ItalicFont=LibertinusSans-Italic.otf,BoldFont=LibertinusSans-Bold.otf]%
-  \renewfontfamily\ncserif{LibertinusSerif-Regular.otf}[Path=\ncfontdir,ItalicFont=LibertinusSerif-Italic.otf,BoldFont=LibertinusSerif-Bold.otf,BoldItalicFont=LibertinusSerif-BoldItalic.otf]%
-  \renewfontfamily\ncdisplay{LibertinusSerifDisplay-Regular.otf}[Path=\ncfontdir,AutoFakeBold=2.5]%
-  \newfontfamily\ncinitial{LibertinusSerifInitials-Regular.otf}[Path=\ncfontdir]%
+  \setmainfont{LibertinusSerif-Regular.otf}[Path=\ncfontdir,Scale=1,ItalicFont=LibertinusSerif-Italic.otf,BoldFont=LibertinusSerif-Bold.otf,BoldItalicFont=LibertinusSerif-BoldItalic.otf,Numbers=OldStyle]%
+  \setsansfont{LibertinusSans-Regular.otf}[Path=\ncfontdir,Scale=1,ItalicFont=LibertinusSans-Italic.otf,BoldFont=LibertinusSans-Bold.otf]%
+  \renewfontfamily\ncserif{LibertinusSerif-Regular.otf}[Path=\ncfontdir,Scale=1,ItalicFont=LibertinusSerif-Italic.otf,BoldFont=LibertinusSerif-Bold.otf,BoldItalicFont=LibertinusSerif-BoldItalic.otf]%
+  \renewfontfamily\ncdisplay{LibertinusSerifDisplay-Regular.otf}[Path=\ncfontdir,Scale=1,AutoFakeBold=2.5]%
+  \newfontfamily\ncinitial{LibertinusSerifInitials-Regular.otf}[Path=\ncfontdir,Scale=1]%
 }
 \IfFontExistsTF{Libertinus Serif}{%
   \newfontfamily\ncserif{Libertinus Serif}%
@@ -275,7 +344,7 @@
 \fancyfoot[C]{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}
 % NC END footer_center
 % NC INLINE section_font
-\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}
+\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}
 % NC END section_font
 % NC INLINE section_rule
 {\vspace{2pt}{\color{ncAccent}\titlerule[1.4pt]}}

@@ -42,6 +42,7 @@
                        % path); a graphicx wrapper, tagging-neutral.
 \usepackage{etoolbox}
 \usepackage{fontspec}
+% NC INCLUDE design_tokens
 % Long table column labels after a page break: the same block as pdf-header.tex.
 % The labels repeat only on a page that comes after the start of their table.
 % NC INCLUDE longtable_marks
@@ -199,10 +200,10 @@
 \makeatletter
 \renewcommand{\section}{\@startsection{section}{1}{\z@}%
   {1.7\baselineskip}{0.7\baselineskip}%
-  {\ncserif\LARGE\bfseries\color{ncDark}}}
+  {\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection}{\ncserif\LARGE\bfseries}\color{ncDark}}}
 \renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
   {1.15\baselineskip}{0.35\baselineskip}%
-  {\sffamily\large\bfseries\color{ncDark}}}
+  {\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\large}\bfseries\color{ncDark}}}
 \renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}%
   {0.8\baselineskip}{0.25\baselineskip}%
   {\sffamily\normalsize\bfseries\color{ncPrimary}}}
@@ -356,8 +357,8 @@
 % Force the editorial variant on the accessible path (booktabs rules, no header
 % fill, no zebra) — the tagging-friendlier of the two Phase 3 variants.
 \newcommand{\nctablevariant}{editorial}
-\newcommand{\ncheadcell}[1]{\textcolor{white}{\sffamily\bfseries\small #1}}
-\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\sffamily\bfseries\small #1}}
+\newcommand{\ncheadcell}[1]{\textcolor{white}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}
+\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}
 \newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
 
 % ---------- Front-matter macro defaults + simplified tagged title page ----------
@@ -371,7 +372,7 @@
 % NC INCLUDE contents_start
   \vspace*{1.2in}
   \ifdefempty{\nceyebrow}{}{%
-    {\sffamily\bfseries\small\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
+    {\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=10}}{\small}\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
     \vspace{0.75em}}
   \ifdefempty{\ncconfidential}{}{%
     {\sffamily\bfseries\footnotesize\color{ncPrimary}\MakeUppercase{\ncconfidential}\par}%
@@ -379,14 +380,14 @@
   \ifdefempty{\ncdocnumber}{}{%
     {\sffamily\footnotesize\color{ncMuted}\ncdocnumber\par}\vspace{0.6em}}
   {\color{ncAccent}\rule{\linewidth}{2.6pt}}\par\vspace{1.0em}
-  {\ncdisplay\bfseries\fontsize{34}{42}\selectfont\color{ncDark}\thetitle\par}
+  {\ncdisplay\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypetitle}{\nclegacyaccessibletitle}\color{ncDark}\thetitle\par}
   \ifdefempty{\ncsubtitle}{}{%
-    \vspace{0.9em}{\itshape\fontsize{14}{17}\selectfont\color{ncMuted}\ncsubtitle\par}}
+    \vspace{0.9em}{\itshape\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubtitle}\color{ncMuted}\ncsubtitle\par}}
   \ifdefempty{\ncorganization}{}{%
-    \vspace{0.6em}{\sffamily\fontsize{11}{13}\selectfont\color{ncMuted}\ncorganization\par}}
+    \vspace{0.6em}{\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypenote}{\nclegacyorganization}\color{ncMuted}\ncorganization\par}}
   \vspace{1.4em}{\color{ncRule}\rule{\linewidth}{0.9pt}}\par
   \ifdefempty{\ncauthor}{}{%
-    \vspace{1.0em}{\sffamily\bfseries\fontsize{12.5}{15}\selectfont\color{ncInk}\ncauthor\par}}
+    \vspace{1.0em}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacyauthor}\color{ncInk}\ncauthor\par}}
   \vspace{0.4em}{\sffamily\normalsize\color{ncMuted}\thedate\par}
   \ifdefempty{\nccontact}{}{%
     \vspace{0.6em}{\sffamily\footnotesize\color{ncMuted}\nccontact\par}}
@@ -403,3 +404,4 @@
     \ifdefempty{\nccontentsintro}{}{%
       \begin{nccontentsnote}\nccontentsintro\end{nccontentsnote}}%
 % NC INCLUDE contents_tail
+\AtBeginDocument{\ncapplyledgerlayout}

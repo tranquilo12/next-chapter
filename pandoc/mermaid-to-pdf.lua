@@ -29,6 +29,7 @@ if FORMAT ~= "latex" and not IS_HTML then
 end
 
 local stringify = pandoc.utils.stringify
+local LEDGER = false
 local sep = package.config:sub(1, 1)
 local asset_dir = os.getenv("NC_MERMAID_ASSET_DIR") or "build/pdf-assets"
 local config_path = os.getenv("NC_MERMAID_CONFIG")
@@ -521,10 +522,11 @@ local function place_latex(spec, out)
         local intro_block = out[#out]
         if landscape then
             local base = frac(spec.maxh_raw, explanation and LANDSCAPE_CAPTION_MAXH_FRAC or LANDSCAPE_MAXH_FRAC)
-            -- The fixed 90 pt holds the heading, the gaps, and the page number.
-            local room = (LANDSCAPE_TEXT_PT - 90
-                - 14.5 * text_lines({ intro_block }, 125)
-                - 13 * text_lines(explanation, 105)) / LANDSCAPE_TEXT_PT
+            -- The new type scale uses a 21 bp heading and a 16 bp lead.
+            -- Allow 23 bp for their gaps and the page number.
+            local room = (LANDSCAPE_TEXT_PT - (LEDGER and 60 or 90)
+                - (LEDGER and 15 or 14.5) * text_lines({ intro_block }, 125)
+                - (LEDGER and 11.5 or 13) * text_lines(explanation, LEDGER and 120 or 105)) / LANDSCAPE_TEXT_PT
             local scale = math.min(684 / (w or 684), math.min(base, room) * LANDSCAPE_TEXT_PT / (h or LANDSCAPE_TEXT_PT))
             if scale >= LEAD_MIN_SCALE then
                 lead_intro = intro_block
@@ -533,16 +535,16 @@ local function place_latex(spec, out)
         else
             local base = frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
             local tall = math.min(portrait_frac(w, h), base)
-            -- Heights in points, measured at final size. A numbered section heading
-            -- takes 60 pt, a subsection 34 pt, and the figure's own gaps 18 pt.
-            local heading_pt = (out[lead_header_index].level <= 2) and 60 or 34
+            -- The new heading and lead use 21 and 16 bp. Their gaps use 10 bp.
+            -- The old heading reserve stays at 60 pt. A subsection uses 34 pt.
+            local heading_pt = (out[lead_header_index].level <= 2) and (LEDGER and 47 or 60) or 34
             local lead = (heading_pt + 18 + 14.4 * text_lines({ intro_block }, 82)
                 + 12.6 * text_lines(explanation, 110)) / TEXTH_PT
             local room = PORTRAIT_LEAD_ROOM - lead
             local scale = math.min(room, tall) * TEXTH_PT / (h or TEXTH_PT)
             -- A heading can end a full page. Do not shrink the figure far to avoid that.
             if portrait_slice_count(w, h) <= 1 and scale >= LEAD_MIN_SCALE
-                and math.min(room, tall) / tall >= LEAD_MIN_KEEP then
+                and (LEDGER or math.min(room, tall) / tall >= LEAD_MIN_KEEP) then
                 lead_maxh = math.min(base, room)
                 lead_need = math.min(tall, room) + lead
                 table.insert(out, lead_header_index, raw(
@@ -608,6 +610,9 @@ local function place_latex(spec, out)
 end
 
 return { { Pandoc = function(doc)
+    local selected = os.getenv("NC_PALETTE")
+    if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
+    LEDGER = selected:lower():gsub("%s", "") == "ledger-leaf"
     local blocks = doc.blocks
     local out = {}
     local i = 1

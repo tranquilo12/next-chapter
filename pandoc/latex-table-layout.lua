@@ -1,5 +1,6 @@
 package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
 local common = require("nc-common")
+local LEDGER = false
 
 -- latex-table-layout.lua
 -- Render pipe/grid tables as robust, auto-wrapping tables with an automatic
@@ -883,7 +884,9 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     end
 
     push("\\begingroup")
-    push("\\footnotesize\\setlength{\\tabcolsep}{4.7pt}\\renewcommand{\\arraystretch}{1.18}")
+    push((LEDGER and "\\nctypetable" or "\\footnotesize") .. "\\setlength{\\tabcolsep}{4.7pt}\\renewcommand{\\arraystretch}{" .. (LEDGER and "1.0" or "1.18") .. "}")
+    if LEDGER then push("\\tabularfigures\\setlength{\\heavyrulewidth}{0.8bp}") end
+    if LEDGER then push("\\setlength{\\LTpost}{0bp}") end
     push("\\emergencystretch=1.5em\\relax")
 
     -- Width policy: a full-width table extends into the margin column, so the
@@ -917,7 +920,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         end
         push("\\noindent\\begin{tabularx}{" .. target_width .. "}{" .. spec .. "}")
     end
-    push("\\arrayrulecolor{ncRule}")
+    push(LEDGER and "\\arrayrulecolor{ncInk}" or "\\arrayrulecolor{ncRule}")
 
     -- Header. It repeats only for genuinely multi-page tables; one-page
     -- tabularx tables cannot show a duplicate continuation header.
@@ -955,6 +958,9 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     -- and relies on booktabs rules + spacing for legibility.
     local body_pending = {}
     for idx, cells in ipairs(body_rows) do
+        if LEDGER and cells[1] and stringify(cells[1].contents):lower():match("^%s*total%s*$") then
+            push("\\specialrule{0.4bp}{0pt}{1bp}\\specialrule{0.4bp}{0pt}{2bp}")
+        end
         local keep_with_next = breakable and idx == (#body_rows - 1)
         -- Body cells in a numeric column pass through bare (text_in_numeric=false)
         -- so siunitx aligns them on the decimal point.
@@ -967,7 +973,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
 
     -- foot: distinct footer (rule + bold, no zebra), never striped body rows.
     if #foot_rows > 0 then
-        push("\\midrule")
+        push(LEDGER and "\\specialrule{0.4bp}{0pt}{1bp}\\specialrule{0.4bp}{0pt}{2bp}" or "\\midrule")
         local foot_pending = {}
         for _, cells in ipairs(foot_rows) do
             push(render_row(cells, ncols,
@@ -1009,7 +1015,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         -- `\\addvspace` establishes a minimum gap and cooperates with LTpost,
         -- so both one-page tabularx and multi-page xltabular tables separate
         -- cleanly from the prose that follows without double-stacking glue.
-        push("\\par\\addvspace{12pt}")
+        push(LEDGER and "\\par\\addvspace{3.75bp}" or "\\par\\addvspace{12pt}")
     end
 
     return table.concat(L, "\n"), #body_rows, estimate, breakable, span, landscape
@@ -1021,6 +1027,9 @@ end
 -- that fits from spilling and repeating its header row; a table that is too
 -- tall to fit is allowed to span (header repeat is correct there).
 return { { Pandoc = function(doc)
+    local selected = os.getenv("NC_PALETTE")
+    if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
+    LEDGER = selected:lower():gsub("%s", "") == "ledger-leaf"
     DOCUMENT_PAPER = doc.meta.paper and stringify(doc.meta.paper) or nil
     TABLE_FLOW = doc.meta.tables ~= nil
         and stringify(doc.meta.tables):lower():gsub("%s", "") == "flow"

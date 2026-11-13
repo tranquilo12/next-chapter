@@ -84,6 +84,7 @@ local CALLOUT_KEEP_CHARS = 900
 -- room for the callout. Directly after a heading, that reserve goes before the
 -- heading, so the heading moves with the callout instead of staying alone.
 local TAGGED = os.getenv("NC_PROFILE") == "accessible"
+local LEDGER = false
 local TAGGED_HEADING_RESERVE = "\\Needspace{16\\baselineskip}"
 
 local tex_escape = common.escape
@@ -232,6 +233,17 @@ local function process(blocks)
                 out[#out + 1] = pandoc.RawBlock("latex",
                     "\\addtocontents{toc}{\\protect\\nctocdescline{" .. tex_escape(desc) .. "}}")
             end
+            if LEDGER and is_section and desc and desc ~= "" then
+                local next_block = blocks[i + 1]
+                if next_block and (next_block.t == "Para" or next_block.t == "Plain") then
+                    next_block.content:insert(1, pandoc.RawInline("latex",
+                        "{\\nctypelead\\itshape " .. tex_escape(desc) .. "\\par}"))
+                else
+                    out[#out + 1] = pandoc.Para({
+                        pandoc.RawInline("latex", "{\\nctypelead\\itshape "),
+                        pandoc.Str(desc), pandoc.RawInline("latex", "}")})
+                end
+            end
             if is_section then seen_section = true end
             i = i + 1
 
@@ -313,6 +325,23 @@ local function process(blocks)
                 out[#out + 1] = story_label(label)
                 i = i + 1
             else
+                if LEDGER and (b.t == "Para" or b.t == "Plain") then
+                    local inlines = {}
+                    for index, inline in ipairs(b.content) do
+                        local next_index = index + 1
+                        while b.content[next_index] and b.content[next_index].t == "Space" do
+                            next_index = next_index + 1
+                        end
+                        local following = b.content[next_index]
+                        local defined = following and following.t == "Str" and following.text:match("^%(")
+                        if inline.t == "Strong" and not defined then
+                            for _, child in ipairs(inline.content) do inlines[#inlines + 1] = child end
+                        else
+                            inlines[#inlines + 1] = inline
+                        end
+                    end
+                    b.content = pandoc.Inlines(inlines)
+                end
                 out[#out + 1] = b
                 i = i + 1
             end
@@ -350,6 +379,9 @@ local function scan_deprecated(doc)
 end
 
 return { { Pandoc = function(doc)
+    local selected = os.getenv("NC_PALETTE")
+    if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
+    LEDGER = selected:lower():gsub("%s", "") == "ledger-leaf"
     scan_deprecated(doc)
     -- Convert semantic asides before block processing (inline pass).
     doc = doc:walk({ Span = aside_span })

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the color outputs of next-chapter from tokens/colors.json.
+"""Generate the color, type and layout outputs of next-chapter from tokens.
 
 Usage (from any folder):
     python3 scripts/gen_tokens.py           # write the outputs that are out of date
@@ -24,6 +24,7 @@ Outputs:
     connector roles and inks of the "diagram" group. READER holds the reading-aid and saffron
     plate colors of the "reader" group (the reader overhaul).
 
+The type and layout tokens also generate macros in pandoc/header/shared.tex.
 Only the standard library is used, so the system python3 can run the script.
 """
 from __future__ import annotations
@@ -471,6 +472,43 @@ def outputs(data):
     out["pandoc/mermaid-config.json"] = out["pandoc/mermaid-config-default.json"]
     out["pandoc/preview.css"] = out["pandoc/preview-default.css"]
     out["scripts/palette.py"] = palette_module(data)
+    shared = ROOT / "pandoc/header/shared.tex"
+    source = shared.read_text(encoding="utf-8")
+    begin, end = "% BEGIN GENERATED DESIGN TOKENS", "% END GENERATED DESIGN TOKENS"
+    all_types = json.loads((ROOT / "tokens/type.json").read_text(encoding="utf-8"))
+    all_layouts = json.loads((ROOT / "tokens/layout.json").read_text(encoding="utf-8"))
+    types, layout = all_types["ledger-leaf"], all_layouts["ledger-leaf"]
+    generated = []
+    for name, value in all_types["nc-default"].items():
+        if isinstance(value, list):
+            size, leading = value
+            generated.append(r"\newcommand{\nclegacy" + name.replace("_", "")
+                             + r"}{\fontsize{" + str(size) + "pt}{" + str(leading)
+                             + r"pt}\selectfont}")
+    for name, (size, leading) in types["steps"].items():
+        generated.append(r"\newcommand{\nctype" + name + r"}{\fontsize{" + str(size)
+                         + "bp}{" + str(leading) + r"bp}\selectfont}")
+    size, leading = types["table"]
+    generated.append(r"\newcommand{\nctypetable}{\fontsize{" + str(size)
+                     + "bp}{" + str(leading) + r"bp}\selectfont}")
+    for group_name in ("text", "margin", "live"):
+        for suffix, value in zip(("start", "end"), layout[group_name]):
+            generated.append(r"\expandafter\def\csname nclayout" + group_name + suffix
+                             + r"\endcsname{" + str(value) + "bp}")
+    for name in ("band", "clearance", "letter_height"):
+        generated.append(r"\expandafter\def\csname nclayout" + name.replace("_", "")
+                         + r"\endcsname{" + str(layout[name]) + "bp}")
+    for name, value in layout["centres"].items():
+        generated.append(r"\expandafter\def\csname nccentre" + name.replace("_", "")
+                         + r"\endcsname{" + str(value) + "bp}")
+    legacy_layout = all_layouts["nc-default"]
+    for group_name in ("text", "margin", "live"):
+        for suffix, value in zip(("start", "end"), legacy_layout[group_name]):
+            generated.append(r"\expandafter\def\csname nclegacy" + group_name + suffix
+                             + r"\endcsname{" + str(value) + "bp}")
+    before, remainder = source.split(begin, 1)
+    _, after = remainder.split(end, 1)
+    out["pandoc/header/shared.tex"] = before + begin + "\n" + "\n".join(generated) + "\n" + end + after
     return out
 
 

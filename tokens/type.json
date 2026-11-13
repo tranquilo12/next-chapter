@@ -8,13 +8,149 @@
       "boldItalic": "LibertinusSerif-BoldItalic.otf",
       "semibold": "LibertinusSerif-Semibold.otf"
     },
-    "display": {"name": "Libertinus Serif Display", "regular": "LibertinusSerifDisplay-Regular.otf"},
-    "initial": {"name": "Libertinus Serif Initials", "regular": "LibertinusSerifInitials-Regular.otf"},
+    "display": {
+      "name": "Libertinus Serif Display",
+      "regular": "LibertinusSerifDisplay-Regular.otf"
+    },
+    "initial": {
+      "name": "Libertinus Serif Initials",
+      "regular": "LibertinusSerifInitials-Regular.otf"
+    },
     "sans": {
       "name": "Libertinus Sans",
       "regular": "LibertinusSans-Regular.otf",
       "italic": "LibertinusSans-Italic.otf",
       "bold": "LibertinusSans-Bold.otf"
-    }
+    },
+    "steps": {
+      "micro": [
+        7.5,
+        10
+      ],
+      "note": [
+        8.5,
+        11.5
+      ],
+      "body": [
+        10.5,
+        15
+      ],
+      "lead": [
+        12,
+        16
+      ],
+      "section": [
+        17,
+        21
+      ],
+      "part": [
+        24,
+        28
+      ],
+      "title": [
+        36,
+        42
+      ]
+    },
+    "table": [
+      9.5,
+      13
+    ]
+  },
+  "nc-default": {
+    "unit": "pt",
+    "line_spread": 1.08,
+    "normal": [
+      10,
+      12
+    ],
+    "small": [
+      9,
+      11
+    ],
+    "footnote": [
+      8,
+      9.5
+    ],
+    "script": [
+      7,
+      8
+    ],
+    "section": [
+      17.28,
+      22
+    ],
+    "subsection": [
+      13.5,
+      15.5
+    ],
+    "title": [
+      36,
+      44
+    ],
+    "accessible_title": [
+      34,
+      42
+    ],
+    "subtitle": [
+      14,
+      17
+    ],
+    "organization": [
+      11,
+      13
+    ],
+    "author": [
+      12.5,
+      15
+    ]
+  },
+  "conservative": {
+    "unit": "pt",
+    "line_spread": 1.08,
+    "normal": [
+      10,
+      12
+    ],
+    "small": [
+      9,
+      11
+    ],
+    "footnote": [
+      8,
+      9.5
+    ],
+    "script": [
+      7,
+      8
+    ],
+    "section": [
+      17.28,
+      22
+    ],
+    "subsection": [
+      13.5,
+      15.5
+    ],
+    "title": [
+      36,
+      44
+    ],
+    "accessible_title": [
+      34,
+      42
+    ],
+    "subtitle": [
+      14,
+      17
+    ],
+    "organization": [
+      11,
+      13
+    ],
+    "author": [
+      12.5,
+      15
+    ]
   }
 }

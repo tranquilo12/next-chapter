@@ -36,6 +36,9 @@ LABEL_REACH = 64.0
 GUTTER_TOLERANCE = 0.5
 # A justified word space stays below this. The gap before a margin note is wider.
 COLUMN_GAP = 12.0
+# The portrait live area starts at 72 bp. Its head band ends 12 bp above it.
+# Landscape pages use a 57.6 bp top margin.
+HEAD_BAND_BOTTOM = {"portrait": 60.0, "landscape": 45.6}
 TEXT_FLAGS = pdf.TEXTFLAGS_WORDS & ~pdf.TEXT_MEDIABOX_CLIP
 
 
@@ -272,6 +275,9 @@ class Reader:
         want = normalized(text)
         for page, number, line in self.scan():
             lines = self.body_lines(page)
+            side = "landscape" if page.landscape else "portrait"
+            if line["bottom"] <= HEAD_BAND_BOTTOM[side]:
+                continue
             for span in (1, 2, 3):
                 part = lines[number : number + span]
                 got = "".join(item["norm"] for item in part)
@@ -298,7 +304,8 @@ class Reader:
             line for line in self.body_lines(page) if line["top"] > bottom - 0.5
         ]
         above = [
-            line for line in self.body_lines(page) if line["bottom"] < part[0]["top"] + 0.5
+            line for line in self.body_lines(page)
+            if HEAD_BAND_BOTTOM["landscape" if page.landscape else "portrait"] < line["bottom"] < part[0]["top"] + 0.5
         ]
         chars = len(visible_text(following)) if following["t"] in ("Para", "Plain") else 0
         need = 2 if following["t"] in ("Para", "Plain") and chars >= 100 else 1

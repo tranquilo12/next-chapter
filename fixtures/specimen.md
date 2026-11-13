@@ -22,6 +22,14 @@ A callout keeps a short instruction near the related text.
 
 Use [Pandoc documentation](https://pandoc.org/MANUAL.html) to examine the source format. The section on [controls](#controls) follows this section.
 
+### Source record
+
+The source record keeps the reference and the date together.
+
+```text
+record: checked
+```
+
 ::: {.pagebreak}
 :::
 

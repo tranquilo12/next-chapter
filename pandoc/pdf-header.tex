@@ -34,6 +34,7 @@
 \usepackage{pdflscape}
 \usepackage{etoolbox}
 \usepackage{fontspec}
+% NC INCLUDE design_tokens
 
 % ---------- Long table column labels after a page break ----------
 % A long table repeats its column labels on each page after a break inside the
@@ -285,22 +286,27 @@
   \begin{landscape}%
   \thispagestyle{empty}%
   \setlength{\parindent}{0pt}%
-  \setlength{\parskip}{0.45em}%
+  \ifdefstring{\ncpalette}{ledger-leaf}{\setlength{\parskip}{3.75bp}}{\setlength{\parskip}{0.45em}}%
   \RaggedRight
   % This page has no margin column, so a margin note sets in the text.
   \let\aside\ncinlineaside
 }{%
   \vspace*{\fill}
-  \begin{center}%
-    \sffamily\footnotesize\color{ncMuted}%
-    \ncfooter\hspace{3em}\thepage%
-  \end{center}%
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \nointerlineskip\hbox to \linewidth{\hfil\sffamily\footnotesize\color{ncMuted}%
+    \ncfooter\hspace{3em}\thepage\hfil}%
+  }{%
+    \begin{center}%
+      \sffamily\footnotesize\color{ncMuted}%
+      \ncfooter\hspace{3em}\thepage%
+    \end{center}%
+  }%
   \end{landscape}%
 }
 % Restore the page shape after the environment group closes. Inside the group the
 % next portrait page keeps the taller landscape text height, and its text and
 % footer print 43 pt too low.
-\AfterEndEnvironment{nclandscapepage}{\restoregeometry}
+\AfterEndEnvironment{nclandscapepage}{\restoregeometry\ncapplyledgerlayout}
 % Diagram image emitter (used by the table+diagram filter). On the production
 % path it is a plain \includegraphics; the accessible header overrides it to mark
 % the flattened, decorative diagram as a PDF /Artifact. Optional first arg carries
@@ -311,16 +317,25 @@
 % accessible header renders it as real tagged description text.
 \newcommand{\ncdiagramalt}[1]{}
 \newcommand{\nclandscapediagram}[2][0.80\textheight]{%
-  \par\addvspace{8pt}%
-  \begin{center}%
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \par\addvspace{3.75bp}\begingroup\centering%
     \adjustbox{width=\linewidth,totalheight=#1,keepaspectratio}{\ncdiagramgraphic{#2}}%
-  \end{center}%
-  \par\addvspace{8pt}}
+    \par\endgroup\addvspace{3.75bp}%
+  }{%
+    \par\addvspace{8pt}%
+    \begin{center}%
+      \adjustbox{width=\linewidth,totalheight=#1,keepaspectratio}{\ncdiagramgraphic{#2}}%
+    \end{center}%
+    \par\addvspace{8pt}}}
 \newenvironment{nclandscapecaption}{%
-  \par\addvspace{4pt}%
-  \begin{center}\begin{minipage}{0.84\linewidth}\small\color{ncMuted}\RaggedRight
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \par\addvspace{3.75bp}\begingroup\small\color{ncMuted}\RaggedRight%
+  }{%
+    \par\addvspace{4pt}%
+    \begin{center}\begin{minipage}{0.84\linewidth}\small\color{ncMuted}\RaggedRight}%
 }{%
-  \par\end{minipage}\end{center}\addvspace{3pt}}
+  \ifdefstring{\ncpalette}{ledger-leaf}{\par\endgroup}{%
+    \par\end{minipage}\end{center}\addvspace{3pt}}}
 \newcommand{\ncfiguretitle}[1]{%
   \par\addvspace{6pt}\noindent%
   {\sffamily\bfseries\small\color{ncPrimary}#1}\par\addvspace{4pt}}
@@ -374,6 +389,9 @@
   {\ncsecnum{\thesection}}{0.55em}{}
   [@NC(section_rule)@]
 \titlespacing*{\section}{0pt}{1.7\baselineskip}{0.7\baselineskip}
+\AtBeginDocument{\ifdefstring{\ncpalette}{ledger-leaf}{%
+  \titlespacing*{\section}{0pt}{0.5\baselineskip}{0.25\baselineskip}%
+}{}}
 % Numberless sections (e.g. "Contents") must NOT inherit the numbered-section
 % format with its paprika number chip. titlesec stores the numberless variant
 % as \ttlf@section/*; we define it directly with a clean (no-chip) format.
@@ -383,7 +401,7 @@
 \makeatother
 
 \titleformat{\subsection}[hang]
-  {\sffamily\fontsize{13.5}{15.5}\selectfont\bfseries\color{ncDark}}
+  {\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubsection}\bfseries\color{ncDark}}
   {}{0em}{{\color{ncAccent}\rule[-0.12em]{2.6pt}{1.02em}}\hspace{0.55em}}
 \titlespacing*{\subsection}{0pt}{1.15\baselineskip}{0.35\baselineskip}
 
@@ -508,7 +526,7 @@
 % ---------- Table of contents styling ----------
 \usepackage{titletoc}
 \titlecontents{section}[3.5em]
-  {\addvspace{3pt}\sffamily}
+  {\ifdefstring{\ncpalette}{ledger-leaf}{\addvspace{1bp}}{\addvspace{3pt}}\sffamily}
   {\contentslabel[\textcolor{ncPrimary}{\bfseries\thecontentslabel}]{3.0em}}
   {\hspace*{-3.0em}}
   {\normalfont\titlerule*[0.7pc]{\textcolor{ncRule}{\textperiodcentered}}\,\textcolor{ncMuted}{\contentspage}}
@@ -561,9 +579,16 @@
 }
 
 % ---------- Generic callout / "At a glance" panel ----------
+\tcbset{ncledgercallout/.style={}}
+\AtBeginDocument{\ifdefstring{\ncpalette}{ledger-leaf}{%
+  \tcbset{ncledgercallout/.style={colback=white,colframe=ncRule,
+    leftrule=0.8bp,arc=0bp,outer arc=0bp,
+    fonttitle=\sffamily\bfseries\nctypenote\color{ncInk}}}%
+}{}}
 \newtcolorbox{calloutbox}[1][At a glance]{
   enhanced, breakable,
 @NC(callout_style)@
+  ,ncledgercallout
 }
 
 % Same panel, kept on one page. story-style.lua uses it for short callouts, so a
@@ -571,9 +596,15 @@
 \newtcolorbox{calloutboxkeep}[1][At a glance]{
   enhanced, breakable=false,
 @NC(callout_style)@
+  ,ncledgercallout
 }
 
 % ---------- Source-map lane explanation blocks ----------
+\tcbset{ncledgerlane/.style={}}
+\AtBeginDocument{\ifdefstring{\ncpalette}{ledger-leaf}{%
+  \tcbset{ncledgerlane/.style={breakable=false,top=3.75bp,bottom=3.75bp,
+    before skip=3.75bp,after skip=3.75bp,fonttitle=\sffamily\bfseries\nctypenote}}%
+}{}}
 \newtcolorbox{lanebox}[2]{
   enhanced, breakable,
   colback=#1!5, colframe=#1,
@@ -582,7 +613,7 @@
   before skip=6pt, after skip=7pt,
   fonttitle=\sffamily\bfseries\normalsize\color{#1},
   coltitle=#1,
-  title={#2}, attach title to upper={\par\smallskip}
+  title={#2}, attach title to upper={\par\smallskip},ncledgerlane
 }
 
 % NC INCLUDE story_list
@@ -635,9 +666,9 @@
 % when a table carries no explicit variant attribute.
 \newcommand{\nctablevariant}{editorial}
 % Operational header cell: white bold-sans on the filled header band.
-\newcommand{\ncheadcell}[1]{\textcolor{white}{\sffamily\bfseries\small #1}}
+\newcommand{\ncheadcell}[1]{\textcolor{white}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}
 % Editorial header cell: dark bold-sans label, no fill behind it.
-\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\sffamily\bfseries\small #1}}
+\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}
 % Lining/tabular figures for table numeric columns (body uses oldstyle).
 \newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
 
@@ -651,7 +682,7 @@
 % NC INCLUDE contents_start
   \vspace*{1.4in}
   \ifdefempty{\nceyebrow}{}{%
-    {\sffamily\bfseries\small\color{ncPrimary}\addfontfeatures{LetterSpace=10}{\MakeUppercase{\nceyebrow}}\par}%
+    {\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro}{\small}\color{ncPrimary}\addfontfeatures{LetterSpace=10}{\MakeUppercase{\nceyebrow}}\par}%
     \vspace{0.75em}}
   % Confidentiality label (right-aligned, top of title page)
   \ifdefempty{\ncconfidential}{}{%
@@ -663,18 +694,18 @@
     \hfill{\sffamily\footnotesize\color{ncMuted}\ncdocnumber\par}%
     \vspace{0.3em}}
   {\color{ncAccent}\rule{\linewidth}{2.6pt}}\par\vspace{1.1em}
-  {\ncdisplay\bfseries\fontsize{36}{44}\selectfont\color{ncDark}\thetitle\par}
+  {\ncdisplay\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypetitle}{\nclegacytitle}\color{ncDark}\thetitle\par}
   \ifdefempty{\ncsubtitle}{}{%
     \vspace{0.95em}%
-    {\itshape\fontsize{14}{17}\selectfont\color{ncMuted}\ncsubtitle\par}}
+    {\itshape\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubtitle}\color{ncMuted}\ncsubtitle\par}}
   \ifdefempty{\ncorganization}{}{%
     \vspace{0.6em}%
-    {\sffamily\fontsize{11}{13}\selectfont\color{ncMuted}\ncorganization\par}}
+    {\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypenote}{\nclegacyorganization}\color{ncMuted}\ncorganization\par}}
   \vfill
   {\color{ncRule}\rule{\linewidth}{0.9pt}}\par
   \ifdefempty{\ncauthor}{}{%
     \vspace{1.0em}%
-    {\sffamily\bfseries\fontsize{12.5}{15}\selectfont\color{ncInk}\ncauthor\par}}
+    {\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacyauthor}\color{ncInk}\ncauthor\par}}
   \vspace{0.4em}
   {\sffamily\normalsize\color{ncMuted}\thedate\par}
   \ifdefempty{\nccontact}{}{%
@@ -693,3 +724,4 @@
         \sffamily\small\color{ncInk}\nccontentsintro
       \end{nccontentsnote}}%
 % NC INCLUDE contents_tail
+\AtBeginDocument{\ncapplyledgerlayout}
