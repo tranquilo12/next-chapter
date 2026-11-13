@@ -78,7 +78,7 @@ done
 
 [ ${#POS[@]} -ge 1 ] || usage
 case "$PALETTE_OPT" in
-    ''|default|nc-default|conservative) ;;
+    ''|default|nc-default|ledger-leaf|conservative) ;;
     *) echo "Unknown palette: $PALETTE_OPT" >&2; exit 2 ;;
 esac
 export NC_PALETTE="$PALETTE_OPT"
@@ -246,10 +246,12 @@ export NC_SOURCE_DIR="$(cd "$(dirname "$INPUT_PATH")" && pwd -P)"
 export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
 if [ -n "$PALETTE_OPT" ]; then
     PALETTE="$PALETTE_OPT"
-    [ "$PALETTE" != nc-default ] || PALETTE=default
 else
-    PALETTE="$(front_matter_palette "$INPUT_PATH" "$PANDOC_DIR")"
+    PALETTE="$(front_matter_palette "$INPUT_PATH" "$PANDOC_DIR" raw)"
 fi
+EFFECTIVE_PALETTE="$PALETTE"
+[ "$PALETTE" != nc-default ] || PALETTE=default
+[ "$PALETTE" != ledger-leaf ] || PALETTE=default
 export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config-$PALETTE.json"
 # Toolkit root so filters can find helper scripts (e.g. scripts/flatten-pdf.sh,
 # which converts diagram text to paths to keep the report's font set clean).
@@ -270,7 +272,9 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 # The digital (client) profile must not silently ship the wrong typeface or a
 # font-fragmented diagram set, so it enforces the preferred fonts and gs here.
 if [ "$PROFILE" = "digital" ]; then
-    font_preflight "$PDF_ENGINE" || exit 1
+    if [ "$EFFECTIVE_PALETTE" != "ledger-leaf" ]; then
+        font_preflight "$PDF_ENGINE" || exit 1
+    fi
     command -v gs >/dev/null 2>&1 || {
         echo "Profile 'digital' requires ghostscript (gs) to flatten diagram fonts; install it or use --profile compatibility." >&2
         exit 1

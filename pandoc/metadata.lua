@@ -227,6 +227,15 @@ function Meta(meta)
     if palette then
         append_definition(blocks, "ncpalette", palette:lower():gsub("%s", ""))
     end
+    if palette and palette:lower():gsub("%s", "") == "ledger-leaf" then
+        local dir = script_dir()
+        if dir:sub(1, 1) ~= "/" then
+            dir = pandoc.system.get_working_directory() .. "/" .. dir
+        end
+        local fontdir = dir .. "/fonts/"
+        table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncfontdir{\\detokenize{" .. fontdir .. "}}"))
+        table.insert(blocks, pandoc.RawBlock("tex", "\\ncledgerfonts"))
+    end
     -- Paper resolution: an explicit NC_PAPER env override (set by
     -- build-pdf.sh --paper) wins over the front-matter `paper:` key, so QA can
     -- build one source at both paper sizes. Absent both, default to letter.

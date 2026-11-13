@@ -1,0 +1,20 @@
+{
+  "ledger-leaf": {
+    "serif": {
+      "name": "Libertinus Serif",
+      "regular": "LibertinusSerif-Regular.otf",
+      "italic": "LibertinusSerif-Italic.otf",
+      "bold": "LibertinusSerif-Bold.otf",
+      "boldItalic": "LibertinusSerif-BoldItalic.otf",
+      "semibold": "LibertinusSerif-Semibold.otf"
+    },
+    "display": {"name": "Libertinus Serif Display", "regular": "LibertinusSerifDisplay-Regular.otf"},
+    "initial": {"name": "Libertinus Serif Initials", "regular": "LibertinusSerifInitials-Regular.otf"},
+    "sans": {
+      "name": "Libertinus Sans",
+      "regular": "LibertinusSans-Regular.otf",
+      "italic": "LibertinusSans-Italic.otf",
+      "bold": "LibertinusSans-Bold.otf"
+    }
+  }
+}

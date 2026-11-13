@@ -1,5 +1,6 @@
 {
   "$description": "Named inks and color roles for the next-chapter palettes.",
+  "$aliases": {"ledger-leaf": "default"},
   "inks": {
     "connector": {
       "primary": {

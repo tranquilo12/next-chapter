@@ -116,6 +116,8 @@ def font_path(face):
         return (
             Path(__file__).with_name("diagram-fonts") / "NotoSansSymbols2-Regular.ttf"
         )
+    if os.environ.get("NC_PALETTE") == "ledger-leaf":
+        return Path(__file__).resolve().parents[1] / "pandoc" / "fonts" / FONT_FILES[face]
     result = subprocess.check_output(["kpsewhich", FONT_FILES[face]], text=True).strip()
     if not result:
         raise RuntimeError(f"Missing font: {FONT_FILES[face]}")
@@ -868,12 +870,15 @@ def tikz_text(t):
 
 
 def pdf_bytes(layout, nodes, edges, extra, key):
+    font_directory = ""
+    if os.environ.get("NC_PALETTE") == "ledger-leaf":
+        font_directory = r"Path={\detokenize{" + str(font_path("regular").parent) + "/}},"
     src = [
         r"\documentclass{article}",
         rf"\usepackage[paperwidth={layout.width}bp,paperheight={layout.height}bp,margin=0bp]{{geometry}}",
         r"\usepackage{fontspec,tikz}\pagestyle{empty}\AtBeginDvi{\special{pdf:minorversion 5}}",
-        r"\setsansfont{LibertinusSans-Regular.otf}[BoldFont=LibertinusSans-Bold.otf]",
-        r"\newfontfamily\displayface{LibertinusSerif-Regular.otf}",
+        r"\setsansfont{LibertinusSans-Regular.otf}[" + font_directory + r"BoldFont=LibertinusSans-Bold.otf]",
+        r"\newfontfamily\displayface{LibertinusSerif-Regular.otf}" + ("[" + font_directory[:-1] + "]" if font_directory else ""),
     ]
     if uses_marks(nodes, extra):
         src.append(

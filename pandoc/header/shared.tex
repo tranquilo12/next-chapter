@@ -1,4 +1,11 @@
 % NC BLOCK libertinus_serif
+\newcommand{\ncledgerfonts}{%
+  \setmainfont{LibertinusSerif-Regular.otf}[Path=\ncfontdir,ItalicFont=LibertinusSerif-Italic.otf,BoldFont=LibertinusSerif-Bold.otf,BoldItalicFont=LibertinusSerif-BoldItalic.otf,Numbers=OldStyle]%
+  \setsansfont{LibertinusSans-Regular.otf}[Path=\ncfontdir,ItalicFont=LibertinusSans-Italic.otf,BoldFont=LibertinusSans-Bold.otf]%
+  \renewfontfamily\ncserif{LibertinusSerif-Regular.otf}[Path=\ncfontdir,ItalicFont=LibertinusSerif-Italic.otf,BoldFont=LibertinusSerif-Bold.otf,BoldItalicFont=LibertinusSerif-BoldItalic.otf]%
+  \renewfontfamily\ncdisplay{LibertinusSerifDisplay-Regular.otf}[Path=\ncfontdir,AutoFakeBold=2.5]%
+  \newfontfamily\ncinitial{LibertinusSerifInitials-Regular.otf}[Path=\ncfontdir]%
+}
 \IfFontExistsTF{Libertinus Serif}{%
   \newfontfamily\ncserif{Libertinus Serif}%
 }{\IfFontExistsTF{libertinusserif-regular.otf}{%
