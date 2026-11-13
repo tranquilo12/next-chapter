@@ -114,6 +114,12 @@ local function lint_meta(meta)
             err("meta-enum", "front-matter 'art' must be full, marks, or none")
         end
     end
+    if ledger_art and meta.sprig then
+        local sprig = stringify(meta.sprig):lower():gsub("%s", "")
+        if sprig ~= "on" and sprig ~= "off" then
+            err("meta-enum", "front-matter 'sprig' must be on or off")
+        end
+    end
     if ledger_art and meta["cover-plate"] then
         local plate = stringify(meta["cover-plate"]):lower():gsub("%s", "")
         if plate ~= "cardamom" and plate ~= "pepper" and plate ~= "saffron" and plate ~= "none" then
