@@ -213,7 +213,8 @@ function Meta(meta)
         meta.pdfstandard = pandoc.MetaString("ua-2")
     end
 
-    local palette = clean_scalar(meta.palette)
+    local palette = os.getenv("NC_PALETTE")
+    if not palette or palette == "" then palette = clean_scalar(meta.palette) end
     if palette then
         append_definition(blocks, "ncpalette", palette:lower():gsub("%s", ""))
     end

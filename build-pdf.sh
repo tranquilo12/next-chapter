@@ -17,7 +17,7 @@ DEFAULTS_FILE="$TOOLKIT_DIR/defaults/next-chapter.yaml"
 
 usage() {
     cat >&2 <<EOF
-Usage: build-pdf.sh [--engine ENGINE] [--profile PROFILE] <input.md> [output.pdf] [asset-dir]
+Usage: build-pdf.sh [--engine ENGINE] [--profile PROFILE] [--palette NAME] <input.md> [output.pdf] [asset-dir]
 
   input.md    Markdown source (see docs/CONVENTIONS.md for the expected format).
   output.pdf  Output path. Default: same folder + basename as input, ".pdf".
@@ -27,6 +27,8 @@ Usage: build-pdf.sh [--engine ENGINE] [--profile PROFILE] <input.md> [output.pdf
 Options:
   --engine ENGINE    tectonic | xelatex | lualatex.
                      Default: auto (prefers tectonic, then xelatex).
+  --palette NAME     nc-default | default | conservative. Overrides NC_PALETTE
+                     and the palette in the document front matter.
   --paper PAPER      a4 | letter.  Overrides the document's front-matter
                      'paper:' key (used by QA to build one source at both
                      paper sizes). Default: unset (front matter wins; else
@@ -54,6 +56,7 @@ EOF
 ENGINE_OPT=""
 PROFILE="compatibility"
 PAPER_OPT=""
+PALETTE_OPT="${NC_PALETTE:-}"
 declare -a POS=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -63,6 +66,8 @@ while [ $# -gt 0 ]; do
         --profile=*) PROFILE="${1#*=}"; shift ;;
         --paper) [ $# -ge 2 ] || usage; PAPER_OPT="$2"; shift 2 ;;
         --paper=*) PAPER_OPT="${1#*=}"; shift ;;
+        --palette) [ $# -ge 2 ] || usage; PALETTE_OPT="$2"; shift 2 ;;
+        --palette=*) PALETTE_OPT="${1#*=}"; shift ;;
         -h|--help) usage ;;
         --) shift; while [ $# -gt 0 ]; do POS+=("$1"); shift; done ;;
         -*) echo "Unknown option: $1" >&2; usage ;;
@@ -71,6 +76,11 @@ while [ $# -gt 0 ]; do
 done
 
 [ ${#POS[@]} -ge 1 ] || usage
+case "$PALETTE_OPT" in
+    ''|default|nc-default|conservative) ;;
+    *) echo "Unknown palette: $PALETTE_OPT" >&2; exit 2 ;;
+esac
+export NC_PALETTE="$PALETTE_OPT"
 INPUT_PATH="${POS[0]}"
 [ -f "$INPUT_PATH" ] || { echo "Input not found: $INPUT_PATH" >&2; exit 1; }
 
@@ -233,11 +243,8 @@ EOF
     return 0
 }
 
-# The palette of a document: its front-matter 'palette' key, normalised as
-# metadata.lua does (lower case, no spaces). No key, or a name without palette
-# files in pandoc/, gives "default". The LaTeX header also uses the default
-# colors for an unknown name. scripts/gen_tokens.py writes the palette files;
-# this function only reads them.
+# The front-matter palette is normalised as metadata.lua does. The default and
+# nc-default names select the same generated files.
 front_matter_palette() {
     local template name
     template="$(mktemp)"
@@ -245,15 +252,23 @@ front_matter_palette() {
     name="$(pandoc "$1" --from markdown --to plain --template "$template" 2>/dev/null \
         | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" || name=""
     rm -f "$template"
-    case "$name" in ''|*[!a-z0-9-]*) name="default" ;; esac
-    { [ -f "$2/mermaid-config-$name.json" ] && [ -f "$2/preview-$name.css" ]; } || name="default"
+    case "$name" in
+        ''|default|nc-default) name="default" ;;
+        conservative) ;;
+        *) echo "Unknown palette: $name" >&2; return 2 ;;
+    esac
     printf '%s\n' "$name"
 }
 
 mkdir -p "$(dirname "$OUTPUT_PATH")" "$ASSET_DIR"
 export NC_SOURCE_DIR="$(cd "$(dirname "$INPUT_PATH")" && pwd -P)"
 export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
-PALETTE="$(front_matter_palette "$INPUT_PATH" "$PANDOC_DIR")"
+if [ -n "$PALETTE_OPT" ]; then
+    PALETTE="$PALETTE_OPT"
+    [ "$PALETTE" != nc-default ] || PALETTE=default
+else
+    PALETTE="$(front_matter_palette "$INPUT_PATH" "$PANDOC_DIR")"
+fi
 export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config-$PALETTE.json"
 # Toolkit root so filters can find helper scripts (e.g. scripts/flatten-pdf.sh,
 # which converts diagram text to paths to keep the report's font set clean).
