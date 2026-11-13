@@ -487,6 +487,26 @@
 % running without the metadata filter.
 \newcommand{\ncfooter}{\thetitle}
 % NC INCLUDE ledger_thresholds
+% Section sprig (DOV-125b). The slot is a zero-size box at the right end of the
+% section rule's own line, so it adds no item to the page and moves no word. The
+% current point there is the end of the text column, and the baseline is the
+% foot of the rule. The stem continues the rule across the gutter, and the
+% sprig stands on the rule in the margin column. Without an armed sprig, the
+% rule is the plain \titlerule.
+\newlength{\ncsprigstem}
+\renewcommand{\ncsectionrule}{%
+  \ifncsprigarmed
+    \global\ncsprigarmedfalse
+    \ifvmode\ifdim\marginparwidth>0pt
+      \titleline{\leaders\hrule height 1.4pt\hfill\kern0pt\ncsprigslot}%
+    \else\titlerule[1.4pt]\fi\else\titlerule[1.4pt]\fi
+  \else\titlerule[1.4pt]\fi}
+\renewcommand{\ncsprigslot}{%
+  \setlength{\ncsprigstem}{\dimexpr\csname nclayoutmarginstart\endcsname
+    -\csname nclayouttextstart\endcsname-\hsize\relax}%
+  \smash{\rlap{\hypertarget{ncsprig-\ncsprigid}{}%
+    \ncfullart{{\color{ncAccent}\rule{\ncsprigstem}{1.4pt}}%
+      \ncartgraphic[width=122bp]{\ncartdir sprig-\ncsprigplant-\ncsprigform.pdf}}}}}
 \renewcommand{\ncplateslot}[1]{%
   \ifdefstring{\ncartlayout}{on}{\ifdefstring{\ncplateplacement}{margin}{\ifstrempty{#1}{}{%
     \tikz[remember picture,overlay] \node[anchor=south west,inner sep=0]

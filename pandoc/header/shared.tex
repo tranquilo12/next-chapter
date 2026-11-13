@@ -357,8 +357,16 @@
 % NC END title_defaults
 % NC BLOCK ledger_thresholds
 \newcommand{\nccurrentplant}{}
-\newcommand{\ncsprigstate}{on}
-\newcommand{\ncheadingart}[1]{\gdef\ncsprigstate{#1}}
+% story-style.lua arms the section sprig of the next heading: heading id, plant, form.
+% The section rule uses the armed values once and clears them.
+\newif\ifncsprigarmed
+\ncsprigarmedfalse
+\newcommand{\ncsprigid}{}
+\newcommand{\ncsprigplant}{}
+\newcommand{\ncsprigform}{1}
+\newcommand{\ncsprigarm}[3]{%
+  \global\ncsprigarmedtrue\gdef\ncsprigid{#1}\gdef\ncsprigplant{#2}\gdef\ncsprigform{#3}}
+\newcommand{\ncsectionrule}{\global\ncsprigarmedfalse\titlerule[1.4pt]}
 \newcommand{\ncplateplacement}{margin}
 \newcommand{\ncpartid}{}
 \newcommand{\ncpartmode}[2]{\gdef\ncplateplacement{#1}\gdef\ncpartid{#2}}
@@ -385,7 +393,7 @@
 \newif\ifncindexpage
 \ncindexpagefalse
 \newcommand{\ncplateslot}[1]{\smash{\rlap{}}}
-\newcommand{\ncsprigslot}[1]{\smash{\rlap{}}}
+\newcommand{\ncsprigslot}{\smash{\rlap{}}}
 \newcommand{\ncstemslot}[1]{}
 \newcommand{\ncopenerstyle}{}
 \newcommand{\ncthreadlist}{}
@@ -487,7 +495,7 @@
 \ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}
 % NC END section_font
 % NC INLINE section_rule
-{\vspace{2pt}{\color{ncAccent}\titlerule[1.4pt]}}
+{\vspace{2pt}{\color{ncAccent}\ncsectionrule}}
 % NC END section_rule
 % NC INLINE fullwidth_bleed
 \nccomputefullbleed

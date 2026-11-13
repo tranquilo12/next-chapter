@@ -87,6 +87,12 @@ local CALLOUT_KEEP_CHARS = 900
 local TAGGED = os.getenv("NC_PROFILE") == "accessible"
 local LEDGER = false
 local pending_initial = false
+-- Section sprigs (front matter `sprig: on`). Each Part uses the three forms of
+-- its plant in turn, counted over all of its level-2 sections, so a removal
+-- does not change the form of another section.
+local SPRIGS = false
+local removed_sprigs = {}
+local sprig_plant, sprig_count = nil, 0
 local TAGGED_HEADING_RESERVE = "\\Needspace{16\\baselineskip}"
 
 local tex_escape = common.escape
@@ -249,6 +255,25 @@ local function process(blocks)
                     out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartmode{" .. mode .. "}{" .. tex_escape(b.identifier) .. "}\\hypertarget{ncart-" .. tex_escape(b.identifier) .. "}{}")
                     out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartband{" .. tex_escape(number or part) .. "}{" .. tex_escape(title or "") .. "}{" .. tex_escape(b.attributes.plant or "") .. "}")
                     pending_initial = true
+                end
+            end
+            if LEDGER and is_section then
+                if part and part ~= "" then
+                    local plant = b.attributes.plant
+                    sprig_plant = (plant == "pepper" or plant == "saffron") and plant or nil
+                    sprig_count = 0
+                end
+                -- A heading that a figure or table takes to its page gets no sprig:
+                -- that page is a landscape or full-measure page. The tagged
+                -- profile has no section sprig.
+                if sprig_plant then
+                    sprig_count = sprig_count + 1
+                    if SPRIGS and not TAGGED and not pulled_led and b.identifier ~= ""
+                        and b.attributes.sprig ~= "off" and not removed_sprigs[b.identifier] then
+                        out[#out + 1] = pandoc.RawBlock("latex", "\\ncsprigarm{"
+                            .. tex_escape(b.identifier) .. "}{" .. sprig_plant .. "}{"
+                            .. ((sprig_count - 1) % 3 + 1) .. "}")
+                    end
                 end
             end
             out[#out + 1] = strip_manual_number(b)
@@ -430,9 +455,11 @@ return { { Pandoc = function(doc)
                 file:close()
                 for _, item in ipairs(data.removals or {}) do
                     if item.kind == "plate" and item.id then removed_plates[item.id] = true end
+                    if item.kind == "sprig" and item.id then removed_sprigs[item.id] = true end
                 end
             end
         end
+        SPRIGS = stringify(doc.meta.sprig or ""):lower():gsub("%s", "") == "on"
         local stages, indexes = {}, {}
         local current = nil
         for _, block in ipairs(doc.blocks) do

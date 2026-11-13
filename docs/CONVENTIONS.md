@@ -112,7 +112,9 @@ Rules:
 
 Set `palette: ledger-leaf` to select the look. Set `art: full` to show art. Set `art: none` to omit it. The key also accepts `marks`.
 
-Set `cover-plate: cardamom` to select the cover plate. Set `plant="pepper"` or `plant="saffron"` on a Part heading. The Part plate uses that plant. The fallback puts the plate on a dedicated opener page. Section sprigs stay off until the owner makes a decision.
+Set `cover-plate: cardamom` to select the cover plate. Set `plant="pepper"` or `plant="saffron"` on a Part heading. The Part plate uses that plant. The fallback puts the plate on a dedicated opener page.
+
+Set `sprig: on` to show a section sprig. The default is `sprig: off`, which keeps the fallback until the owner makes a decision. Each level-2 heading in a Part with a plant gets a sprig. The sprig grows from the section rule into the margin column. The rule continues across the gutter as its stem. The sprig uses no space, so `sprig: on` and `sprig: off` give the same words and positions. The three forms of the plant follow in turn. The tagged profile has no section sprig. A heading that a figure or a table takes to its page gets no sprig. Set `sprig="off"` on a heading to remove its sprig.
 
 The Part caption stays visible when you select `art: none`. This keeps the text positions equal between the two builds.
 
@@ -123,7 +125,7 @@ NC_ART=none ./build-pdf.sh report.md report-plain.pdf
 .venv/bin/python scripts/check_art.py report.pdf report-plain.pdf --source report.md
 ```
 
-The check writes `report.md.art-removals.json` when a margin plate fails. The next build puts that plate below the title band. QA prints each removal and its rule. Keep the removal file with the source. Do not edit a removal without a new check.
+The check writes `report.md.art-removals.json` when a margin plate or a section sprig fails. The next build puts that plate below the title band. The next build also removes each failed sprig. A sprig fails in four conditions. Its ground is not on the section rule. Other ink is within 12 pt. Its page has a full-measure table. An earlier sprig is on its page. The margin stage line has priority over a sprig. QA prints each removal and its rule. Keep the removal file with the source. Do not edit a removal without a new check.
 
 | Markdown | Renders as |
 |----------|------------|
@@ -152,6 +154,8 @@ Optional heading attributes:
 
 - `plant="pepper"` or `plant="saffron"` — identifies the Part for its empty
   plate and sprig slots in the `ledger-leaf` look.
+- `sprig="off"` — removes the section sprig of this heading when the front
+  matter sets `sprig: on`.
 - `stage="…"` — gives a stage name. The toolkit uses the source order to make
   the stage line and the next-stage link.
 - `pagebreak="true"` — starts a `ledger-leaf` section on a new page.

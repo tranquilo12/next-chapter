@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "removals": [
+    {
+      "id": "sprig-crowded",
+      "kind": "sprig",
+      "rule": "sprig is within 12 pt of text 'This'"
+    },
+    {
+      "id": "sprig-second",
+      "kind": "sprig",
+      "rule": "sprig is not the first on its page"
+    }
+  ]
+}
