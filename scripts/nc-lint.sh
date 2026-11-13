@@ -27,6 +27,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEFAULTS_FILE="$ROOT_DIR/defaults/next-chapter.yaml"
 LINT_FILTER="$ROOT_DIR/pandoc/nc-lint.lua"
 MDLINT_CONFIG="$ROOT_DIR/.markdownlint-cli2.yaml"
+source "$ROOT_DIR/scripts/lib.sh" || exit 1   # require_cmd
 
 usage() {
     cat >&2 <<EOF
@@ -39,7 +40,7 @@ EOF
 }
 
 [ $# -ge 1 ] || usage
-command -v pandoc >/dev/null 2>&1 || { echo "Missing required command: pandoc" >&2; exit 1; }
+require_cmd pandoc
 
 # NC_MERMAID_NO_RENDER keeps any accidental filter render inert; the design
 # filters no-op under --to native anyway, but this is belt-and-braces.

@@ -17,6 +17,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$ROOT_DIR/scripts/lib.sh" || exit 1   # require_cmd
 OUT_DIR="$ROOT_DIR/build/qa"
 FONT_ALLOWLIST="$ROOT_DIR/fixtures/qa-font-allowlist.txt"
 OVERFULL_TOL="2.0"          # pt; overfull boxes wider than this fail the gate
@@ -49,10 +50,6 @@ Color check (report-only; it does not change the exit status):
   - with docs: test 5 (link cue) on each PDF -> DIR/<name>-colors.json
 EOF
     exit 2
-}
-
-require_cmd() {
-    which "$1" >/dev/null 2>&1 || { echo "Missing required command: $1" >&2; exit 1; }
 }
 
 while [ $# -gt 0 ]; do
