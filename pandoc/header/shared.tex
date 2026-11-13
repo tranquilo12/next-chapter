@@ -120,21 +120,57 @@
 % NC BLOCK print_palette
   }{}%
 }
+% The label colour of a filled table head, and the fill of a lane box. Ledger & Leaf
+% sets both from its palette; the other palettes keep white and the 5 % mix.
+\newcommand{\ncheadlabelcolor}{white}
+\newcommand{\nclanewash}[1]{#1!5}
 \newcommand{\ncapplyprintpalette}{%
   \ifdefstring{\ncprofile}{print}{%
-    \colorlet{ncPrimary}{printPrimary}%
-    \colorlet{ncDark}{printDark}%
-    \colorlet{ncAccent}{printAccent}%
-    \colorlet{ncInk}{printInk}%
-    \colorlet{ncRule}{printRule}%
-    \colorlet{ncRowShade}{printRowShade}%
-    \colorlet{ncHeadBg}{printHeadBg}%
-    \colorlet{ncTint}{printTint}%
-    \colorlet{ncTintDeep}{printTintDeep}%
-    \colorlet{ncMuted}{printMuted}%
+    \ifdefstring{\ncpalette}{ledger-leaf}{%
+      \colorlet{ncPrimary}{ledgerPrintPrimary}%
+      \colorlet{ncDark}{ledgerPrintDark}%
+      \colorlet{ncAccent}{ledgerPrintAccent}%
+      \colorlet{ncInk}{ledgerPrintInk}%
+      \colorlet{ncRule}{ledgerPrintRule}%
+      \colorlet{ncRowShade}{ledgerPrintRowShade}%
+      \colorlet{ncHeadBg}{ledgerPrintHeadBg}%
+      \colorlet{ncTint}{ledgerPrintTint}%
+      \colorlet{ncTintDeep}{ledgerPrintTintDeep}%
+      \colorlet{ncMuted}{ledgerPrintMuted}%
+      \colorlet{ncLink}{ledgerPrintLink}%
+      \colorlet{ncCurrent}{ledgerPrintCurrent}%
+      \colorlet{ncOnHead}{ledgerPrintOnHead}%
+    }{%
+      \colorlet{ncPrimary}{printPrimary}%
+      \colorlet{ncDark}{printDark}%
+      \colorlet{ncAccent}{printAccent}%
+      \colorlet{ncInk}{printInk}%
+      \colorlet{ncRule}{printRule}%
+      \colorlet{ncRowShade}{printRowShade}%
+      \colorlet{ncHeadBg}{printHeadBg}%
+      \colorlet{ncTint}{printTint}%
+      \colorlet{ncTintDeep}{printTintDeep}%
+      \colorlet{ncMuted}{printMuted}%
+    }%
     \ncapplyprintlinks%
   }{}%
 }
+% Ledger & Leaf: the body ink and the link colours, after the palette. \color in the
+% preamble binds the ink of the default palette, so the ink is set again here. xcolor
+% and color keep the normal color in two places (\default@color and \XC@default@color),
+% and both take the ink, so \normalcolor returns to it (a box with no color of its own
+% keeps the ink).
+\makeatletter
+\newcommand{\ncapplyledgerstart}{%
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \color{ncInk}\let\default@color\current@color
+    \let\XC@default@color\XC@current@color
+  }{}}
+\makeatother
+\newcommand{\ncapplyledgerlinks}{%
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \hypersetup{linkcolor=ncLink,urlcolor=ncLink,citecolor=ncLink}%
+  }{}}
 % NC END print_palette
 % NC BLOCK numeric_setup
   \sisetup{
@@ -202,6 +238,37 @@
 % NC END unicode_math
 % NC BLOCK palette_apply
 \newcommand{\ncapplypalette}{%
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \colorlet{ncPrimary}{ledgerPrimary}%
+    \colorlet{ncDark}{ledgerDark}%
+    \colorlet{ncAccent}{ledgerAccent}%
+    \colorlet{ncInk}{ledgerInk}%
+    \colorlet{ncRule}{ledgerRule}%
+    \colorlet{ncRowShade}{ledgerRowShade}%
+    \colorlet{ncHeadBg}{ledgerHeadBg}%
+    \colorlet{ncTint}{ledgerTint}%
+    \colorlet{ncTintDeep}{ledgerTintDeep}%
+    \colorlet{ncMuted}{ledgerMuted}%
+    \colorlet{ncLink}{ledgerLink}%
+    \colorlet{ncCurrent}{ledgerCurrent}%
+    \colorlet{ncOnHead}{ledgerOnHead}%
+    \colorlet{laneCommercial}{ledgerLaneCommercial}%
+    \colorlet{laneRegulatory}{ledgerLaneRegulatory}%
+    \colorlet{laneExecution}{ledgerLaneExecution}%
+    \colorlet{laneLogistics}{ledgerLaneLogistics}%
+    \colorlet{laneAsset}{ledgerLaneAsset}%
+    \colorlet{laneProcurement}{ledgerLaneProcurement}%
+    \colorlet{laneEvidence}{ledgerLaneEvidence}%
+    \colorlet{laneCommercialWash}{ledgerWashCommercial}%
+    \colorlet{laneRegulatoryWash}{ledgerWashRegulatory}%
+    \colorlet{laneExecutionWash}{ledgerWashExecution}%
+    \colorlet{laneLogisticsWash}{ledgerWashLogistics}%
+    \colorlet{laneAssetWash}{ledgerWashAsset}%
+    \colorlet{laneProcurementWash}{ledgerWashProcurement}%
+    \colorlet{laneEvidenceWash}{ledgerWashEvidence}%
+    \renewcommand{\ncheadlabelcolor}{ncOnHead}%
+    \renewcommand{\nclanewash}[1]{##1Wash}%
+  }{}%
   \ifdefstring{\ncpalette}{conservative}{%
     \colorlet{ncPrimary}{consPrimary}%
     \colorlet{ncDark}{consDark}%

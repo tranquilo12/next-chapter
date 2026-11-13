@@ -120,6 +120,60 @@
 \definecolor{laneProcurement}{HTML}{0369A1}
 \definecolor{laneEvidence}{HTML}{374151}
 % END GENERATED TOKENS
+% Ledger & Leaf colours (candidate C). \ncapplypalette and \ncapplyprintpalette
+% copy them to the nc* colours when \ncpalette is ledger-leaf.
+% BEGIN GENERATED TOKENS
+\definecolor{ledgerPrimary}{HTML}{8C2F1B}
+\definecolor{ledgerDark}{HTML}{6E2418}
+\definecolor{ledgerAccent}{HTML}{B98A2E}
+\definecolor{ledgerInk}{HTML}{221E1B}
+\definecolor{ledgerRule}{HTML}{CBC4B9}
+\definecolor{ledgerRowShade}{HTML}{FAF6F2}
+\definecolor{ledgerHeadBg}{HTML}{8C2F1B}
+\definecolor{ledgerTint}{HTML}{F8F1E8}
+\definecolor{ledgerTintDeep}{HTML}{F8F1E8}
+\definecolor{ledgerMuted}{HTML}{5C5249}
+\definecolor{ledgerPage}{HTML}{FFFFFF}
+\definecolor{ledgerLink}{HTML}{1E4C5C}
+\definecolor{ledgerCurrent}{HTML}{A86F00}
+\definecolor{ledgerOnHead}{HTML}{FFFFFF}
+% END GENERATED TOKENS
+% Ledger & Leaf lane (data) inks, and the 5 % wash of each lane.
+% BEGIN GENERATED TOKENS
+\definecolor{ledgerLaneCommercial}{HTML}{275396}
+\definecolor{ledgerLaneRegulatory}{HTML}{426849}
+\definecolor{ledgerLaneExecution}{HTML}{875814}
+\definecolor{ledgerLaneLogistics}{HTML}{573068}
+\definecolor{ledgerLaneAsset}{HTML}{653C29}
+\definecolor{ledgerLaneProcurement}{HTML}{0E373C}
+\definecolor{ledgerLaneEvidence}{HTML}{312B25}
+% END GENERATED TOKENS
+% BEGIN GENERATED TOKENS
+\definecolor{ledgerWashCommercial}{HTML}{F4F6FA}
+\definecolor{ledgerWashRegulatory}{HTML}{F6F7F6}
+\definecolor{ledgerWashExecution}{HTML}{F9F7F3}
+\definecolor{ledgerWashLogistics}{HTML}{F7F5F7}
+\definecolor{ledgerWashAsset}{HTML}{F7F5F4}
+\definecolor{ledgerWashProcurement}{HTML}{F3F5F5}
+\definecolor{ledgerWashEvidence}{HTML}{F5F4F4}
+% END GENERATED TOKENS
+% Ledger & Leaf print profile colours.
+% BEGIN GENERATED TOKENS
+\definecolor{ledgerPrintPrimary}{HTML}{333333}
+\definecolor{ledgerPrintDark}{HTML}{222222}
+\definecolor{ledgerPrintAccent}{HTML}{4D4D4D}
+\definecolor{ledgerPrintInk}{HTML}{1A1A1A}
+\definecolor{ledgerPrintRule}{gray}{0.45}
+\definecolor{ledgerPrintRowShade}{gray}{0.95}
+\definecolor{ledgerPrintHeadBg}{gray}{0.902}
+\definecolor{ledgerPrintTint}{gray}{0.985}
+\definecolor{ledgerPrintTintDeep}{gray}{0.96}
+\definecolor{ledgerPrintMuted}{gray}{0.349}
+\definecolor{ledgerPrintPage}{HTML}{FFFFFF}
+\definecolor{ledgerPrintLink}{HTML}{000000}
+\definecolor{ledgerPrintCurrent}{HTML}{4D4D4D}
+\definecolor{ledgerPrintOnHead}{HTML}{1A1A1A}
+% END GENERATED TOKENS
 
 \newcommand{\ncprofile}{compatibility}
 \newcommand{\ncpalette}{}
@@ -176,6 +230,7 @@
   \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}%
   \ncapplypalette%
   \ncapplyprintpalette%
+  \ncapplyledgerstart%
 }
 % fullwidth / \ncfullbox: plain text-width block (no changepage). Content that
 % was full-bleed in production stays within the text measure here, in reading
@@ -233,6 +288,7 @@
 \AtBeginDocument{%
   \hypersetup{colorlinks=true,linkcolor=ncDark,urlcolor=ncPrimary,%
     citecolor=ncPrimary,linktoc=all}%
+  \ncapplyledgerlinks%
   \ncapplyprintlinks%
 }
 
@@ -361,7 +417,7 @@
 % Force the editorial variant on the accessible path (booktabs rules, no header
 % fill, no zebra) — the tagging-friendlier of the two Phase 3 variants.
 \newcommand{\nctablevariant}{editorial}
-\newcommand{\ncheadcell}[1]{\textcolor{white}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}
+\newcommand{\ncheadcell}[1]{\textcolor{\ncheadlabelcolor}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}
 \newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}
 \newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
 

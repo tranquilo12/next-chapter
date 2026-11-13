@@ -20,10 +20,12 @@ require_cmd() {
 }
 
 # front_matter_palette FILE
-# Print the palette that the front matter of FILE selects: "default" or
-# "conservative". The front-matter palette is normalised as metadata.lua does.
-# The default and nc-default names select the same generated files. An unknown
-# name prints "Unknown palette: NAME" to stderr and returns 2.
+# Print the palette that the front matter of FILE selects: "default",
+# "conservative" or "ledger-leaf". The front-matter palette is normalised as
+# metadata.lua does. The default and nc-default names select the same generated
+# files. ledger-leaf has its own generated files (Mermaid config and preview
+# style sheet). An unknown name prints "Unknown palette: NAME" to stderr and
+# returns 2.
 front_matter_palette() {
     local template name
     template="$(mktemp)"
@@ -33,8 +35,7 @@ front_matter_palette() {
     rm -f "$template"
     case "$name" in
         ''|default|nc-default) name="default" ;;
-        ledger-leaf) [ "${3:-}" = raw ] || name="default" ;;
-        conservative) ;;
+        ledger-leaf|conservative) ;;
         *) echo "Unknown palette: $name" >&2; return 2 ;;
     esac
     printf '%s\n' "$name"

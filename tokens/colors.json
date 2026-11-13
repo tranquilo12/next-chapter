@@ -1,6 +1,15 @@
 {
   "$description": "Named inks and color roles for the next-chapter palettes.",
-  "$aliases": {"ledger-leaf": "default"},
+  "$looks": {
+    "ledger-leaf": {
+      "$description": "The complete set of the ledger-leaf look. check_colors.py --look blocks on it.",
+      "groups": [
+        "palettes.ledger-leaf",
+        "profiles.print.ledger",
+        "botanical.art"
+      ]
+    }
+  },
   "inks": {
     "connector": {
       "primary": {
@@ -255,6 +264,144 @@
     },
     "reader_saffronPetal_mid": {
       "$value": "#CDBBCE"
+    },
+    "ledger_page": {
+      "$value": "#FFFFFF"
+    },
+    "ledger_tint": {
+      "$value": "#F8F1E8"
+    },
+    "ledger_rowShade": {
+      "$value": "#FAF6F2"
+    },
+    "ledger_body": {
+      "$value": "#221E1B"
+    },
+    "ledger_muted": {
+      "$value": "#5C5249"
+    },
+    "ledger_heading": {
+      "$value": "#6E2418"
+    },
+    "ledger_label": {
+      "$value": "#8C2F1B"
+    },
+    "ledger_link": {
+      "$value": "#1E4C5C"
+    },
+    "ledger_gold": {
+      "$value": "#B98A2E"
+    },
+    "ledger_current": {
+      "$value": "#A86F00"
+    },
+    "ledger_hairline": {
+      "$value": "#CBC4B9"
+    },
+    "ledger_data_commercial": {
+      "$value": "#275396"
+    },
+    "ledger_data_regulatory": {
+      "$value": "#426849"
+    },
+    "ledger_data_execution": {
+      "$value": "#875814"
+    },
+    "ledger_data_logistics": {
+      "$value": "#573068"
+    },
+    "ledger_data_asset": {
+      "$value": "#653C29"
+    },
+    "ledger_data_procurement": {
+      "$value": "#0E373C"
+    },
+    "ledger_data_evidence": {
+      "$value": "#312B25"
+    },
+    "ledger_wash_commercial": {
+      "$value": "#F4F6FA"
+    },
+    "ledger_wash_regulatory": {
+      "$value": "#F6F7F6"
+    },
+    "ledger_wash_execution": {
+      "$value": "#F9F7F3"
+    },
+    "ledger_wash_logistics": {
+      "$value": "#F7F5F7"
+    },
+    "ledger_wash_asset": {
+      "$value": "#F7F5F4"
+    },
+    "ledger_wash_procurement": {
+      "$value": "#F3F5F5"
+    },
+    "ledger_wash_evidence": {
+      "$value": "#F5F4F4"
+    },
+    "ledger_print_headBg": {
+      "$value": {
+        "hex": "#E6E6E6",
+        "gray": "0.902"
+      }
+    },
+    "ledger_print_muted": {
+      "$value": {
+        "hex": "#595959",
+        "gray": "0.349"
+      }
+    },
+    "ledger_print_link": {
+      "$value": "#000000"
+    },
+    "art_82372b": {
+      "$value": "#82372B"
+    },
+    "art_8b7058": {
+      "$value": "#8B7058"
+    },
+    "art_926b37": {
+      "$value": "#926B37"
+    },
+    "art_997e97": {
+      "$value": "#997E97"
+    },
+    "art_9b9d83": {
+      "$value": "#9B9D83"
+    },
+    "art_a6ab91": {
+      "$value": "#A6AB91"
+    },
+    "art_ac95a9": {
+      "$value": "#AC95A9"
+    },
+    "art_b1b296": {
+      "$value": "#B1B296"
+    },
+    "art_b9a5bf": {
+      "$value": "#B9A5BF"
+    },
+    "art_bdbea3": {
+      "$value": "#BDBEA3"
+    },
+    "art_c8c7a4": {
+      "$value": "#C8C7A4"
+    },
+    "art_d4a55b": {
+      "$value": "#D4A55B"
+    },
+    "art_d7c2a2": {
+      "$value": "#D7C2A2"
+    },
+    "art_ded7b6": {
+      "$value": "#DED7B6"
+    },
+    "art_df9468": {
+      "$value": "#DF9468"
+    },
+    "art_eeead5": {
+      "$value": "#EEEAD5"
     }
   },
   "palettes": {
@@ -522,6 +669,347 @@
           "$ref": "{inks.palettes_default_chrome_muted}"
         }
       }
+    },
+    "ledger-leaf": {
+      "chrome": {
+        "$description": "Ledger & Leaf chrome colors (candidate C). The generator writes them as the ledger* colors of both headers. 'on' names the real backgrounds of a role: a role of this group, or the full path of another role.",
+        "primary": {
+          "usage": "text",
+          "$description": "label ink and number chip",
+          "$ref": "{inks.ledger_label}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "dark": {
+          "usage": "text",
+          "$description": "madder heading ink",
+          "$ref": "{inks.ledger_heading}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "accent": {
+          "usage": "decorative",
+          "$description": "saffron gold: the rule only",
+          "$ref": "{inks.ledger_gold}"
+        },
+        "ink": {
+          "usage": "text",
+          "$description": "body ink",
+          "$ref": "{inks.ledger_body}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "rule": {
+          "usage": "decorative",
+          "$description": "hairline rule",
+          "$ref": "{inks.ledger_hairline}"
+        },
+        "rowShade": {
+          "usage": "decorative",
+          "$description": "table row shade",
+          "$ref": "{inks.ledger_rowShade}"
+        },
+        "headBg": {
+          "usage": "graphic",
+          "$description": "table head fill and number chip",
+          "$ref": "{inks.ledger_label}",
+          "on": [
+            "page"
+          ]
+        },
+        "tint": {
+          "usage": "decorative",
+          "$description": "box tint",
+          "$ref": "{inks.ledger_tint}"
+        },
+        "tintDeep": {
+          "usage": "decorative",
+          "$description": "candidate C has no deeper tint; it uses the tint",
+          "$ref": "{inks.ledger_tint}"
+        },
+        "muted": {
+          "usage": "text",
+          "$description": "muted ink (asides, captions)",
+          "$ref": "{inks.ledger_muted}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "page": {
+          "usage": "decorative",
+          "$description": "paper",
+          "$ref": "{inks.ledger_page}"
+        },
+        "link": {
+          "usage": "text",
+          "$description": "indigo link ink",
+          "$ref": "{inks.ledger_link}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "current": {
+          "usage": "graphic",
+          "$description": "filled current node of the stage line",
+          "$ref": "{inks.ledger_current}",
+          "on": [
+            "page",
+            "tint"
+          ]
+        },
+        "onHead": {
+          "usage": "text",
+          "$description": "label on the table head fill",
+          "$ref": "{inks.ledger_page}",
+          "on": [
+            "headBg"
+          ]
+        }
+      },
+      "mermaid": {
+        "$description": "Mermaid theme colors (pandoc/mermaid-config-ledger-leaf.json).",
+        "nodeFill": {
+          "usage": "decorative",
+          "$description": "primaryColor, mainBkg",
+          "$ref": "{inks.ledger_tint}"
+        },
+        "text": {
+          "usage": "text",
+          "$description": "node, edge and theme text",
+          "$ref": "{inks.ledger_body}",
+          "on": [
+            "nodeFill",
+            "clusterFill",
+            "tertiaryFill",
+            "edgeLabelFill"
+          ]
+        },
+        "nodeBorder": {
+          "usage": "graphic",
+          "$description": "primaryBorderColor, nodeBorder",
+          "$ref": "{inks.ledger_label}",
+          "on": [
+            "edgeLabelFill",
+            "nodeFill"
+          ]
+        },
+        "clusterFill": {
+          "usage": "decorative",
+          "$description": "secondaryColor, clusterBkg",
+          "$ref": "{inks.ledger_rowShade}"
+        },
+        "clusterBorder": {
+          "usage": "decorative",
+          "$description": "secondary, tertiary and cluster borders",
+          "$ref": "{inks.ledger_hairline}"
+        },
+        "tertiaryFill": {
+          "usage": "decorative",
+          "$description": "tertiaryColor",
+          "$ref": "{inks.ledger_rowShade}"
+        },
+        "line": {
+          "usage": "graphic",
+          "$description": "lines and arrowheads",
+          "$ref": "{inks.ledger_body}",
+          "on": [
+            "edgeLabelFill",
+            "clusterFill"
+          ]
+        },
+        "title": {
+          "usage": "text",
+          "$description": "titles and cluster labels",
+          "$ref": "{inks.ledger_heading}",
+          "on": [
+            "edgeLabelFill",
+            "clusterFill"
+          ]
+        },
+        "edgeLabelFill": {
+          "usage": "decorative",
+          "$description": "edge label background",
+          "$ref": "{inks.ledger_page}"
+        }
+      },
+      "preview": {
+        "$description": "HTML preview custom properties (pandoc/preview-ledger-leaf.css).",
+        "primary": {
+          "usage": "text",
+          "$ref": "{inks.ledger_label}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "dark": {
+          "usage": "text",
+          "$ref": "{inks.ledger_heading}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "accent": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_gold}"
+        },
+        "ink": {
+          "usage": "text",
+          "$ref": "{inks.ledger_body}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "rule": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_hairline}"
+        },
+        "rowshade": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_rowShade}"
+        },
+        "headbg": {
+          "usage": "graphic",
+          "$ref": "{inks.ledger_label}",
+          "on": [
+            "page"
+          ]
+        },
+        "tint": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_tint}"
+        },
+        "muted": {
+          "usage": "text",
+          "$ref": "{inks.ledger_muted}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "page": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_page}"
+        },
+        "link": {
+          "usage": "text",
+          "$ref": "{inks.ledger_link}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        }
+      },
+      "data": {
+        "$description": "Seven data inks (candidate C). Lane boxes and legends only; never running text. The real backgrounds are the paper and the 5 % wash of the same lane.",
+        "commercial": {
+          "usage": "text",
+          "$ref": "{inks.ledger_data_commercial}",
+          "on": [
+            "palettes.ledger-leaf.chrome.page",
+            "palettes.ledger-leaf.wash.commercial"
+          ]
+        },
+        "regulatory": {
+          "usage": "text",
+          "$ref": "{inks.ledger_data_regulatory}",
+          "on": [
+            "palettes.ledger-leaf.chrome.page",
+            "palettes.ledger-leaf.wash.regulatory"
+          ]
+        },
+        "execution": {
+          "usage": "text",
+          "$ref": "{inks.ledger_data_execution}",
+          "on": [
+            "palettes.ledger-leaf.chrome.page",
+            "palettes.ledger-leaf.wash.execution"
+          ]
+        },
+        "logistics": {
+          "usage": "text",
+          "$ref": "{inks.ledger_data_logistics}",
+          "on": [
+            "palettes.ledger-leaf.chrome.page",
+            "palettes.ledger-leaf.wash.logistics"
+          ]
+        },
+        "asset": {
+          "usage": "text",
+          "$ref": "{inks.ledger_data_asset}",
+          "on": [
+            "palettes.ledger-leaf.chrome.page",
+            "palettes.ledger-leaf.wash.asset"
+          ]
+        },
+        "procurement": {
+          "usage": "text",
+          "$ref": "{inks.ledger_data_procurement}",
+          "on": [
+            "palettes.ledger-leaf.chrome.page",
+            "palettes.ledger-leaf.wash.procurement"
+          ]
+        },
+        "evidence": {
+          "usage": "text",
+          "$ref": "{inks.ledger_data_evidence}",
+          "on": [
+            "palettes.ledger-leaf.chrome.page",
+            "palettes.ledger-leaf.wash.evidence"
+          ]
+        }
+      },
+      "wash": {
+        "$description": "The 5 % wash of each data ink on white paper: the fill of a lane box (xcolor '#1!5').",
+        "commercial": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_wash_commercial}"
+        },
+        "regulatory": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_wash_regulatory}"
+        },
+        "execution": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_wash_execution}"
+        },
+        "logistics": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_wash_logistics}"
+        },
+        "asset": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_wash_asset}"
+        },
+        "procurement": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_wash_procurement}"
+        },
+        "evidence": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_wash_evidence}"
+        }
+      }
     }
   },
   "profiles": {
@@ -567,6 +1055,108 @@
         "muted": {
           "usage": "text",
           "$ref": "{inks.profiles_print_chrome_muted}"
+        }
+      },
+      "ledger": {
+        "$description": "Print profile colors of the ledger-leaf look. The muted ink is 4.5:1 or more on white. The table head is a dark label on a light fill.",
+        "primary": {
+          "usage": "text",
+          "$ref": "{inks.profiles_print_chrome_primary}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "dark": {
+          "usage": "text",
+          "$ref": "{inks.profiles_print_chrome_dark}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "accent": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_accent}"
+        },
+        "ink": {
+          "usage": "text",
+          "$ref": "{inks.profiles_print_chrome_ink}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "rule": {
+          "usage": "graphic",
+          "$ref": "{inks.profiles_print_chrome_rule}",
+          "on": [
+            "page"
+          ]
+        },
+        "rowShade": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_rowShade}"
+        },
+        "headBg": {
+          "usage": "decorative",
+          "$description": "table head fill",
+          "$ref": "{inks.ledger_print_headBg}"
+        },
+        "tint": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_tint}"
+        },
+        "tintDeep": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_tintDeep}"
+        },
+        "muted": {
+          "usage": "text",
+          "$ref": "{inks.ledger_print_muted}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "page": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_page}"
+        },
+        "link": {
+          "usage": "text",
+          "$description": "print links are black: the role is the real link paint",
+          "$ref": "{inks.ledger_print_link}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "current": {
+          "usage": "graphic",
+          "$ref": "{inks.profiles_print_chrome_accent}",
+          "on": [
+            "page",
+            "tint"
+          ]
+        },
+        "onHead": {
+          "usage": "text",
+          "$description": "dark label on the light table head",
+          "$ref": "{inks.profiles_print_chrome_ink}",
+          "on": [
+            "headBg"
+          ]
         }
       }
     }
@@ -678,6 +1268,145 @@
           "usage": "decorative",
           "$ref": "{inks.botanical_specimen_pepper_stone}"
         }
+      }
+    },
+    "art": {
+      "$description": "Plate and sprig ramp inks of the Ledger & Leaf art (pandoc/art/record.json, colors_all). Every item is decorative. Each name is the hex value of the ink.",
+      "484937": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_saffron_leafInk}"
+      },
+      "54404a": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_saffron_ink}"
+      },
+      "575b43": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_stalk}"
+      },
+      "72805a": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_unripe}"
+      },
+      "74805c": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_ink}"
+      },
+      "76596d": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_saffron_vein}"
+      },
+      "817361": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_saffron_ground}"
+      },
+      "82372b": {
+        "usage": "decorative",
+        "$ref": "{inks.art_82372b}"
+      },
+      "828464": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_newwood}"
+      },
+      "8b7058": {
+        "usage": "decorative",
+        "$ref": "{inks.art_8b7058}"
+      },
+      "926b37": {
+        "usage": "decorative",
+        "$ref": "{inks.art_926b37}"
+      },
+      "934a39": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_ripe}"
+      },
+      "997e97": {
+        "usage": "decorative",
+        "$ref": "{inks.art_997e97}"
+      },
+      "9b9d83": {
+        "usage": "decorative",
+        "$ref": "{inks.art_9b9d83}"
+      },
+      "a6ab91": {
+        "usage": "decorative",
+        "$ref": "{inks.art_a6ab91}"
+      },
+      "aa8056": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_accent}"
+      },
+      "ac95a9": {
+        "usage": "decorative",
+        "$ref": "{inks.art_ac95a9}"
+      },
+      "ad432f": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_saffron_red}"
+      },
+      "ad95b2": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronPetal_violet}"
+      },
+      "b1b296": {
+        "usage": "decorative",
+        "$ref": "{inks.art_b1b296}"
+      },
+      "b98744": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_saffron_gold}"
+      },
+      "b9a5bf": {
+        "usage": "decorative",
+        "$ref": "{inks.art_b9a5bf}"
+      },
+      "bbb193": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_fiber}"
+      },
+      "bdbea3": {
+        "usage": "decorative",
+        "$ref": "{inks.art_bdbea3}"
+      },
+      "c5b0c7": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronPetal_lilac}"
+      },
+      "c69362": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_amber}"
+      },
+      "c8c7a4": {
+        "usage": "decorative",
+        "$ref": "{inks.art_c8c7a4}"
+      },
+      "cdbbce": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronPetal_mid}"
+      },
+      "d4a55b": {
+        "usage": "decorative",
+        "$ref": "{inks.art_d4a55b}"
+      },
+      "d7c2a2": {
+        "usage": "decorative",
+        "$ref": "{inks.art_d7c2a2}"
+      },
+      "ded7b6": {
+        "usage": "decorative",
+        "$ref": "{inks.art_ded7b6}"
+      },
+      "df9468": {
+        "usage": "decorative",
+        "$ref": "{inks.art_df9468}"
+      },
+      "ece4ca": {
+        "usage": "decorative",
+        "$ref": "{inks.botanical_specimen_pepper_stone}"
+      },
+      "eeead5": {
+        "usage": "decorative",
+        "$ref": "{inks.art_eeead5}"
       }
     }
   },

@@ -247,11 +247,10 @@ export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
 if [ -n "$PALETTE_OPT" ]; then
     PALETTE="$PALETTE_OPT"
 else
-    PALETTE="$(front_matter_palette "$INPUT_PATH" "$PANDOC_DIR" raw)"
+    PALETTE="$(front_matter_palette "$INPUT_PATH" "$PANDOC_DIR")"
 fi
 EFFECTIVE_PALETTE="$PALETTE"
 [ "$PALETTE" != nc-default ] || PALETTE=default
-[ "$PALETTE" != ledger-leaf ] || PALETTE=default
 export NC_MERMAID_CONFIG="$PANDOC_DIR/mermaid-config-$PALETTE.json"
 # Toolkit root so filters can find helper scripts (e.g. scripts/flatten-pdf.sh,
 # which converts diagram text to paths to keep the report's font set clean).

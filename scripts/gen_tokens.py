@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOKENS = ROOT / "tokens/colors.json"
 BEGIN, END = "% BEGIN GENERATED TOKENS", "% END GENERATED TOKENS"
 USAGES = ("text", "graphic", "decorative")
-PALETTES = ("default", "conservative")
+PALETTES = ("default", "conservative", "ledger-leaf")
 
 # The content of each marked block, in file order: (token group path, LaTeX name prefix,
 # write the token description as a comment).
@@ -52,12 +52,20 @@ HEADER_BLOCKS = {
         (("palettes", "conservative", "chrome"), "cons", False),
         (("profiles", "print", "chrome"), "print", False),
         (("data", "lane"), "lane", False),
+        (("palettes", "ledger-leaf", "chrome"), "ledger", False),
+        (("palettes", "ledger-leaf", "data"), "ledgerLane", False),
+        (("palettes", "ledger-leaf", "wash"), "ledgerWash", False),
+        (("profiles", "print", "ledger"), "ledgerPrint", False),
     ],
     "pandoc/pdf-header-accessible.tex": [
         (("palettes", "default", "chrome"), "nc", False),
         (("palettes", "conservative", "chrome"), "cons", False),
         (("profiles", "print", "chrome"), "print", False),
         (("data", "lane"), "lane", False),
+        (("palettes", "ledger-leaf", "chrome"), "ledger", False),
+        (("palettes", "ledger-leaf", "data"), "ledgerLane", False),
+        (("palettes", "ledger-leaf", "wash"), "ledgerWash", False),
+        (("profiles", "print", "ledger"), "ledgerPrint", False),
     ],
 }
 
@@ -305,6 +313,19 @@ code { font-family: "DejaVu Sans Mono", "SFMono-Regular", Menlo, Consolas, monos
 }
 '''
 
+# Appended to the preview of the ledger-leaf palette only. {{name}} is the value of
+# palettes.ledger-leaf.preview.<name>. The old palettes keep their files byte for byte.
+PREVIEW_LEDGER_TAIL = r'''
+/* ---- Ledger & Leaf roles (palettes.ledger-leaf.preview) ---- */
+:root { --nc-link: {{link}}; --nc-page: {{page}}; }
+body { background: var(--nc-page); }
+a { color: var(--nc-link); text-decoration-color: var(--nc-link); }
+a:hover { color: var(--nc-dark); }
+.aside, .gate, .callout, .lane-block { background: var(--nc-tint); }
+@media (min-width: 68rem) { .aside { background: none; } }
+pre { background: var(--nc-tint); }
+'''
+
 
 class TokenError(Exception):
     pass
@@ -365,6 +386,9 @@ def validate(data):
         hex_of(token, path)
         if token.get("usage") not in USAGES:
             raise TokenError(f"{'.'.join(path)}: usage must be one of {', '.join(USAGES)}")
+        on = token.get("on")
+        if on is not None and not (isinstance(on, list) and on and all(isinstance(n, str) for n in on)):
+            raise TokenError(f"{'.'.join(path)}: 'on' must be a list of background role names")
 
 
 def leaves(node):
@@ -431,8 +455,10 @@ def palette_module(data):
     def dump(name, value):
         return f"{name} = " + json.dumps(value, indent=4) + "\n"
 
-    palettes = {p: {part: flat(("palettes", p, part)) for part in ("chrome", "mermaid", "preview")}
-                for p in PALETTES}
+    def parts(name):
+        return [part for part in group(data, ("palettes", name)) if not part.startswith("$")]
+
+    palettes = {p: {part: flat(("palettes", p, part)) for part in parts(p)} for p in PALETTES}
     specimen = {name: flat(("botanical", "specimen", name))
                 for name, _ in group(data, ("botanical", "specimen")).items() if not name.startswith("$")}
     diagram = {name: flat(("diagram", name))
@@ -467,8 +493,11 @@ def outputs(data):
     for palette in PALETTES:
         out[f"pandoc/mermaid-config-{palette}.json"] = fill(
             MERMAID_TEMPLATE, palette_values(data, palette, "mermaid"), f"{palette} Mermaid config")
-        out[f"pandoc/preview-{palette}.css"] = fill(
-            PREVIEW_TEMPLATE, palette_values(data, palette, "preview"), f"{palette} preview style sheet")
+        values = palette_values(data, palette, "preview")
+        text = fill(PREVIEW_TEMPLATE, values, f"{palette} preview style sheet")
+        if palette == "ledger-leaf":
+            text += fill(PREVIEW_LEDGER_TAIL, values, f"{palette} preview style sheet")
+        out[f"pandoc/preview-{palette}.css"] = text
     out["pandoc/mermaid-config.json"] = out["pandoc/mermaid-config-default.json"]
     out["pandoc/preview.css"] = out["pandoc/preview-default.css"]
     out["scripts/palette.py"] = palette_module(data)

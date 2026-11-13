@@ -3,6 +3,7 @@
 
 Usage (from any folder):
     check_colors.py [--tokens FILE] [--thresholds FILE] [--json OUT]   # tests 1 to 4
+    check_colors.py --look NAME [--tokens FILE] [--json OUT]           # tests 1 to 4, blocking
     check_colors.py --pdf FILE [--thresholds FILE] [--json OUT]        # test 5 only
 
 Tests:
@@ -29,9 +30,21 @@ Tests:
                  finds the contents list from its "Contents" heading and its leader rows,
                  not from a page number. Test 5 needs PyMuPDF.
 
+Real backgrounds. A text or graphic token can name its real backgrounds in an "on" list:
+the roles of the same group, or the full path of another role, or a hex value. A name is
+resolved as a role first. Test 1 then measures the token on each of these backgrounds and
+not only on white paper: a pair that passes on white can fail on its tint. A token with no
+"on" list is measured on white paper.
+
 Mode: report-only. The script exits 0 whatever it finds. A missing or bad input file
 exits 2. A missing PyMuPDF for test 5 exits 3. The owner sets the thresholds at decision
 D-g; a --thresholds JSON file changes one or more of the defaults in THRESHOLDS.
+
+Mode: blocking (--look NAME). The token file lists the look in "$looks": the groups of its
+complete set. Tests 1 to 4 run on that set only, with these rules: a text or graphic role
+must name its real backgrounds, each pair must pass, each category group must keep the
+separation, each chromatic token must keep the print round trip, and the look has no color
+literal in its own source files (LOOK_SOURCES). Any failure exits 1.
 
 Tests 1, 2 and 4 use only the standard library. The color math follows the strand 3
 study library (scratch/strand-3/lib/colorlib.py of the design overhaul study).
@@ -39,6 +52,7 @@ study library (scratch/strand-3/lib/colorlib.py of the design overhaul study).
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import importlib.util
 
 from colorlib import de2000, lab, tokens as token_list
@@ -56,12 +70,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TOKENS = ROOT / "tokens/colors.json"
 MODE = "report-only"
+BLOCKING = "blocking"
 THRESHOLDS = {"contrast_text": 4.5, "contrast_graphic": 3.0, "separation_de2000": 8,
               "round_trip_de2000": 3.0, "link_contrast": 3.0}
 PAPER = (255, 255, 255)
 NEUTRAL_CHROMA = 0.02
 PROFILE = "FOGRA39L_coated.icc"
 SCAN_DIRS = ("pandoc", "scripts", "defaults", "templates", "src")
+# Art sources (SVG files and their record) hold the plate colors. They are drawings, not code.
+SCAN_SKIP = ("pandoc/art/",)
+# The source files that build a look. A color literal in them breaks the one-source rule.
+LOOK_SOURCES = ("pandoc/*.lua", "pandoc/*.tex", "pandoc/header/*", "defaults/*", "templates/*", "scripts/*.sh")
 LITERAL = re.compile(r"#[0-9A-Fa-f]{6}|\{HTML\}\{[0-9A-Fa-f]{6}\}|\{gray\}\{[0-9.]+\}")
 GENERATED = re.compile(r"^(scripts/palette\.py|pandoc/mermaid-config-[\w-]+\.json|pandoc/preview-[\w-]+\.css)$")
 BEGIN, END = "% BEGIN GENERATED TOKENS", "% END GENERATED TOKENS"
@@ -184,7 +203,29 @@ def thresholds(path):
 
 # ------------------------------------------------ tests 1 to 4
 
-def contrast_test(tokens, limits):
+def background_of(name, path, by_path):
+    """Resolve the name of a background to (hex, label). A role is resolved first.
+
+    A name is a role of the same group as the token, then the full path of a role, then a
+    hex value. A "self!N" name is N percent of the token on white paper.
+    """
+    if re.fullmatch(r"self!\d{1,2}", name):
+        return None, name
+    for key in (".".join(path[:-1] + (name,)), name):
+        if key in by_path:
+            return by_path[key], name
+    if re.fullmatch(r"#?[0-9A-Fa-f]{6}", name):
+        return name.lstrip("#").lower(), name
+    raise InputError(f"{'.'.join(path)}: background {name!r} is not a role, a path or a hex value")
+
+
+def mix(value, percent):
+    """The color that xcolor makes from percent of value over white paper."""
+    return "".join("%02x" % int(percent / 100 * c + (1 - percent / 100) * 255 + 0.5) for c in rgb_of(value))
+
+
+def contrast_test(tokens, limits, strict=False):
+    by_path = {".".join(path): hex_of(token["$value"]) for path, token in tokens}
     out = []
     for path, token in tokens:
         usage = token.get("usage")
@@ -192,9 +233,23 @@ def contrast_test(tokens, limits):
             continue
         value = hex_of(token["$value"])
         need = limits["contrast_text"] if usage == "text" else limits["contrast_graphic"]
-        ratio = wcag(rgb_of(value), PAPER)
-        out.append({"token": ".".join(path), "value": "#" + value, "background": hex_text(PAPER),
-                    "usage": usage, "ratio": round(ratio, 2), "threshold": need, "pass": ratio >= need})
+        names = token.get("on")
+        if names is None and strict:
+            out.append({"token": ".".join(path), "value": "#" + value, "background": None,
+                        "background_role": None, "usage": usage, "ratio": None, "threshold": need,
+                        "pass": False, "note": "the role names no real background"})
+            continue
+        for name in names or [None]:
+            if name is None:
+                back, label = hex_text(PAPER).lstrip("#"), None
+            else:
+                back, label = background_of(name, path, by_path)
+                if back is None:
+                    back = mix(value, int(name.split("!")[1]))
+            ratio = wcag(rgb_of(value), rgb_of(back))
+            out.append({"token": ".".join(path), "value": "#" + value, "background": "#" + back,
+                        "background_role": label, "usage": usage, "ratio": round(ratio, 2),
+                        "threshold": need, "pass": ratio >= need})
     return out
 
 
@@ -281,7 +336,7 @@ def source_test(root=ROOT):
     files = {}
     for name in source_files(root):
         path = root / name
-        if GENERATED.match(name) or not path.is_file():
+        if GENERATED.match(name) or name.startswith(SCAN_SKIP) or not path.is_file():
             continue
         raw = path.read_bytes()
         if b"\0" in raw:
@@ -303,9 +358,29 @@ def source_test(root=ROOT):
     return {"count": sum(files.values()), "files": files}
 
 
-def token_report(tokens_path=TOKENS, thresholds_path=None):
+def look_source_test(sources):
+    """The literals in the source files that build a look (LOOK_SOURCES), from the source scan."""
+    # A pattern names the files of one folder: "*" does not cross a folder.
+    files = {name: n for name, n in sources["files"].items()
+             if any(fnmatch.fnmatchcase(name, pattern) and name.count("/") == pattern.count("/")
+                    for pattern in LOOK_SOURCES)}
+    return {"patterns": list(LOOK_SOURCES), "count": sum(files.values()), "files": files,
+            "pass": not files}
+
+
+def look_groups(data, look):
+    """The group paths of the complete set of a look, from the "$looks" entry of the token file."""
+    entry = (data.get("$looks") or {}).get(look)
+    if not isinstance(entry, dict) or not isinstance(entry.get("groups"), list) or not entry["groups"]:
+        known = ", ".join(sorted(data.get("$looks") or {})) or "none"
+        raise InputError(f"unknown look {look!r}; the token file lists: {known}")
+    return [tuple(group.split(".")) for group in entry["groups"]]
+
+
+def token_report(tokens_path=TOKENS, thresholds_path=None, look=None):
     limits = thresholds(thresholds_path)
     data = load_json(tokens_path, "token file")
+    groups = look_groups(data, look) if look else None
     if "inks" in data:
         spec = importlib.util.spec_from_file_location("gen_tokens", ROOT / "scripts/gen_tokens.py")
         generator = importlib.util.module_from_spec(spec)
@@ -315,19 +390,53 @@ def token_report(tokens_path=TOKENS, thresholds_path=None):
         except generator.TokenError as exc:
             raise InputError(str(exc)) from exc
     tokens = list(token_list(data))
+    if groups is not None:
+        tokens = [(path, token) for path, token in tokens
+                  if any(path[:len(group)] == group for group in groups)]
     if not tokens:
         raise InputError(f"no token in {tokens_path}")
-    return {"mode": MODE, "tests_run": ["contrast", "separation", "print", "sources"],
-            "tokens": str(tokens_path), "thresholds": limits,
-            "contrast": contrast_test(tokens, limits), "separation": separation_test(tokens, limits),
-            "print": print_test(tokens, limits), "sources": source_test()}
+    strict = look is not None
+    report = {"mode": BLOCKING if strict else MODE, "tests_run": ["contrast", "separation", "print", "sources"],
+              "tokens": str(tokens_path), "thresholds": limits,
+              "contrast": contrast_test(tokens, limits, strict), "separation": separation_test(tokens, limits),
+              "print": print_test(tokens, limits), "sources": source_test()}
+    if strict:
+        report["look"] = look
+        report["sources"]["look"] = look_source_test(report["sources"])
+        report["failures"] = failures(report)
+    return report
+
+
+def failures(report):
+    """The failed checks of a blocking report, one text line each."""
+    out = []
+    for c in report["contrast"]:
+        if not c["pass"]:
+            where = f" on {c['background']} ({c['background_role']})" if c["background"] else ""
+            ratio = "" if c["ratio"] is None else f": {c['ratio']:.2f}:1, need {c['threshold']}"
+            out.append(f"contrast {c['token']} {c['value']}{where}{ratio}" + (f" ({c['note']})" if c.get("note") else ""))
+    for g in report["separation"]:
+        if not g["pass"]:
+            out.append(f"separation {g['group']}: " + ", ".join(f"{v} {g[v]:.1f}" for v in VIEWS)
+                       + f"; need {g['threshold']}")
+    trip = report["print"]
+    for t in trip["tokens"]:
+        if t["de2000"] is not None and t["de2000"] > trip["threshold"]:
+            out.append(f"print {t['token']} {t['value']}: round trip {t['de2000']:.2f}, need {trip['threshold']} or less")
+    for name, n in report["sources"]["look"]["files"].items():
+        out.append(f"sources {name}: {n} color literals")
+    return out
 
 
 def token_text(report):
-    lines = [f"Color check ({report['mode']}), tests 1 to 4 on {report['tokens']}"]
+    look = f" (look {report['look']})" if report.get("look") else ""
+    lines = [f"Color check ({report['mode']}), tests 1 to 4 on {report['tokens']}{look}"]
     low = [c for c in report["contrast"] if not c["pass"]]
-    lines.append(f"1. contrast: {len(report['contrast'])} tokens, {len(low)} below the need")
+    lines.append(f"1. contrast: {len(report['contrast'])} pairs, {len(low)} below the need")
     for c in low:
+        if c["ratio"] is None:
+            lines.append(f"   {c['token']} {c['value']} ({c['usage']}): {c['note']}")
+            continue
         lines.append(f"   {c['token']} {c['value']} on {c['background']} ({c['usage']}): "
                      f"{c['ratio']:.2f}:1, need {c['threshold']}")
     lines.append(f"2. separation: {len(report['separation'])} category groups (CIEDE2000, Brettel 1997)")
@@ -347,6 +456,12 @@ def token_text(report):
     lines.append(f"4. sources: {src['count']} color literals in {len(src['files'])} files")
     for name, n in src["files"].items():
         lines.append(f"   {name}: {n}")
+    if "look" in src:
+        lines.append(f"   look sources ({', '.join(src['look']['patterns'])}): {src['look']['count']} literals"
+                     + ("" if src["look"]["pass"] else " (fail)"))
+    if "failures" in report:
+        lines.append(f"Blocking result: {len(report['failures'])} failures" + (":" if report["failures"] else ""))
+        lines.extend("   " + f for f in report["failures"])
     return "\n".join(lines)
 
 
@@ -493,6 +608,7 @@ def link_text(report):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--tokens", type=Path, default=TOKENS, help="token file (tests 1 to 4)")
+    parser.add_argument("--look", help="run tests 1 to 4 in blocking mode on the complete set of this look")
     parser.add_argument("--pdf", type=Path, help="run test 5 only, on this PDF")
     parser.add_argument("--thresholds", type=Path, help="JSON object that changes one or more thresholds")
     parser.add_argument("--json", type=Path, help="write the report as JSON to this file")
@@ -511,7 +627,7 @@ def main(argv=None):
                       "links": links}
             text = link_text(report)
         else:
-            report = token_report(args.tokens, args.thresholds)
+            report = token_report(args.tokens, args.thresholds, args.look)
             text = token_text(report)
     except InputError as exc:
         print(f"check_colors: {exc}", file=sys.stderr)
@@ -520,7 +636,7 @@ def main(argv=None):
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
-    return 0
+    return 1 if report.get("failures") else 0
 
 
 if __name__ == "__main__":
