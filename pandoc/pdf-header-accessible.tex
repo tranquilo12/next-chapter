@@ -181,7 +181,10 @@
 % was full-bleed in production stays within the text measure here, in reading
 % order. \ncfullwidth is available for widths that referenced it.
 \newenvironment{fullwidth}{\par\begingroup}{\par\endgroup}
-\newcommand{\ncfullbox}[1]{\par\noindent\begin{center}#1\end{center}\par}
+\newcommand{\ncfullbox}[1]{%
+  \par\noindent\begin{center}%
+  \ifdefstring{\ncpalette}{ledger-leaf}{\setlength{\ncfullwidth}{0.8\textwidth}}{}%
+  #1\end{center}\par}
 
 % ---------- Body text ----------
 \linespread{1.08}
@@ -241,6 +244,7 @@
 \newcommand{\nctocdescline}[1]{}
 \newcommand{\nctocdesc}[1]{}
 \newcommand{\nctocpart}[1]{}
+\newcommand{\nctocpartwithplant}[2]{}
 
 % ---------- Callout blocks (titled paragraph + colour rule — no tcolorbox) ----------
 % Each production tcolorbox becomes a tagging-safe titled block: a thin colour rule,
@@ -364,13 +368,16 @@
 % ---------- Front-matter macro defaults + simplified tagged title page ----------
 % NC INCLUDE title_defaults
 \newcommand{\nccontentsintro}{}
+% NC INCLUDE ledger_thresholds
+\renewcommand{\nctaggedplate}[1]{%
+  \ifstrempty{#1}{}{\par\noindent\makebox[\textwidth][c]{\rule{0pt}{308bp}\hspace{122bp}}\par}}
 \newif\ifncshowcontents
 \ncshowcontentstrue
 % A tagging-safe title page: real, tagged text (no hand-built decorative boxes that
 % would need artifacting). Decorative rules are minimal. Contents uses the default
 % \tableofcontents (well-tagged), not \@starttoc with injected paragraphs.
 % NC INCLUDE contents_start
-  \vspace*{1.2in}
+  \ifdefstring{\ncpalette}{ledger-leaf}{\vspace*{-0.2in}}{\vspace*{1.2in}}
   \ifdefempty{\nceyebrow}{}{%
     {\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=10}}{\small}\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
     \vspace{0.75em}}
@@ -385,7 +392,7 @@
     \vspace{0.9em}{\itshape\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubtitle}\color{ncMuted}\ncsubtitle\par}}
   \ifdefempty{\ncorganization}{}{%
     \vspace{0.6em}{\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypenote}{\nclegacyorganization}\color{ncMuted}\ncorganization\par}}
-  \vspace{1.4em}{\color{ncRule}\rule{\linewidth}{0.9pt}}\par
+  \ifdefstring{\ncpalette}{ledger-leaf}{\par\vspace{320bp}}{\vspace{1.4em}}{\color{ncRule}\rule{\linewidth}{0.9pt}}\par
   \ifdefempty{\ncauthor}{}{%
     \vspace{1.0em}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacyauthor}\color{ncInk}\ncauthor\par}}
   \vspace{0.4em}{\sffamily\normalsize\color{ncMuted}\thedate\par}

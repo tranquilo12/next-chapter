@@ -199,6 +199,12 @@ function Meta(meta)
     local blocks = inject_header_blocks(header_path)
     append_definition(blocks, "ncsubtitle", clean_scalar(meta.subtitle))
     local authors = meta_author_text(meta.author)
+    local palette = os.getenv("NC_PALETTE")
+    if not palette or palette == "" then palette = clean_scalar(meta.palette) end
+    if palette and palette:lower():gsub("%s", "") == "ledger-leaf"
+        and meta.author and pandoc.utils.type(meta.author) == "Inlines" then
+        authors = latex_escape(stringify(meta.author))
+    end
     if authors then
         append_definition(blocks, "ncauthor", authors, true)
     end
@@ -222,8 +228,6 @@ function Meta(meta)
         meta.pdfstandard = pandoc.MetaString("ua-2")
     end
 
-    local palette = os.getenv("NC_PALETTE")
-    if not palette or palette == "" then palette = clean_scalar(meta.palette) end
     if palette then
         append_definition(blocks, "ncpalette", palette:lower():gsub("%s", ""))
     end
@@ -235,6 +239,15 @@ function Meta(meta)
         local fontdir = dir .. "/fonts/"
         table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncfontdir{\\detokenize{" .. fontdir .. "}}"))
         table.insert(blocks, pandoc.RawBlock("tex", "\\ncledgerfonts"))
+        local stages = meta["nc-stages"]
+        if stages then
+            local thread = {}
+            for i, stage in ipairs(stages) do
+                thread[#thread + 1] = "\\ncthreaditem{" .. i .. "}{"
+                    .. latex_escape(stringify(stage.name)) .. "}{" .. latex_escape(stringify(stage.id)) .. "}"
+            end
+            append_definition(blocks, "ncthreadlist", table.concat(thread), true)
+        end
     end
     -- Paper resolution: an explicit NC_PAPER env override (set by
     -- build-pdf.sh --paper) wins over the front-matter `paper:` key, so QA can

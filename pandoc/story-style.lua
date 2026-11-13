@@ -85,6 +85,7 @@ local CALLOUT_KEEP_CHARS = 900
 -- heading, so the heading moves with the callout instead of staying alone.
 local TAGGED = os.getenv("NC_PROFILE") == "accessible"
 local LEDGER = false
+local pending_initial = false
 local TAGGED_HEADING_RESERVE = "\\Needspace{16\\baselineskip}"
 
 local tex_escape = common.escape
@@ -192,6 +193,12 @@ local function process(blocks)
             -- redundant now that sections are strongly delineated
             i = i + 1
 
+        elseif LEDGER and b.t == "Div" and b.classes:includes("colophon") then
+            out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
+            for _, inner in ipairs(process(b.content)) do out[#out + 1] = inner end
+            out[#out + 1] = pandoc.RawBlock("latex", "\\nctailpieceslot")
+            i = i + 1
+
         elseif b.t == "Div" and b.classes:includes("pagebreak") then
             -- Explicit, validated page-break escape hatch: `::: {.pagebreak}`.
             -- Replaces deriving hard breaks from a manual section number. Any
@@ -216,20 +223,33 @@ local function process(blocks)
             local table_led = blocks[i + 1] and blocks[i + 1].t == "Table"
             local pulled_led = diagram_led or table_led
             local is_section = (b.level == 2)
+            if LEDGER and is_section and b.attributes.pagebreak == "true"
+                and not (part and part ~= "") then
+                out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
+            end
             -- Page flow (Phase 3): a `part=` heading is a designed opener and
             -- starts a fresh page. We NO LONGER derive a hard break from the
             -- mere presence of a manual section number — ordinary sections flow
             -- continuously (the heading \needspace keeps them with their text),
             -- and `::: {.pagebreak}` is the explicit escape hatch.
-            if is_section and part and part ~= "" and not pulled_led then
+            if is_section and part and part ~= "" and (not pulled_led or LEDGER) then
                 if seen_section then
                     out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
                 end
+                local plant = b.attributes.plant or ""
+                local tocpart = LEDGER and plant ~= "" and
+                    ("\\nctocpartwithplant{" .. tex_escape(part) .. "}{" .. tex_escape(plant) .. "}") or
+                    ("\\nctocpart{" .. tex_escape(part) .. "}")
                 out[#out + 1] = pandoc.RawBlock("latex",
-                    "\\addtocontents{toc}{\\protect\\nctocpart{" .. tex_escape(part) .. "}}")
+                    "\\addtocontents{toc}{\\protect" .. tocpart .. "}")
+                if LEDGER then
+                    local number, title = part:match("^(.-)%s+—%s+(.+)$")
+                    out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartband{" .. tex_escape(number or part) .. "}{" .. tex_escape(title or "") .. "}{" .. tex_escape(b.attributes.plant or "") .. "}")
+                    pending_initial = true
+                end
             end
             out[#out + 1] = strip_manual_number(b)
-            if is_section and desc and desc ~= "" and not pulled_led then
+            if is_section and desc and desc ~= "" and (not pulled_led or (LEDGER and part and part ~= "")) then
                 out[#out + 1] = pandoc.RawBlock("latex",
                     "\\addtocontents{toc}{\\protect\\nctocdescline{" .. tex_escape(desc) .. "}}")
             end
@@ -243,6 +263,9 @@ local function process(blocks)
                         pandoc.RawInline("latex", "{\\nctypelead\\itshape "),
                         pandoc.Str(desc), pandoc.RawInline("latex", "}")})
                 end
+            end
+            if LEDGER and is_section and part and part ~= "" and pulled_led then
+                out[#out + 1] = pandoc.RawBlock("latex", "\\relax")
             end
             if is_section then seen_section = true end
             i = i + 1
@@ -325,6 +348,19 @@ local function process(blocks)
                 out[#out + 1] = story_label(label)
                 i = i + 1
             else
+                if LEDGER and pending_initial and (b.t == "Para" or b.t == "Plain") then
+                    for n, inline in ipairs(b.content) do
+                        if inline.t == "Str" then
+                            local first, rest = inline.text:match("^(%a)(.*)$")
+                            if first then
+                                b.content[n] = pandoc.RawInline("latex", "{\\ncinitial\\fontsize{30bp}{30bp}\\selectfont " .. tex_escape(first) .. "}")
+                                if rest ~= "" then b.content:insert(n + 1, pandoc.Str(rest)) end
+                                pending_initial = false
+                                break
+                            end
+                        end
+                    end
+                end
                 if LEDGER and (b.t == "Para" or b.t == "Plain") then
                     local inlines = {}
                     for index, inline in ipairs(b.content) do
@@ -382,6 +418,34 @@ return { { Pandoc = function(doc)
     local selected = os.getenv("NC_PALETTE")
     if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
     LEDGER = selected:lower():gsub("%s", "") == "ledger-leaf"
+    if LEDGER then
+        local stages, indexes = {}, {}
+        local current = nil
+        for _, block in ipairs(doc.blocks) do
+            if block.t == "Figure" then
+                local image = common.figure_image(block)
+                local stage = block.attributes.stage or (image and image.attributes.stage)
+                if stage and block.identifier ~= "" then
+                    stages[#stages + 1] = pandoc.MetaMap({ id = block.identifier, name = stage })
+                end
+            end
+            if block.t == "Header" then
+                if block.attributes.stage then
+                    stages[#stages + 1] = pandoc.MetaMap({ id = block.identifier, name = block.attributes.stage })
+                end
+                if block.level == 2 then
+                    current = block.attributes["component-index"] and block.identifier or nil
+                    if current then indexes[current] = {} end
+                end
+            elseif current and block.t == "Figure" and block.identifier ~= "" then
+                indexes[current][#indexes[current] + 1] = pandoc.MetaString(block.identifier)
+            end
+        end
+        doc.meta["nc-stages"] = pandoc.MetaList(stages)
+        local map = {}
+        for id, ids in pairs(indexes) do map[id] = pandoc.MetaList(ids) end
+        doc.meta["nc-indexes"] = pandoc.MetaMap(map)
+    end
     scan_deprecated(doc)
     -- Convert semantic asides before block processing (inline pass).
     doc = doc:walk({ Span = aside_span })

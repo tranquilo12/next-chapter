@@ -42,7 +42,7 @@ local ENUMS = {
 local KNOWN_CLASSES = {
     aside = true, ["story-sequence"] = true, gate = true, callout = true,
     ["lane-block"] = true, mermaid = true, ["nc-figure"] = true,
-    pagebreak = true, -- explicit page-break escape hatch: `::: {.pagebreak}`
+    pagebreak = true, colophon = true, -- explicit page-break and end matter
     ["figure-meta"] = true, ["asset-diagram"] = true, -- legacy (also flagged separately)
     unnumbered = true, -- pandoc's own
 }
@@ -51,7 +51,8 @@ local KNOWN_ATTRS = {
     layout = true, maxh = true, title = true, note = true, caption = true,
     alt = true, width = true, variant = true, numeric = true, src = true,
     path = true, tone = true,
-    desc = true, part = true, reflow = true, ["lint-allow"] = true,
+    desc = true, part = true, stage = true, plant = true, pagebreak = true, ["component-index"] = true,
+    reflow = true, ["lint-allow"] = true,
     nav = true, -- short chapter name for the navigation strip
 }
 -- Lane tones the lane-block box understands.

@@ -108,6 +108,8 @@ class Word:
     y1: float
     text: str
     norm: str
+    font: str = ""
+    size: float = 0.0
 
 
 @dataclass
@@ -146,12 +148,25 @@ def read_pages(path):
                 page.rotation in (90, 270),
             )
             matrix = page.rotation_matrix
+            styles = []
+            for block in page.get_text("dict", flags=TEXT_FLAGS)["blocks"]:
+                for line in block.get("lines", []):
+                    for span in line["spans"]:
+                        if "contents" in normalized(span["text"]):
+                            styles.append((pdf.Rect(span["bbox"]), span["font"], span["size"]))
             for raw in page.get_text("words", flags=TEXT_FLAGS):
-                box = pdf.Rect(raw[:4]) * matrix
+                source_box = pdf.Rect(raw[:4])
+                box = source_box * matrix
                 norm = normalized(raw[4])
                 if norm:
+                    font, size = "", 0.0
+                    if norm == "contents":
+                        for span_box, span_font, span_size in styles:
+                            if span_box.intersects(source_box):
+                                font, size = span_font, span_size
+                                break
                     item.words.append(
-                        Word(box.x0, box.y0, box.x1, box.y1, raw[4], norm)
+                        Word(box.x0, box.y0, box.x1, box.y1, raw[4], norm, font, size)
                     )
             item.words.sort(key=lambda w: ((w.y0 + w.y1) / 2, w.x0))
             item.lines = visual_lines(item.words)
@@ -250,6 +265,19 @@ class Reader:
     def is_footer(self, page, word):
         if word.y1 <= page.body_limit + BODY_TOLERANCE:
             return False
+        if (word.norm == "contents" and "LibertinusSans" in word.font
+                and abs(word.size - 8.5) < 0.15):
+            row = [w for w in page.words if abs(w.y1 - word.y1) < 3]
+            before = sorted((w for w in row if w is not word and w.x1 <= word.x0 + 1),
+                            key=lambda w: w.x0)
+            has_title = (bool(before) and 0 <= word.x0 - before[-1].x1 < 10
+                         and "".join(w.norm for w in before).endswith(self.footer))
+            has_number = any(
+                (w.norm.isdigit() or w.norm in {"i", "ii", "iii", "iv", "v", "vi"})
+                and w.x0 > word.x1 for w in row if w is not word
+            )
+            if has_title and has_number:
+                return True
         return word.norm in self.footer or word.norm.isdigit()
 
     def body_lines(self, page):

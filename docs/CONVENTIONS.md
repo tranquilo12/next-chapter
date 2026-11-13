@@ -133,12 +133,22 @@ Optional heading attributes:
   on a fresh page**. Use it only for genuine top-level openers (e.g.
   `part="Part I — The reading path"`), not for ordinary sections.
 
+- `plant="pepper"` or `plant="saffron"` — identifies the Part for its empty
+  plate and sprig slots in the `ledger-leaf` look.
+- `stage="…"` — gives a stage name. The toolkit uses the source order to make
+  the stage line and the next-stage link.
+- `pagebreak="true"` — starts a `ledger-leaf` section on a new page.
+- `component-index="true"` — makes an index from the figure IDs in that section.
+  The index includes figures before the next section.
+
+Put the end matter in a `::: {.colophon}` block. The `ledger-leaf` look starts
+the block on a new page and reserves space for the tailpiece.
+
 ### Page flow
 
-Sections **flow continuously** — a section does not force a page break just for
-being numbered. The heading reserves enough space to stay with the text (or the
-figure/table) that follows it. To force a break deliberately, use the **only**
-supported escape hatch:
+Sections flow continuously. A section number does not force a page break. The
+heading stays with the text or figure that follows it. Use a pagebreak block to
+force a break. In `ledger-leaf`, a heading can also use `pagebreak="true"`:
 
 ````markdown
 ::: {.pagebreak}

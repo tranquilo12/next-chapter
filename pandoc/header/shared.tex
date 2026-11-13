@@ -59,6 +59,9 @@
     \setlength{\oddsidemargin}{\dimexpr\csname nclayouttextstart\endcsname-1in\relax}%
     \setlength{\evensidemargin}{\oddsidemargin}%
     \setlength{\textwidth}{\dimexpr\csname nclayouttextend\endcsname-\csname nclayouttextstart\endcsname\relax}%
+    \setlength{\columnwidth}{\textwidth}%
+    \setlength{\linewidth}{\textwidth}%
+    \setlength{\hsize}{\textwidth}%
     \setlength{\marginparsep}{\dimexpr\csname nclayoutmarginstart\endcsname-\csname nclayouttextend\endcsname\relax}%
     \setlength{\marginparwidth}{\dimexpr\csname nclayoutmarginend\endcsname-\csname nclayoutmarginstart\endcsname\relax}%
     \setlength{\topmargin}{\dimexpr\csname nclayoutlivestart\endcsname-1in-\voffset-\headheight-\headsep\relax}%
@@ -285,6 +288,39 @@
 \newcommand{\ncconfidential}{}
 \newcommand{\nccontact}{}
 % NC END title_defaults
+% NC BLOCK ledger_thresholds
+\newcommand{\nccurrentplant}{}
+\newif\ifncindexpage
+\ncindexpagefalse
+\newcommand{\ncplateslot}[1]{\smash{\rlap{}}}
+\newcommand{\ncsprigslot}[1]{\smash{\rlap{}}}
+\newcommand{\ncstemslot}{\smash{\rlap{}}}
+\newcommand{\ncthreadlist}{}
+\newcommand{\ncthreaditem}[3]{%
+  {\sffamily\nctypemicro\color{ncMuted}#1.\ #2\quad\pageref*{#3}\par}}
+\newcommand{\ncpartband}[3]{%
+  \gdef\nccurrentplant{#3}%
+  \par\noindent\makebox[0pt][l]{%
+    \hspace*{\dimexpr(\paperwidth-\textwidth)/2-1in-\hoffset-\oddsidemargin\relax}%
+    \parbox{\textwidth}{\centering\sffamily\nctypemicro\color{ncMuted}#1\par
+      {\ncdisplay\nctypepart\color{ncDark}#2\par}%
+      {\color{ncAccent}\rule{0.75\linewidth}{0.8bp}}\ncplateslot{#3}}}%
+  \rule{0pt}{58bp}\par
+  \nctaggedplate{#3}}
+\newcommand{\nctaggedplate}[1]{}
+\newcommand{\ncstageline}[3]{%
+  {\sffamily\nctypemicro\color{ncMuted}Stage #1 of #2: #3\ncstemslot}}
+\newcommand{\ncstage}[5]{%
+  \par\noindent\ncstageline{#1}{#2}{#3}\par
+  \ifstrempty{#4}{}{\noindent{\sffamily\nctypenote
+    \hyperref[#4]{Next stage: #5, page \pageref*{#4}}}\par}}
+\newcommand{\ncnextstage}[2]{%
+  \par\noindent{\sffamily\nctypenote
+    \hyperref[#1]{Next stage: #2, page \pageref*{#1}}}\par}
+\newcommand{\ncindexentry}[2]{%
+  \global\ncindexpagetrue{\sffamily\nctypemicro\hyperref[#1]{#2, page \pageref*{#1}}}\quad}
+\newcommand{\nctailpieceslot}{\par\noindent\hfill\rule{0pt}{72bp}\hfill\mbox{}\par}
+% NC END ledger_thresholds
 % NC BLOCK contents_start
 \makeatletter
 \renewcommand{\maketitle}{%
@@ -293,6 +329,11 @@
   \pagenumbering{roman}%
   \begingroup
   \setlength{\parindent}{0pt}\RaggedRight
+  \ifdefstring{\ncpalette}{ledger-leaf}{%
+    \centering
+    \advance\leftskip by \dimexpr(\paperwidth-\textwidth)/2-1in-\hoffset-\oddsidemargin\relax
+    \advance\rightskip by -\dimexpr(\paperwidth-\textwidth)/2-1in-\hoffset-\oddsidemargin\relax
+  }{}%
 % NC END contents_start
 % NC BLOCK pagella_fonts
 \IfFontExistsTF{TeX Gyre Pagella}{%
@@ -336,7 +377,7 @@
   title={#1}, attach title to upper={\par\smallskip}
 % NC END callout_style
 % NC INLINE footer_left
-\fancyfoot[L]{\sffamily\footnotesize\color{ncMuted}\ncfooter}
+\fancyfoot[L]{\sffamily\footnotesize\color{ncMuted}\ncfooter\ifdefstring{\ncpalette}{ledger-leaf}{\nccontentsreturn}{}}
 % NC END footer_left
 % NC INLINE footer_right
 \fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}
