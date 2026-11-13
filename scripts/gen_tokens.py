@@ -35,6 +35,8 @@ import re
 import sys
 from pathlib import Path
 
+from colorlib import tokens
+
 ROOT = Path(__file__).resolve().parents[1]
 TOKENS = ROOT / "tokens/colors.json"
 BEGIN, END = "% BEGIN GENERATED TOKENS", "% END GENERATED TOKENS"
@@ -314,17 +316,6 @@ def group(data, path):
             raise TokenError(f"tokens/colors.json has no group {'.'.join(path)}")
         node = node[key]
     return node
-
-
-def tokens(node, path=()):
-    """Yield (path, token) for each token under node, in file order."""
-    if isinstance(node, dict):
-        if "$value" in node:
-            yield path, node
-            return
-        for key, value in node.items():
-            if not key.startswith("$"):
-                yield from tokens(value, path + (key,))
 
 
 def resolve_inks(data):

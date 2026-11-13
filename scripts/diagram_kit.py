@@ -31,6 +31,7 @@ import subprocess
 from pathlib import Path
 
 from text_metrics import advance, wrap_to_width, max_advance
+from palette import LANES, PALETTES
 
 OUT = Path("docs/diagram-assets")
 
@@ -45,12 +46,12 @@ FONT_SERIF = "Libertinus Serif, Libertinus Display, TeX Gyre Pagella, Palatino, 
 # --- Document colours (mirror pandoc/pdf-header.tex nc* palette) ----------
 CREAM = "#FBF7F0"        # warm document ground (canvas)
 CARD = "#FFFDF9"         # warm near-white card face (lifts off cream)
-CHILI = "#7A2412"        # deep chili — diagram titles (matches ncDark headings)
-PAPRIKA = "#A63A1E"      # paprika red (ncPrimary)
-SAFFRON = "#DE9A00"      # saffron / turmeric (ncAccent)
-INK = "#26282C"          # neutral-cool charcoal (body text)
-MUTED = "#6B5B4B"        # muted brown (asides, subtitles, captions)
-RULE = "#BFBDB5"         # neutral taupe rule
+CHILI = PALETTES["default"]["chrome"]["dark"]        # deep chili — diagram titles (matches ncDark headings)
+PAPRIKA = PALETTES["default"]["chrome"]["primary"]      # paprika red (ncPrimary)
+SAFFRON = PALETTES["default"]["chrome"]["accent"]      # saffron / turmeric (ncAccent)
+INK = PALETTES["default"]["chrome"]["ink"]          # neutral-cool charcoal (body text)
+MUTED = PALETTES["default"]["chrome"]["muted"]        # muted brown (asides, subtitles, captions)
+RULE = PALETTES["default"]["chrome"]["rule"]         # neutral taupe rule
 RAIL = "#8A7A66"         # dashed evidence-handoff rail (warm taupe)
 
 # --- Categorical palette: (fill, stroke, ink) per semantic role --------------
@@ -60,15 +61,15 @@ RAIL = "#8A7A66"         # dashed evidence-handoff rail (warm taupe)
 PALETTE = {
     "commercial":  ("#DEE4F0", "#2B5CC4", "#233A63"),  # blue — promise / money
     "regulatory":  ("#DDE8D6", "#3F7A3A", "#2B4726"),  # green — permission
-    "execution":   ("#F6E6C6", "#B45309", "#6E3D12"),  # amber — operational truth
+    "execution":   ("#F6E6C6", LANES["execution"], "#6E3D12"),  # amber — operational truth
     "logistics":   ("#E7DEEE", "#6D4AA8", "#3E2E62"),  # plum — movement
-    "asset":       ("#F3DAD2", "#B23A2A", "#7A2412"),  # red — asset / support
+    "asset":       ("#F3DAD2", "#B23A2A", CHILI),  # red — asset / support
     "procurement": ("#D9E6EA", "#2C6E88", "#234C5C"),  # teal — settlement
-    "evidence":    ("#ECE6DB", "#6B5B4B", "#3A3128"),  # taupe — evidence / neutral
+    "evidence":    ("#ECE6DB", MUTED, "#3A3128"),  # taupe — evidence / neutral
     "agent":       ("#DDE8D6", "#3F7A3A", "#2B4726"),  # green — agent plane
-    "record":      ("#F3DAD2", "#B23A2A", "#7A2412"),  # red — systems of record
-    "muted":       ("#F1ECE2", "#A2937E", "#6B5B4B"),  # neutral taupe
-    "workflow":    ("#F6E6C6", "#B45309", "#6E3D12"),  # amber — human workflow
+    "record":      ("#F3DAD2", "#B23A2A", CHILI),  # red — systems of record
+    "muted":       ("#F1ECE2", "#A2937E", MUTED),  # neutral taupe
+    "workflow":    ("#F6E6C6", LANES["execution"], "#6E3D12"),  # amber — human workflow
     "decision":    ("#DDE8D6", "#3F7A3A", "#2B4726"),  # green — decision packet
 }
 
