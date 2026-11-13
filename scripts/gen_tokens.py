@@ -8,9 +8,9 @@ Usage (from any folder):
 The check mode also prints the report of the color check (scripts/check_colors.py, tests 1
 to 4, report-only mode). That report does not change the exit status.
 
-The token file is the one color source. A token is a JSON object with "$value" and
-"usage". "$value" is "#RRGGBB", or an object with a "hex" field. A "gray" field in that
-object makes the header use the LaTeX gray model. "usage" is text, graphic or decorative.
+The token file is the one color source. Each role has a "$ref" to a named ink
+and a "usage". An ink holds "#RRGGBB", or an object with a "hex" field. A "gray" field
+in that object makes the header use the LaTeX gray model. "usage" is text, graphic or decorative.
 
 Outputs:
   - pandoc/pdf-header.tex and pandoc/pdf-header-accessible.tex: the lines between each
@@ -327,6 +327,35 @@ def tokens(node, path=()):
                 yield from tokens(value, path + (key,))
 
 
+def resolve_inks(data):
+    """Resolve the named inks in a two-level token file."""
+    if "inks" not in data:
+        return data
+    inks = data["inks"]
+
+    def resolve(node):
+        if not isinstance(node, dict):
+            return node
+        if "$ref" in node:
+            ref = node["$ref"]
+            if not isinstance(ref, str) or not re.fullmatch(r"\{inks\.[\w.]+\}", ref):
+                raise TokenError(f"color role must name an ink: {ref!r}")
+            ink = inks
+            for name in ref[6:-1].split("."):
+                if not isinstance(ink, dict) or name not in ink:
+                    raise TokenError(f"unknown ink: {ref}")
+                ink = ink[name]
+            if not isinstance(ink, dict) or "$value" not in ink:
+                raise TokenError(f"invalid ink: {ref}")
+            return {**{key: value for key, value in node.items() if key != "$ref"},
+                    "$value": ink["$value"]}
+        if "$value" in node:
+            raise TokenError("color role must name an ink")
+        return {key: resolve(value) for key, value in node.items()}
+
+    return {key: resolve(value) for key, value in data.items() if key != "inks"}
+
+
 def hex_of(token, path):
     value = token["$value"]
     if isinstance(value, dict):
@@ -471,7 +500,7 @@ def main(argv=None):
                         help="write nothing; exit 1 when an output does not agree with the token file")
     args = parser.parse_args(argv)
     try:
-        data = json.loads(TOKENS.read_text(encoding="utf-8"))
+        data = resolve_inks(json.loads(TOKENS.read_text(encoding="utf-8")))
         validate(data)
         wanted = outputs(data)
     except (TokenError, OSError, ValueError) as exc:

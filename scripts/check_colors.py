@@ -39,6 +39,7 @@ study library (scratch/strand-3/lib/colorlib.py of the design overhaul study).
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import itertools
 import json
 import math
@@ -362,7 +363,16 @@ def source_test(root=ROOT):
 
 def token_report(tokens_path=TOKENS, thresholds_path=None):
     limits = thresholds(thresholds_path)
-    tokens = list(token_list(load_json(tokens_path, "token file")))
+    data = load_json(tokens_path, "token file")
+    if "inks" in data:
+        spec = importlib.util.spec_from_file_location("gen_tokens", ROOT / "scripts/gen_tokens.py")
+        generator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(generator)
+        try:
+            data = generator.resolve_inks(data)
+        except generator.TokenError as exc:
+            raise InputError(str(exc)) from exc
+    tokens = list(token_list(data))
     if not tokens:
         raise InputError(f"no token in {tokens_path}")
     return {"mode": MODE, "tests_run": ["contrast", "separation", "print", "sources"],

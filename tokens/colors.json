@@ -1,82 +1,525 @@
 {
-  "$description": "The one color source of next-chapter. The palettes object has one entry for each value of the front-matter palette key; today the conservative palette changes only the PDF chrome, and its Mermaid and preview tokens keep the default values. A token is an object with $value and usage. usage is text, graphic or decorative. Edit a value here, then run scripts/gen_tokens.py. The generator writes the color blocks of both PDF headers, scripts/palette.py, and one Mermaid config and one preview style sheet for each palette.",
+  "$description": "Named inks and color roles for the next-chapter palettes.",
+  "inks": {
+    "connector": {
+      "primary": {
+        "$value": "#263F39"
+      },
+      "evidence": {
+        "$value": "#286B74"
+      },
+      "workflow": {
+        "$value": "#90452C"
+      }
+    },
+    "palettes_default_chrome_primary": {
+      "$value": "#A63A1E"
+    },
+    "palettes_default_chrome_dark": {
+      "$value": "#7A2412"
+    },
+    "palettes_default_chrome_accent": {
+      "$value": "#DE9A00"
+    },
+    "palettes_default_chrome_ink": {
+      "$value": "#26282C"
+    },
+    "palettes_default_chrome_rule": {
+      "$value": "#BFBDB5"
+    },
+    "palettes_default_chrome_rowShade": {
+      "$value": "#F7EFE4"
+    },
+    "palettes_default_chrome_tint": {
+      "$value": "#FBEAD6"
+    },
+    "palettes_default_chrome_tintDeep": {
+      "$value": "#F1DCC0"
+    },
+    "palettes_default_chrome_muted": {
+      "$value": "#6B5B4B"
+    },
+    "palettes_default_mermaid_text": {
+      "$value": "#2B2320"
+    },
+    "palettes_default_mermaid_clusterFill": {
+      "$value": "#FCF4E8"
+    },
+    "palettes_default_mermaid_clusterBorder": {
+      "$value": "#D9A441"
+    },
+    "palettes_default_mermaid_tertiaryFill": {
+      "$value": "#F3E7D6"
+    },
+    "palettes_default_mermaid_line": {
+      "$value": "#52341B"
+    },
+    "palettes_default_mermaid_edgeLabelFill": {
+      "$value": "#FFFFFF"
+    },
+    "palettes_conservative_chrome_primary": {
+      "$value": "#3A5A7A"
+    },
+    "palettes_conservative_chrome_dark": {
+      "$value": "#2A4055"
+    },
+    "palettes_conservative_chrome_accent": {
+      "$value": "#7A8A9A"
+    },
+    "palettes_conservative_chrome_ink": {
+      "$value": "#2C2E33"
+    },
+    "palettes_conservative_chrome_rule": {
+      "$value": "#B5B8BD"
+    },
+    "palettes_conservative_chrome_rowShade": {
+      "$value": "#EEF0F3"
+    },
+    "palettes_conservative_chrome_tint": {
+      "$value": "#E8EDF1"
+    },
+    "palettes_conservative_chrome_tintDeep": {
+      "$value": "#D5DCE3"
+    },
+    "palettes_conservative_chrome_muted": {
+      "$value": "#5A6068"
+    },
+    "profiles_print_chrome_primary": {
+      "$value": "#333333"
+    },
+    "profiles_print_chrome_dark": {
+      "$value": "#222222"
+    },
+    "profiles_print_chrome_accent": {
+      "$value": "#4D4D4D"
+    },
+    "profiles_print_chrome_ink": {
+      "$value": "#1A1A1A"
+    },
+    "profiles_print_chrome_rule": {
+      "$value": {
+        "hex": "#737373",
+        "gray": "0.45"
+      }
+    },
+    "profiles_print_chrome_rowShade": {
+      "$value": {
+        "hex": "#F2F2F2",
+        "gray": "0.95"
+      }
+    },
+    "profiles_print_chrome_headBg": {
+      "$value": {
+        "hex": "#EDEDED",
+        "gray": "0.93"
+      }
+    },
+    "profiles_print_chrome_tint": {
+      "$value": {
+        "hex": "#FBFBFB",
+        "gray": "0.985"
+      }
+    },
+    "profiles_print_chrome_tintDeep": {
+      "$value": {
+        "hex": "#F5F5F5",
+        "gray": "0.96"
+      }
+    },
+    "profiles_print_chrome_muted": {
+      "$value": {
+        "hex": "#8F8F8F",
+        "gray": "0.56"
+      }
+    },
+    "data_lane_commercial": {
+      "$value": "#1D4ED8"
+    },
+    "data_lane_regulatory": {
+      "$value": "#15803D"
+    },
+    "data_lane_execution": {
+      "$value": "#B45309"
+    },
+    "data_lane_logistics": {
+      "$value": "#6D28D9"
+    },
+    "data_lane_asset": {
+      "$value": "#B91C1C"
+    },
+    "data_lane_procurement": {
+      "$value": "#0369A1"
+    },
+    "data_lane_evidence": {
+      "$value": "#374151"
+    },
+    "botanical_specimen_saffron_ink": {
+      "$value": "#54404A"
+    },
+    "botanical_specimen_saffron_leafInk": {
+      "$value": "#484937"
+    },
+    "botanical_specimen_saffron_vein": {
+      "$value": "#76596D"
+    },
+    "botanical_specimen_saffron_red": {
+      "$value": "#AD432F"
+    },
+    "botanical_specimen_saffron_gold": {
+      "$value": "#B98744"
+    },
+    "botanical_specimen_saffron_ground": {
+      "$value": "#817361"
+    },
+    "botanical_specimen_pepper_ink": {
+      "$value": "#74805C"
+    },
+    "botanical_specimen_pepper_accent": {
+      "$value": "#AA8056"
+    },
+    "botanical_specimen_pepper_stalk": {
+      "$value": "#575B43"
+    },
+    "botanical_specimen_pepper_newwood": {
+      "$value": "#828464"
+    },
+    "botanical_specimen_pepper_fiber": {
+      "$value": "#BBB193"
+    },
+    "botanical_specimen_pepper_ripe": {
+      "$value": "#934A39"
+    },
+    "botanical_specimen_pepper_amber": {
+      "$value": "#C69362"
+    },
+    "botanical_specimen_pepper_unripe": {
+      "$value": "#72805A"
+    },
+    "botanical_specimen_pepper_stone": {
+      "$value": "#ECE4CA"
+    },
+    "diagram_ink_muted": {
+      "$value": "#43574E"
+    },
+    "diagram_ink_rule": {
+      "$value": "#AAB5AA"
+    },
+    "reader_aid_ink": {
+      "$value": "#233E39"
+    },
+    "reader_aid_forest": {
+      "$value": "#305A4D"
+    },
+    "reader_aid_rust": {
+      "$value": "#8A4028"
+    },
+    "reader_aid_muted": {
+      "$value": "#47594F"
+    },
+    "reader_aid_rule": {
+      "$value": "#B9BEB2"
+    },
+    "reader_aid_footerRule": {
+      "$value": "#A8B4A6"
+    },
+    "reader_aid_linkRule": {
+      "$value": "#90A596"
+    },
+    "reader_saffronBand_lilac": {
+      "$value": "#BEA4C3"
+    },
+    "reader_saffronBand_light": {
+      "$value": "#DAD0DC"
+    },
+    "reader_saffronBand_violet": {
+      "$value": "#9E799F"
+    },
+    "reader_saffronBand_mid": {
+      "$value": "#C6ADCA"
+    },
+    "reader_saffronBand_red": {
+      "$value": "#AB3625"
+    },
+    "reader_saffronBand_vein": {
+      "$value": "#715568"
+    },
+    "reader_saffronPetal_lilac": {
+      "$value": "#C5B0C7"
+    },
+    "reader_saffronPetal_light": {
+      "$value": "#DDD0DD"
+    },
+    "reader_saffronPetal_violet": {
+      "$value": "#AD95B2"
+    },
+    "reader_saffronPetal_mid": {
+      "$value": "#CDBBCE"
+    }
+  },
   "palettes": {
     "default": {
       "chrome": {
         "$description": "PDF chrome colors. The generator writes them as the nc* colors of both headers.",
-        "primary": {"$value": "#A63A1E", "usage": "text", "$description": "paprika red"},
-        "dark": {"$value": "#7A2412", "usage": "text", "$description": "deep chili (headings)"},
-        "accent": {"$value": "#DE9A00", "usage": "decorative", "$description": "saffron / turmeric"},
-        "ink": {"$value": "#26282C", "usage": "text", "$description": "neutral-cool charcoal (body)"},
-        "rule": {"$value": "#BFBDB5", "usage": "graphic", "$description": "neutral taupe rule"},
-        "rowShade": {"$value": "#F7EFE4", "usage": "decorative", "$description": "table zebra shade"},
-        "headBg": {"$value": "#A63A1E", "usage": "graphic", "$description": "table header fill"},
-        "tint": {"$value": "#FBEAD6", "usage": "decorative", "$description": "light callout tint"},
-        "tintDeep": {"$value": "#F1DCC0", "usage": "decorative", "$description": "slightly deeper tint"},
-        "muted": {"$value": "#6B5B4B", "usage": "text", "$description": "muted brown (asides)"}
+        "primary": {
+          "usage": "text",
+          "$description": "paprika red",
+          "$ref": "{inks.palettes_default_chrome_primary}"
+        },
+        "dark": {
+          "usage": "text",
+          "$description": "deep chili (headings)",
+          "$ref": "{inks.palettes_default_chrome_dark}"
+        },
+        "accent": {
+          "usage": "decorative",
+          "$description": "saffron / turmeric",
+          "$ref": "{inks.palettes_default_chrome_accent}"
+        },
+        "ink": {
+          "usage": "text",
+          "$description": "neutral-cool charcoal (body)",
+          "$ref": "{inks.palettes_default_chrome_ink}"
+        },
+        "rule": {
+          "usage": "graphic",
+          "$description": "neutral taupe rule",
+          "$ref": "{inks.palettes_default_chrome_rule}"
+        },
+        "rowShade": {
+          "usage": "decorative",
+          "$description": "table zebra shade",
+          "$ref": "{inks.palettes_default_chrome_rowShade}"
+        },
+        "headBg": {
+          "usage": "graphic",
+          "$description": "table header fill",
+          "$ref": "{inks.palettes_default_chrome_primary}"
+        },
+        "tint": {
+          "usage": "decorative",
+          "$description": "light callout tint",
+          "$ref": "{inks.palettes_default_chrome_tint}"
+        },
+        "tintDeep": {
+          "usage": "decorative",
+          "$description": "slightly deeper tint",
+          "$ref": "{inks.palettes_default_chrome_tintDeep}"
+        },
+        "muted": {
+          "usage": "text",
+          "$description": "muted brown (asides)",
+          "$ref": "{inks.palettes_default_chrome_muted}"
+        }
       },
       "mermaid": {
         "$description": "Mermaid theme colors (pandoc/mermaid-config-default.json).",
-        "nodeFill": {"$value": "#FBEAD6", "usage": "decorative", "$description": "primaryColor, mainBkg"},
-        "text": {"$value": "#2B2320", "usage": "text", "$description": "node, edge and theme text"},
-        "nodeBorder": {"$value": "#A63A1E", "usage": "graphic", "$description": "primaryBorderColor, nodeBorder"},
-        "clusterFill": {"$value": "#FCF4E8", "usage": "decorative", "$description": "secondaryColor, clusterBkg"},
-        "clusterBorder": {"$value": "#D9A441", "usage": "graphic", "$description": "secondary, tertiary and cluster borders"},
-        "tertiaryFill": {"$value": "#F3E7D6", "usage": "decorative", "$description": "tertiaryColor"},
-        "line": {"$value": "#52341B", "usage": "graphic", "$description": "lines and arrowheads"},
-        "title": {"$value": "#7A2412", "usage": "text", "$description": "titles and cluster labels"},
-        "edgeLabelFill": {"$value": "#FFFFFF", "usage": "decorative", "$description": "edge label background"}
+        "nodeFill": {
+          "usage": "decorative",
+          "$description": "primaryColor, mainBkg",
+          "$ref": "{inks.palettes_default_chrome_tint}"
+        },
+        "text": {
+          "usage": "text",
+          "$description": "node, edge and theme text",
+          "$ref": "{inks.palettes_default_mermaid_text}"
+        },
+        "nodeBorder": {
+          "usage": "graphic",
+          "$description": "primaryBorderColor, nodeBorder",
+          "$ref": "{inks.palettes_default_chrome_primary}"
+        },
+        "clusterFill": {
+          "usage": "decorative",
+          "$description": "secondaryColor, clusterBkg",
+          "$ref": "{inks.palettes_default_mermaid_clusterFill}"
+        },
+        "clusterBorder": {
+          "usage": "graphic",
+          "$description": "secondary, tertiary and cluster borders",
+          "$ref": "{inks.palettes_default_mermaid_clusterBorder}"
+        },
+        "tertiaryFill": {
+          "usage": "decorative",
+          "$description": "tertiaryColor",
+          "$ref": "{inks.palettes_default_mermaid_tertiaryFill}"
+        },
+        "line": {
+          "usage": "graphic",
+          "$description": "lines and arrowheads",
+          "$ref": "{inks.palettes_default_mermaid_line}"
+        },
+        "title": {
+          "usage": "text",
+          "$description": "titles and cluster labels",
+          "$ref": "{inks.palettes_default_chrome_dark}"
+        },
+        "edgeLabelFill": {
+          "usage": "decorative",
+          "$description": "edge label background",
+          "$ref": "{inks.palettes_default_mermaid_edgeLabelFill}"
+        }
       },
       "preview": {
         "$description": "HTML preview custom properties (pandoc/preview-default.css).",
-        "primary": {"$value": "#A63A1E", "usage": "text"},
-        "dark": {"$value": "#7A2412", "usage": "text"},
-        "accent": {"$value": "#DE9A00", "usage": "decorative"},
-        "ink": {"$value": "#26282C", "usage": "text"},
-        "rule": {"$value": "#BFBDB5", "usage": "graphic"},
-        "rowshade": {"$value": "#F7EFE4", "usage": "decorative"},
-        "headbg": {"$value": "#A63A1E", "usage": "graphic"},
-        "tint": {"$value": "#FBEAD6", "usage": "decorative"},
-        "muted": {"$value": "#6B5B4B", "usage": "text"}
+        "primary": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_primary}"
+        },
+        "dark": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_dark}"
+        },
+        "accent": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_chrome_accent}"
+        },
+        "ink": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_ink}"
+        },
+        "rule": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_default_chrome_rule}"
+        },
+        "rowshade": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_chrome_rowShade}"
+        },
+        "headbg": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_default_chrome_primary}"
+        },
+        "tint": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_chrome_tint}"
+        },
+        "muted": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_muted}"
+        }
       }
     },
     "conservative": {
       "chrome": {
         "$description": "PDF chrome colors. The generator writes them as the cons* colors of both headers.",
-        "primary": {"$value": "#3A5A7A", "usage": "text"},
-        "dark": {"$value": "#2A4055", "usage": "text"},
-        "accent": {"$value": "#7A8A9A", "usage": "decorative"},
-        "ink": {"$value": "#2C2E33", "usage": "text"},
-        "rule": {"$value": "#B5B8BD", "usage": "graphic"},
-        "rowShade": {"$value": "#EEF0F3", "usage": "decorative"},
-        "headBg": {"$value": "#3A5A7A", "usage": "graphic"},
-        "tint": {"$value": "#E8EDF1", "usage": "decorative"},
-        "tintDeep": {"$value": "#D5DCE3", "usage": "decorative"},
-        "muted": {"$value": "#5A6068", "usage": "text"}
+        "primary": {
+          "usage": "text",
+          "$ref": "{inks.palettes_conservative_chrome_primary}"
+        },
+        "dark": {
+          "usage": "text",
+          "$ref": "{inks.palettes_conservative_chrome_dark}"
+        },
+        "accent": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_conservative_chrome_accent}"
+        },
+        "ink": {
+          "usage": "text",
+          "$ref": "{inks.palettes_conservative_chrome_ink}"
+        },
+        "rule": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_conservative_chrome_rule}"
+        },
+        "rowShade": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_conservative_chrome_rowShade}"
+        },
+        "headBg": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_conservative_chrome_primary}"
+        },
+        "tint": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_conservative_chrome_tint}"
+        },
+        "tintDeep": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_conservative_chrome_tintDeep}"
+        },
+        "muted": {
+          "usage": "text",
+          "$ref": "{inks.palettes_conservative_chrome_muted}"
+        }
       },
       "mermaid": {
         "$description": "Mermaid theme colors (pandoc/mermaid-config-conservative.json). Today they are the default values.",
-        "nodeFill": {"$value": "#FBEAD6", "usage": "decorative"},
-        "text": {"$value": "#2B2320", "usage": "text"},
-        "nodeBorder": {"$value": "#A63A1E", "usage": "graphic"},
-        "clusterFill": {"$value": "#FCF4E8", "usage": "decorative"},
-        "clusterBorder": {"$value": "#D9A441", "usage": "graphic"},
-        "tertiaryFill": {"$value": "#F3E7D6", "usage": "decorative"},
-        "line": {"$value": "#52341B", "usage": "graphic"},
-        "title": {"$value": "#7A2412", "usage": "text"},
-        "edgeLabelFill": {"$value": "#FFFFFF", "usage": "decorative"}
+        "nodeFill": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_chrome_tint}"
+        },
+        "text": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_mermaid_text}"
+        },
+        "nodeBorder": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_default_chrome_primary}"
+        },
+        "clusterFill": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_mermaid_clusterFill}"
+        },
+        "clusterBorder": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_default_mermaid_clusterBorder}"
+        },
+        "tertiaryFill": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_mermaid_tertiaryFill}"
+        },
+        "line": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_default_mermaid_line}"
+        },
+        "title": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_dark}"
+        },
+        "edgeLabelFill": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_mermaid_edgeLabelFill}"
+        }
       },
       "preview": {
         "$description": "HTML preview custom properties (pandoc/preview-conservative.css). Today they are the default values.",
-        "primary": {"$value": "#A63A1E", "usage": "text"},
-        "dark": {"$value": "#7A2412", "usage": "text"},
-        "accent": {"$value": "#DE9A00", "usage": "decorative"},
-        "ink": {"$value": "#26282C", "usage": "text"},
-        "rule": {"$value": "#BFBDB5", "usage": "graphic"},
-        "rowshade": {"$value": "#F7EFE4", "usage": "decorative"},
-        "headbg": {"$value": "#A63A1E", "usage": "graphic"},
-        "tint": {"$value": "#FBEAD6", "usage": "decorative"},
-        "muted": {"$value": "#6B5B4B", "usage": "text"}
+        "primary": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_primary}"
+        },
+        "dark": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_dark}"
+        },
+        "accent": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_chrome_accent}"
+        },
+        "ink": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_ink}"
+        },
+        "rule": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_default_chrome_rule}"
+        },
+        "rowshade": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_chrome_rowShade}"
+        },
+        "headbg": {
+          "usage": "graphic",
+          "$ref": "{inks.palettes_default_chrome_primary}"
+        },
+        "tint": {
+          "usage": "decorative",
+          "$ref": "{inks.palettes_default_chrome_tint}"
+        },
+        "muted": {
+          "usage": "text",
+          "$ref": "{inks.palettes_default_chrome_muted}"
+        }
       }
     }
   },
@@ -84,29 +527,80 @@
     "print": {
       "chrome": {
         "$description": "Print profile chrome colors (print* in both headers). A value with a gray field is written in the gray model; its hex is the nearest sRGB value.",
-        "primary": {"$value": "#333333", "usage": "text"},
-        "dark": {"$value": "#222222", "usage": "text"},
-        "accent": {"$value": "#4D4D4D", "usage": "decorative"},
-        "ink": {"$value": "#1A1A1A", "usage": "text"},
-        "rule": {"$value": {"hex": "#737373", "gray": "0.45"}, "usage": "graphic"},
-        "rowShade": {"$value": {"hex": "#F2F2F2", "gray": "0.95"}, "usage": "decorative"},
-        "headBg": {"$value": {"hex": "#EDEDED", "gray": "0.93"}, "usage": "graphic"},
-        "tint": {"$value": {"hex": "#FBFBFB", "gray": "0.985"}, "usage": "decorative"},
-        "tintDeep": {"$value": {"hex": "#F5F5F5", "gray": "0.96"}, "usage": "decorative"},
-        "muted": {"$value": {"hex": "#8F8F8F", "gray": "0.56"}, "usage": "text"}
+        "primary": {
+          "usage": "text",
+          "$ref": "{inks.profiles_print_chrome_primary}"
+        },
+        "dark": {
+          "usage": "text",
+          "$ref": "{inks.profiles_print_chrome_dark}"
+        },
+        "accent": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_accent}"
+        },
+        "ink": {
+          "usage": "text",
+          "$ref": "{inks.profiles_print_chrome_ink}"
+        },
+        "rule": {
+          "usage": "graphic",
+          "$ref": "{inks.profiles_print_chrome_rule}"
+        },
+        "rowShade": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_rowShade}"
+        },
+        "headBg": {
+          "usage": "graphic",
+          "$ref": "{inks.profiles_print_chrome_headBg}"
+        },
+        "tint": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_tint}"
+        },
+        "tintDeep": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_tintDeep}"
+        },
+        "muted": {
+          "usage": "text",
+          "$ref": "{inks.profiles_print_chrome_muted}"
+        }
       }
     }
   },
   "data": {
     "lane": {
       "$description": "Source-map lane colors (lane* in both headers, used by lanebox).",
-      "commercial": {"$value": "#1D4ED8", "usage": "graphic"},
-      "regulatory": {"$value": "#15803D", "usage": "graphic"},
-      "execution": {"$value": "#B45309", "usage": "graphic"},
-      "logistics": {"$value": "#6D28D9", "usage": "graphic"},
-      "asset": {"$value": "#B91C1C", "usage": "graphic"},
-      "procurement": {"$value": "#0369A1", "usage": "graphic"},
-      "evidence": {"$value": "#374151", "usage": "graphic"}
+      "commercial": {
+        "usage": "graphic",
+        "$ref": "{inks.data_lane_commercial}"
+      },
+      "regulatory": {
+        "usage": "graphic",
+        "$ref": "{inks.data_lane_regulatory}"
+      },
+      "execution": {
+        "usage": "graphic",
+        "$ref": "{inks.data_lane_execution}"
+      },
+      "logistics": {
+        "usage": "graphic",
+        "$ref": "{inks.data_lane_logistics}"
+      },
+      "asset": {
+        "usage": "graphic",
+        "$ref": "{inks.data_lane_asset}"
+      },
+      "procurement": {
+        "usage": "graphic",
+        "$ref": "{inks.data_lane_procurement}"
+      },
+      "evidence": {
+        "usage": "graphic",
+        "$ref": "{inks.data_lane_evidence}"
+      }
     }
   },
   "botanical": {
@@ -114,24 +608,75 @@
       "$description": "Ink ramps of today's botanical drawings. No build output uses them yet; scripts/palette.py exposes them.",
       "saffron": {
         "$description": "The six named colors of botanical-revision/saffron/make_saffron.py.",
-        "ink": {"$value": "#54404A", "usage": "graphic", "$description": "INK"},
-        "leafInk": {"$value": "#484937", "usage": "graphic", "$description": "LEAF_INK"},
-        "vein": {"$value": "#76596D", "usage": "decorative", "$description": "VEIN"},
-        "red": {"$value": "#AD432F", "usage": "graphic", "$description": "RED"},
-        "gold": {"$value": "#B98744", "usage": "graphic", "$description": "GOLD"},
-        "ground": {"$value": "#817361", "usage": "decorative", "$description": "GROUND"}
+        "ink": {
+          "usage": "graphic",
+          "$description": "INK",
+          "$ref": "{inks.botanical_specimen_saffron_ink}"
+        },
+        "leafInk": {
+          "usage": "graphic",
+          "$description": "LEAF_INK",
+          "$ref": "{inks.botanical_specimen_saffron_leafInk}"
+        },
+        "vein": {
+          "usage": "decorative",
+          "$description": "VEIN",
+          "$ref": "{inks.botanical_specimen_saffron_vein}"
+        },
+        "red": {
+          "usage": "graphic",
+          "$description": "RED",
+          "$ref": "{inks.botanical_specimen_saffron_red}"
+        },
+        "gold": {
+          "usage": "graphic",
+          "$description": "GOLD",
+          "$ref": "{inks.botanical_specimen_saffron_gold}"
+        },
+        "ground": {
+          "usage": "decorative",
+          "$description": "GROUND",
+          "$ref": "{inks.botanical_specimen_saffron_ground}"
+        }
       },
       "pepper": {
         "$description": "The nine colors of botanical-revision/pepper/pepper-spread.tex.",
-        "ink": {"$value": "#74805C", "usage": "graphic"},
-        "accent": {"$value": "#AA8056", "usage": "graphic"},
-        "stalk": {"$value": "#575B43", "usage": "graphic"},
-        "newwood": {"$value": "#828464", "usage": "graphic"},
-        "fiber": {"$value": "#BBB193", "usage": "decorative"},
-        "ripe": {"$value": "#934A39", "usage": "graphic"},
-        "amber": {"$value": "#C69362", "usage": "graphic"},
-        "unripe": {"$value": "#72805A", "usage": "graphic"},
-        "stone": {"$value": "#ECE4CA", "usage": "decorative"}
+        "ink": {
+          "usage": "graphic",
+          "$ref": "{inks.botanical_specimen_pepper_ink}"
+        },
+        "accent": {
+          "usage": "graphic",
+          "$ref": "{inks.botanical_specimen_pepper_accent}"
+        },
+        "stalk": {
+          "usage": "graphic",
+          "$ref": "{inks.botanical_specimen_pepper_stalk}"
+        },
+        "newwood": {
+          "usage": "graphic",
+          "$ref": "{inks.botanical_specimen_pepper_newwood}"
+        },
+        "fiber": {
+          "usage": "decorative",
+          "$ref": "{inks.botanical_specimen_pepper_fiber}"
+        },
+        "ripe": {
+          "usage": "graphic",
+          "$ref": "{inks.botanical_specimen_pepper_ripe}"
+        },
+        "amber": {
+          "usage": "graphic",
+          "$ref": "{inks.botanical_specimen_pepper_amber}"
+        },
+        "unripe": {
+          "usage": "graphic",
+          "$ref": "{inks.botanical_specimen_pepper_unripe}"
+        },
+        "stone": {
+          "usage": "decorative",
+          "$ref": "{inks.botanical_specimen_pepper_stone}"
+        }
       }
     }
   },
@@ -139,47 +684,142 @@
     "$description": "Colors of the fixed-layout diagrams (scripts/diagram_layout.py and scripts/check_diagram_layout.py). scripts/palette.py writes them as DIAGRAM.",
     "connector": {
       "$description": "One color for each connector role. The role name is the edge kind and the legend key.",
-      "primary": {"$value": "#263F39", "usage": "graphic", "$description": "primary path"},
-      "evidence": {"$value": "#286B74", "usage": "graphic", "$description": "supporting record"},
-      "handoff": {"$value": "#286B74", "usage": "graphic", "$description": "evidence handoff (dashed)"},
-      "workflow": {"$value": "#90452C", "usage": "graphic", "$description": "workflow"},
-      "writeback": {"$value": "#90452C", "usage": "graphic", "$description": "approved write-back (dash-dot)"}
+      "primary": {
+        "usage": "graphic",
+        "$description": "primary path",
+        "$ref": "{inks.connector.primary}"
+      },
+      "evidence": {
+        "usage": "graphic",
+        "$description": "supporting record",
+        "$ref": "{inks.connector.evidence}"
+      },
+      "handoff": {
+        "usage": "graphic",
+        "$description": "evidence handoff (dashed)",
+        "$ref": "{inks.connector.evidence}"
+      },
+      "workflow": {
+        "usage": "graphic",
+        "$description": "workflow",
+        "$ref": "{inks.connector.workflow}"
+      },
+      "writeback": {
+        "usage": "graphic",
+        "$description": "approved write-back (dash-dot)",
+        "$ref": "{inks.connector.workflow}"
+      }
     },
     "ink": {
       "$description": "Diagram text and rule colors.",
-      "text": {"$value": "#263F39", "usage": "text", "$description": "titles and node headings"},
-      "muted": {"$value": "#43574E", "usage": "text", "$description": "subtitles, details, captions, legend labels"},
-      "accent": {"$value": "#90452C", "usage": "text", "$description": "lane headers and notes"},
-      "rule": {"$value": "#AAB5AA", "usage": "graphic", "$description": "rules"}
+      "text": {
+        "usage": "text",
+        "$description": "titles and node headings",
+        "$ref": "{inks.connector.primary}"
+      },
+      "muted": {
+        "usage": "text",
+        "$description": "subtitles, details, captions, legend labels",
+        "$ref": "{inks.diagram_ink_muted}"
+      },
+      "accent": {
+        "usage": "text",
+        "$description": "lane headers and notes",
+        "$ref": "{inks.connector.workflow}"
+      },
+      "rule": {
+        "usage": "graphic",
+        "$description": "rules",
+        "$ref": "{inks.diagram_ink_rule}"
+      }
     }
   },
   "reader": {
     "$description": "Colors of the reader overhaul (docs/research/2026-11-pdf-quality/.research/reader-overhaul). Today they are the literals of the old reader builders. scripts/palette.py writes them as READER. The saffron plates also use botanical.specimen.saffron.",
     "aid": {
       "$description": "Reading aids: text and rules of the footer, the crane order, the route cards, the short links and the side notes.",
-      "ink": {"$value": "#233E39", "usage": "text", "$description": "INK: titles and current labels"},
-      "forest": {"$value": "#305A4D", "usage": "text", "$description": "FOREST: link labels"},
-      "rust": {"$value": "#8A4028", "usage": "text", "$description": "RUST: page numbers and markers"},
-      "muted": {"$value": "#47594F", "usage": "text", "$description": "MUTED: running chapter and details"},
-      "rule": {"$value": "#B9BEB2", "usage": "graphic", "$description": "RULE: route card rules"},
-      "footerRule": {"$value": "#A8B4A6", "usage": "graphic", "$description": "footer hairline"},
-      "linkRule": {"$value": "#90A596", "usage": "graphic", "$description": "short link underline"}
+      "ink": {
+        "usage": "text",
+        "$description": "INK: titles and current labels",
+        "$ref": "{inks.reader_aid_ink}"
+      },
+      "forest": {
+        "usage": "text",
+        "$description": "FOREST: link labels",
+        "$ref": "{inks.reader_aid_forest}"
+      },
+      "rust": {
+        "usage": "text",
+        "$description": "RUST: page numbers and markers",
+        "$ref": "{inks.reader_aid_rust}"
+      },
+      "muted": {
+        "usage": "text",
+        "$description": "MUTED: running chapter and details",
+        "$ref": "{inks.reader_aid_muted}"
+      },
+      "rule": {
+        "usage": "graphic",
+        "$description": "RULE: route card rules",
+        "$ref": "{inks.reader_aid_rule}"
+      },
+      "footerRule": {
+        "usage": "graphic",
+        "$description": "footer hairline",
+        "$ref": "{inks.reader_aid_footerRule}"
+      },
+      "linkRule": {
+        "usage": "graphic",
+        "$description": "short link underline",
+        "$ref": "{inks.reader_aid_linkRule}"
+      }
     },
     "saffronBand": {
       "$description": "Saffron band marks (reader-edition/saffron.py VEINS values). Each replaces the make_saffron.py color of the same name.",
-      "lilac": {"$value": "#BEA4C3", "usage": "decorative"},
-      "light": {"$value": "#DAD0DC", "usage": "decorative"},
-      "violet": {"$value": "#9E799F", "usage": "decorative"},
-      "mid": {"$value": "#C6ADCA", "usage": "decorative"},
-      "red": {"$value": "#AB3625", "usage": "graphic", "$description": "stigma"},
-      "vein": {"$value": "#715568", "usage": "decorative"}
+      "lilac": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronBand_lilac}"
+      },
+      "light": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronBand_light}"
+      },
+      "violet": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronBand_violet}"
+      },
+      "mid": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronBand_mid}"
+      },
+      "red": {
+        "usage": "graphic",
+        "$description": "stigma",
+        "$ref": "{inks.reader_saffronBand_red}"
+      },
+      "vein": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronBand_vein}"
+      }
     },
     "saffronPetal": {
       "$description": "Petal colors of the saffron spread plate (lilac, light, violet and mid of make_saffron.py).",
-      "lilac": {"$value": "#C5B0C7", "usage": "decorative"},
-      "light": {"$value": "#DDD0DD", "usage": "decorative"},
-      "violet": {"$value": "#AD95B2", "usage": "decorative"},
-      "mid": {"$value": "#CDBBCE", "usage": "decorative"}
+      "lilac": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronPetal_lilac}"
+      },
+      "light": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronPetal_light}"
+      },
+      "violet": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronPetal_violet}"
+      },
+      "mid": {
+        "usage": "decorative",
+        "$ref": "{inks.reader_saffronPetal_mid}"
+      }
     }
   }
 }
