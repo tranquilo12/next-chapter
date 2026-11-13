@@ -325,6 +325,38 @@ for doc in "${DOCS[@]}"; do
             continue
         fi
 
+        # The art check compares the same source, engine, and paper without art.
+        # Tectonic writes the Part-plate removal list for the next build.
+        look="${NC_PALETTE:-$(front_matter_palette "$doc")}"
+        if [ "$look" = "ledger-leaf" ]; then
+            removal_file="$doc.art-removals.json"
+            if [ -f "$removal_file" ]; then
+                "$QA_PYTHON" -c 'import json,sys; d=json.load(open(sys.argv[1])); [print("Art removal: {} {}: {}".format(x["kind"], x["id"], x["rule"])) for x in d["removals"]]' "$removal_file"
+            fi
+            art_template="$(mktemp)"
+            printf '%s\n' '$art$' > "$art_template"
+            art_key="${NC_ART:-$(pandoc "$doc" --from markdown --to plain --template "$art_template" | tr -d '[:space:]')}"
+            rm -f "$art_template"
+            if [ "$art_key" = "full" ]; then
+                plain_pdf="$OUT_DIR/$name-art-none.pdf"
+                if NC_ART=none "$ROOT_DIR/build-pdf.sh" "${BUILD_OPTS[@]}" "${paper_opts[@]}" "$doc" "$plain_pdf" "$assets" >"$OUT_DIR/$name-art-none.log" 2>&1; then
+                    art_args=()
+                    if grep -q 'engine  : tectonic' "$build_log"; then art_args=(--source "$doc"); fi
+                    if ! "$QA_PYTHON" "$ROOT_DIR/scripts/check_art.py" "$pdf" "$plain_pdf" "${art_args[@]}"; then
+                        echo "Art check failed for $doc; review the removal list and rebuild." >&2
+                        doc_path="$(cd "$(dirname "$doc")" && pwd -P)/$(basename "$doc")"
+                        case "$doc_path" in
+                            "$ROOT_DIR"/fixtures/*) status=1 ;;
+                            *) echo "The art check is report-only for this document." >&2 ;;
+                        esac
+                    fi
+                else
+                    echo "Art-free build failed for $doc." >&2
+                    status=1
+                fi
+            fi
+        fi
+
         pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
         [ -n "$pages" ] || { echo "Could not determine page count for $pdf" >&2; exit 1; }
         page_size="$(pdfinfo "$pdf" 2>/dev/null | awk -F': +' '/^Page size:/ {print $2}')"

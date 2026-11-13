@@ -3,6 +3,7 @@ title: "Format Specimen"
 subtitle: "A guide to the document constructs"
 footer: "Format Specimen"
 paper: letter
+cover-plate: cardamom
 ---
 
 ## The reading path {#reading-path stage="Order" desc="The first section shows a heading, a note, and a link." part="Part I — Reading" plant="pepper"}

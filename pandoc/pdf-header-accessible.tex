@@ -425,8 +425,12 @@
 % NC INCLUDE title_defaults
 \newcommand{\nccontentsintro}{}
 % NC INCLUDE ledger_thresholds
+\renewcommand{\ncartgraphic}[2][]{%
+  \includegraphics[artifact,#1]{#2}}
 \renewcommand{\nctaggedplate}[1]{%
-  \ifstrempty{#1}{}{\par\noindent\makebox[\textwidth][c]{\rule{0pt}{308bp}\hspace{122bp}}\par}}
+  \ifstrempty{#1}{}{\par\noindent\hypertarget{ncplateanchor-\ncpartid}{}\makebox[\textwidth][c]{\rule{0pt}{308bp}%
+    \makebox[122bp][l]{\ifdefstring{\ncartlayout}{on}{\ncinlineplatecaption{#1}}{}%
+      \ncfullart{\ncartgraphic[height=288bp]{\ncartdir plate-#1.pdf}}}}\par}}
 \newif\ifncshowcontents
 \ncshowcontentstrue
 % A tagging-safe title page: real, tagged text (no hand-built decorative boxes that
@@ -448,7 +452,7 @@
     \vspace{0.9em}{\itshape\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubtitle}\color{ncMuted}\ncsubtitle\par}}
   \ifdefempty{\ncorganization}{}{%
     \vspace{0.6em}{\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypenote}{\nclegacyorganization}\color{ncMuted}\ncorganization\par}}
-  \ifdefstring{\ncpalette}{ledger-leaf}{\par\vspace{320bp}}{\vspace{1.4em}}{\color{ncRule}\rule{\linewidth}{0.9pt}}\par
+  \ifdefstring{\ncpalette}{ledger-leaf}{\nccoverslot\nccoveroverlay}{\vspace{1.4em}}{\color{ncRule}\rule{\linewidth}{0.9pt}}\par
   \ifdefempty{\ncauthor}{}{%
     \vspace{1.0em}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacyauthor}\color{ncInk}\ncauthor\par}}
   \vspace{0.4em}{\sffamily\normalsize\color{ncMuted}\thedate\par}

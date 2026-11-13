@@ -49,6 +49,7 @@ local LANE_COLORS = {
 -- every *subsequent* numbered section on a fresh page (hard boundaries, no
 -- bleed) without leaving a blank page before the very first one.
 local seen_section = false
+local removed_plates = {}
 
 -- Is the block a diagram? A section led directly by one gets its own page from
 -- the diagram's landscape/needspace machinery, so we neither add a \clearpage
@@ -244,6 +245,8 @@ local function process(blocks)
                     "\\addtocontents{toc}{\\protect" .. tocpart .. "}")
                 if LEDGER then
                     local number, title = part:match("^(.-)%s+—%s+(.+)$")
+                    local mode = removed_plates[b.identifier] and "inflow" or "margin"
+                    out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartmode{" .. mode .. "}{" .. tex_escape(b.identifier) .. "}\\hypertarget{ncart-" .. tex_escape(b.identifier) .. "}{}")
                     out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartband{" .. tex_escape(number or part) .. "}{" .. tex_escape(title or "") .. "}{" .. tex_escape(b.attributes.plant or "") .. "}")
                     pending_initial = true
                 end
@@ -419,6 +422,17 @@ return { { Pandoc = function(doc)
     if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
     LEDGER = selected:lower():gsub("%s", "") == "ledger-leaf"
     if LEDGER then
+        local input = PANDOC_STATE.input_files[1]
+        if input then
+            local file = io.open(input .. ".art-removals.json", "r")
+            if file then
+                local data = pandoc.json.decode(file:read("*a"))
+                file:close()
+                for _, item in ipairs(data.removals or {}) do
+                    if item.kind == "plate" and item.id then removed_plates[item.id] = true end
+                end
+            end
+        end
         local stages, indexes = {}, {}
         local current = nil
         for _, block in ipairs(doc.blocks) do
