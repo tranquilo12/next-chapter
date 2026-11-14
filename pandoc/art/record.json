@@ -51,29 +51,8 @@
   "new_colors": [],
   "color_sources": "cardamom plates/record.json, make_saffron.py, pepper-spread.tex, tokens/colors.json botanical.specimen",
   "p14_ramp_values": {
-    "note": "Step P-14 needs ramp values for the art. These colors are in the art but not in the botanical.specimen ramps of tokens/colors.json. Each one is a color of an existing plate (the cardamom record, make_saffron.py or pepper-spread.tex). P-14 can add them as named art inks. The ramps hold 15 colors.",
+    "note": "Step P-14 needs ramp values for the art. These colors are in the art but not in the botanical.specimen ramps of tokens/colors.json. Each one is a color of an existing plate (the cardamom record, make_saffron.py or pepper-spread.tex). P-14 can add them as named art inks. The ramps hold 0 colors.",
     "colors_outside_specimen_ramps": [
-      "#82372b",
-      "#8b7058",
-      "#926b37",
-      "#997e97",
-      "#9b9d83",
-      "#a6ab91",
-      "#ac95a9",
-      "#ad95b2",
-      "#b1b296",
-      "#b9a5bf",
-      "#bdbea3",
-      "#c5b0c7",
-      "#c8c7a4",
-      "#cdbbce",
-      "#d4a55b",
-      "#d7c2a2",
-      "#ded7b6",
-      "#df9468",
-      "#eeead5"
-    ],
-    "colors_in_specimen_ramps": [
       "#484937",
       "#54404a",
       "#575b43",
@@ -81,15 +60,35 @@
       "#74805c",
       "#76596d",
       "#817361",
+      "#82372b",
       "#828464",
+      "#8b7058",
+      "#926b37",
       "#934a39",
+      "#997e97",
+      "#9b9d83",
+      "#a6ab91",
       "#aa8056",
+      "#ac95a9",
       "#ad432f",
+      "#ad95b2",
+      "#b1b296",
       "#b98744",
+      "#b9a5bf",
       "#bbb193",
+      "#bdbea3",
+      "#c5b0c7",
       "#c69362",
-      "#ece4ca"
-    ]
+      "#c8c7a4",
+      "#cdbbce",
+      "#d4a55b",
+      "#d7c2a2",
+      "#ded7b6",
+      "#df9468",
+      "#ece4ca",
+      "#eeead5"
+    ],
+    "colors_in_specimen_ramps": []
   },
   "items": [
     {
@@ -119,6 +118,7 @@
         114.88,
         287.0
       ],
+      "ink_pt2": 6587.5,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -163,8 +163,21 @@
       ],
       "new_colors": [],
       "outside_specimen_ramps": [
+        "#484937",
+        "#54404a",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#817361",
         "#82372b",
-        "#9b9d83"
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#b98744",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
       ],
       "fonts": 0,
       "images": 0,
@@ -198,6 +211,7 @@
         118.62,
         287.0
       ],
+      "ink_pt2": 10985.5,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -262,15 +276,22 @@
       ],
       "new_colors": [],
       "outside_specimen_ramps": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#817361",
         "#82372b",
+        "#828464",
         "#8b7058",
         "#926b37",
         "#997e97",
         "#9b9d83",
         "#a6ab91",
         "#ac95a9",
+        "#ad432f",
         "#ad95b2",
         "#b1b296",
+        "#b98744",
         "#b9a5bf",
         "#bdbea3",
         "#c5b0c7",
@@ -313,6 +334,7 @@
         117.62,
         35.88
       ],
+      "ink_pt2": 730.25,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -332,7 +354,11 @@
         "#b98744"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#575b43",
+        "#934a39",
+        "#b98744"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 17759,
@@ -365,6 +391,7 @@
         115.0,
         35.88
       ],
+      "ink_pt2": 716.0,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -384,7 +411,11 @@
         "#b98744"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#575b43",
+        "#934a39",
+        "#b98744"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 18065,
@@ -417,6 +448,7 @@
         110.12,
         35.88
       ],
+      "ink_pt2": 803.5,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -436,7 +468,11 @@
         "#b98744"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#575b43",
+        "#934a39",
+        "#b98744"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 15148,
@@ -469,6 +505,7 @@
         121.12,
         35.88
       ],
+      "ink_pt2": 961.25,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -488,7 +525,11 @@
         "#b98744"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#ad432f",
+        "#b98744"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 17124,
@@ -521,6 +562,7 @@
         118.12,
         35.88
       ],
+      "ink_pt2": 956.5,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -540,7 +582,11 @@
         "#b98744"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#ad432f",
+        "#b98744"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 17035,
@@ -573,6 +619,7 @@
         121.12,
         35.88
       ],
+      "ink_pt2": 1021.75,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -592,7 +639,11 @@
         "#b98744"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#ad432f",
+        "#b98744"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 26065,
@@ -625,6 +676,7 @@
         117.5,
         135.5
       ],
+      "ink_pt2": 2448.0,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -644,7 +696,11 @@
         "#b98744"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#575b43",
+        "#934a39",
+        "#b98744"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 66517,
@@ -677,6 +733,7 @@
         115.75,
         135.75
       ],
+      "ink_pt2": 2667.75,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -696,7 +753,11 @@
         "#b98744"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#ad432f",
+        "#b98744"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 31558,
@@ -729,6 +790,7 @@
         206.25,
         71.0
       ],
+      "ink_pt2": 4139.5,
       "fits_slot": true,
       "fit_failures": [],
       "rule": {
@@ -807,17 +869,407 @@
       ],
       "new_colors": [],
       "outside_specimen_ramps": [
+        "#484937",
+        "#54404a",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#76596d",
+        "#817361",
         "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#934a39",
+        "#997e97",
+        "#9b9d83",
+        "#aa8056",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b98744",
+        "#b9a5bf",
+        "#bbb193",
+        "#c5b0c7",
+        "#c69362",
+        "#c8c7a4",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#ece4ca",
+        "#eeead5"
+      ],
+      "fonts": 0,
+      "images": 0,
+      "pdf_bytes": 41999,
+      "hours": 0.13
+    },
+    {
+      "key": "tail-pepper-s",
+      "kind": "vine-tailpiece",
+      "plant": "pepper",
+      "mode": "natural",
+      "svg": "tail-pepper-s.svg",
+      "pdf": "tail-pepper-s.pdf",
+      "size_pt": [
+        216.0,
+        72.0
+      ],
+      "slot_pt": {
+        "w": 216,
+        "h": 72
+      },
+      "ink_bbox_pt": [
+        0.0,
+        7.38,
+        216.0,
+        72.0
+      ],
+      "plant_bbox_pt": [
+        20.38,
+        7.38,
+        195.62,
+        69.88
+      ],
+      "ink_pt2": 2159.75,
+      "fits_slot": true,
+      "fit_failures": [],
+      "rule": {
+        "y": 71.6,
+        "x0": 0,
+        "x1": 216,
+        "width": 0.8,
+        "color": "#b98744"
+      },
+      "inks": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "colors": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#b98744",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "new_colors": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#b98744",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "fonts": 0,
+      "images": 0,
+      "pdf_bytes": 18824,
+      "hours": 0
+    },
+    {
+      "key": "tail-pepper-m",
+      "kind": "vine-tailpiece",
+      "plant": "pepper",
+      "mode": "natural",
+      "svg": "tail-pepper-m.svg",
+      "pdf": "tail-pepper-m.pdf",
+      "size_pt": [
+        216.0,
+        108.0
+      ],
+      "slot_pt": {
+        "w": 216,
+        "h": 108
+      },
+      "ink_bbox_pt": [
+        0.0,
+        13.0,
+        216.0,
+        108.0
+      ],
+      "plant_bbox_pt": [
+        22.62,
+        13.0,
+        193.38,
+        105.12
+      ],
+      "ink_pt2": 2701.0,
+      "fits_slot": true,
+      "fit_failures": [],
+      "rule": {
+        "y": 107.6,
+        "x0": 0,
+        "x1": 216,
+        "width": 0.8,
+        "color": "#b98744"
+      },
+      "inks": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "colors": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#b98744",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "new_colors": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#b98744",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "fonts": 0,
+      "images": 0,
+      "pdf_bytes": 29081,
+      "hours": 0
+    },
+    {
+      "key": "tail-pepper-l",
+      "kind": "vine-tailpiece",
+      "plant": "pepper",
+      "mode": "natural",
+      "svg": "tail-pepper-l.svg",
+      "pdf": "tail-pepper-l.pdf",
+      "size_pt": [
+        216.0,
+        144.0
+      ],
+      "slot_pt": {
+        "w": 216,
+        "h": 144
+      },
+      "ink_bbox_pt": [
+        0.0,
+        4.88,
+        216.0,
+        144.0
+      ],
+      "plant_bbox_pt": [
+        22.75,
+        4.88,
+        193.38,
+        141.62
+      ],
+      "ink_pt2": 3355.75,
+      "fits_slot": true,
+      "fit_failures": [],
+      "rule": {
+        "y": 143.6,
+        "x0": 0,
+        "x1": 216,
+        "width": 0.8,
+        "color": "#b98744"
+      },
+      "inks": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "colors": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#b98744",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "new_colors": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#575b43",
+        "#72805a",
+        "#74805c",
+        "#82372b",
+        "#828464",
+        "#934a39",
+        "#9b9d83",
+        "#aa8056",
+        "#b98744",
+        "#bbb193",
+        "#c69362",
+        "#ece4ca"
+      ],
+      "fonts": 0,
+      "images": 0,
+      "pdf_bytes": 43329,
+      "hours": 0
+    },
+    {
+      "key": "tail-saffron-s",
+      "kind": "vine-tailpiece",
+      "plant": "saffron",
+      "mode": "natural",
+      "svg": "tail-saffron-s.svg",
+      "pdf": "tail-saffron-s.pdf",
+      "size_pt": [
+        216.0,
+        72.0
+      ],
+      "slot_pt": {
+        "w": 216,
+        "h": 72
+      },
+      "ink_bbox_pt": [
+        0.0,
+        6.88,
+        216.0,
+        72.0
+      ],
+      "plant_bbox_pt": [
+        24.75,
+        6.88,
+        191.25,
+        71.0
+      ],
+      "ink_pt2": 2323.0,
+      "fits_slot": true,
+      "fit_failures": [],
+      "rule": {
+        "y": 71.6,
+        "x0": 0,
+        "x1": 216,
+        "width": 0.8,
+        "color": "#b98744"
+      },
+      "inks": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
         "#8b7058",
         "#926b37",
         "#997e97",
         "#9b9d83",
         "#ac95a9",
+        "#ad432f",
         "#ad95b2",
         "#b1b296",
         "#b9a5bf",
         "#c5b0c7",
-        "#c8c7a4",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#eeead5"
+      ],
+      "colors": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#997e97",
+        "#9b9d83",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b98744",
+        "#b9a5bf",
+        "#c5b0c7",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#eeead5"
+      ],
+      "new_colors": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#997e97",
+        "#9b9d83",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b98744",
+        "#b9a5bf",
+        "#c5b0c7",
         "#cdbbce",
         "#d4a55b",
         "#d7c2a2",
@@ -827,8 +1279,236 @@
       ],
       "fonts": 0,
       "images": 0,
-      "pdf_bytes": 41999,
-      "hours": 0.13
+      "pdf_bytes": 34950,
+      "hours": 0
+    },
+    {
+      "key": "tail-saffron-m",
+      "kind": "vine-tailpiece",
+      "plant": "saffron",
+      "mode": "natural",
+      "svg": "tail-saffron-m.svg",
+      "pdf": "tail-saffron-m.pdf",
+      "size_pt": [
+        216.0,
+        108.0
+      ],
+      "slot_pt": {
+        "w": 216,
+        "h": 108
+      },
+      "ink_bbox_pt": [
+        0.0,
+        4.88,
+        216.0,
+        108.0
+      ],
+      "plant_bbox_pt": [
+        21.75,
+        4.88,
+        194.25,
+        107.0
+      ],
+      "ink_pt2": 4075.75,
+      "fits_slot": true,
+      "fit_failures": [],
+      "rule": {
+        "y": 107.6,
+        "x0": 0,
+        "x1": 216,
+        "width": 0.8,
+        "color": "#b98744"
+      },
+      "inks": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#997e97",
+        "#9b9d83",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b9a5bf",
+        "#c5b0c7",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#eeead5"
+      ],
+      "colors": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#997e97",
+        "#9b9d83",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b98744",
+        "#b9a5bf",
+        "#c5b0c7",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#eeead5"
+      ],
+      "new_colors": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#997e97",
+        "#9b9d83",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b98744",
+        "#b9a5bf",
+        "#c5b0c7",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#eeead5"
+      ],
+      "fonts": 0,
+      "images": 0,
+      "pdf_bytes": 46924,
+      "hours": 0
+    },
+    {
+      "key": "tail-saffron-l",
+      "kind": "vine-tailpiece",
+      "plant": "saffron",
+      "mode": "natural",
+      "svg": "tail-saffron-l.svg",
+      "pdf": "tail-saffron-l.pdf",
+      "size_pt": [
+        216.0,
+        144.0
+      ],
+      "slot_pt": {
+        "w": 216,
+        "h": 144
+      },
+      "ink_bbox_pt": [
+        0.0,
+        4.88,
+        216.0,
+        144.0
+      ],
+      "plant_bbox_pt": [
+        19.75,
+        4.88,
+        196.38,
+        143.0
+      ],
+      "ink_pt2": 5803.5,
+      "fits_slot": true,
+      "fit_failures": [],
+      "rule": {
+        "y": 143.6,
+        "x0": 0,
+        "x1": 216,
+        "width": 0.8,
+        "color": "#b98744"
+      },
+      "inks": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#997e97",
+        "#9b9d83",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b9a5bf",
+        "#c5b0c7",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#eeead5"
+      ],
+      "colors": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#997e97",
+        "#9b9d83",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b98744",
+        "#b9a5bf",
+        "#c5b0c7",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#eeead5"
+      ],
+      "new_colors": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#54404a",
+        "#76596d",
+        "#82372b",
+        "#828464",
+        "#8b7058",
+        "#926b37",
+        "#997e97",
+        "#9b9d83",
+        "#ac95a9",
+        "#ad432f",
+        "#ad95b2",
+        "#b1b296",
+        "#b98744",
+        "#b9a5bf",
+        "#c5b0c7",
+        "#cdbbce",
+        "#d4a55b",
+        "#d7c2a2",
+        "#ded7b6",
+        "#df9468",
+        "#eeead5"
+      ],
+      "fonts": 0,
+      "images": 0,
+      "pdf_bytes": 59092,
+      "hours": 0
     },
     {
       "key": "mark-pepper",
@@ -851,6 +1531,7 @@
         9.38
       ],
       "plant_bbox_pt": null,
+      "ink_pt2": 27.0,
       "fits_slot": true,
       "fit_failures": [],
       "rule": null,
@@ -863,7 +1544,10 @@
         "#934a39"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#575b43",
+        "#934a39"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 2471,
@@ -890,6 +1574,7 @@
         9.62
       ],
       "plant_bbox_pt": null,
+      "ink_pt2": 27.75,
       "fits_slot": true,
       "fit_failures": [],
       "rule": null,
@@ -902,7 +1587,10 @@
         "#ad432f"
       ],
       "new_colors": [],
-      "outside_specimen_ramps": [],
+      "outside_specimen_ramps": [
+        "#484937",
+        "#ad432f"
+      ],
       "fonts": 0,
       "images": 0,
       "pdf_bytes": 3004,
