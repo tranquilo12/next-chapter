@@ -1167,6 +1167,76 @@ def sprig_tailpiece():
     return art
 
 
+def vine_tail_pepper(size):
+    """Three compositions of a fruiting pepper vine."""
+    h = {"s": 72, "m": 108, "l": 144}[size]
+    art = Art(f"tail-pepper-{size}", "Pepper vine", 216, h)
+    pal = NAT_PEPPER
+    art.open_group("translate(1.4 0)" if size == "s" else "translate(0 0)")
+    if size == "s":
+        branches = [[(20, h-4), (48, h-23), (91, h-27), (130, h-23), (194, h-5)]]
+        leaves = [(42,h-19,-135,28), (69,h-26,-76,32), (99,h-27,-100,38), (133,h-23,-62,29), (167,h-13,-42,25)]
+        spikes = [(72,h-26,80,18), (142,h-19,105,17)]
+    elif size == "m":
+        branches = [[(108,h-3), (108,h-27), (106,h-44), (108,h-58)],
+                    [(108,h-40), (80,h-37), (48,h-50), (23,h-67)],
+                    [(108,h-40), (137,h-36), (169,h-50), (193,h-65)]]
+        leaves = [(107,h-55,-95,40), (82,h-39,-142,32), (58,h-46,-125,28), (134,h-39,-38,33), (158,h-47,-55,29), (107,h-21,-150,25)]
+        spikes = [(68,h-44,85,23), (145,h-44,95,24), (110,h-54,75,20)]
+    else:
+        branches = [[(108,h-3),(100,h-28),(113,h-54),(100,h-79),(108,h-112)],
+                    [(104,h-36),(70,h-42),(46,h-63),(23,h-73)],
+                    [(108,h-67),(140,h-72),(167,h-87),(193,h-99)]]
+        leaves = [(106,h-108,-90,31), (101,h-81,-145,32), (109,h-65,-32,35), (101,h-43,-150,30), (66,h-46,-135,31), (47,h-62,-122,29), (142,h-73,-46,32), (167,h-86,-55,28)]
+        spikes = [(84,h-48,85,30), (128,h-73,95,33), (158,h-86,80,26), (104,h-98,100,25)]
+    for branch in branches:
+        stem(art, branch, 1.4, .45, pal, nat=True, bark=True)
+    for i, (x,y,ang,length) in enumerate(spikes):
+        spike(art, (x,y), ang, length, 8, pal, nat=True, r0=1.6, seed=i+15, states=ripening(.25,.65))
+    for i, (x,y,ang,length) in enumerate(leaves):
+        leaf(art, (x,y), ang, length, length*.47, pal, nat=True, bend=1.2, seed=i+5, sec=5)
+    art.close_group()
+    rule_line(art, h-.4, 0, 216)
+    return art
+
+
+def vine_tail_saffron(size):
+    """Three clumps of saffron crocus with corms and blades."""
+    h = {"s": 72, "m": 108, "l": 144}[size]
+    art = Art(f"tail-saffron-{size}", "Saffron crocus clump", 216, h)
+    pal = NAT_SAFFRON
+    leafp = dict(pal, line=C["leaf_ink"])
+    if size == "s":
+        flowers = [(69,39,1.0,-8), (108,30,1.15,0), (148,39,1.0,8)]
+        buds = []
+        blades = [(63,25,8), (76,49,22), (105,84,7), (112,132,10), (144,167,9), (151,191,20)]
+    elif size == "m":
+        flowers = [(57,66,1.05,-10), (84,48,1.3,-5), (111,39,1.45,2), (145,58,1.2,9)]
+        buds = [(161,56,1.0)]
+        blades = [(58,22,18), (65,43,5), (84,72,16), (106,98,5), (115,134,10), (145,174,5), (161,194,21)]
+    else:
+        flowers = [(53,96,1.15,-12), (80,75,1.4,-5), (110,53,1.65,0), (139,80,1.35,7), (162,99,1.05,12)]
+        buds = [(67,74,1.15), (151,64,1.15)]
+        blades = [(53,20,29), (66,39,10), (80,68,6), (106,94,6), (115,124,13), (140,158,5), (161,177,14), (168,196,32)]
+    for i,(x,tipx,tipy) in enumerate(blades):
+        blade(art, [(x,h-3), (x+(tipx-x)*.3,h*.65), (tipx,h*.30), (tipx,tipy)], 2.1+i%2*.3, leafp, nat=True, fill=pal["blade2" if i%2 else "blade"])
+    for i,(x,y,scale,rot) in enumerate(flowers):
+        corm(art, (x,h-1), 5.5, pal, nat=True, seed=i)
+        crocus(art, (x,y), scale, pal, nat=True, spec=CROCUS_A, tube=[(x,h-5),(x,h*.72),(x,y)], seed=i+2, rot=rot)
+    for i,(x,y,scale) in enumerate(buds):
+        bud(art, (x,h-3), (x,y), pal, nat=True, size=scale, seed=i+8)
+    rule_line(art, h-.4, 0, 216)
+    return art
+
+
+def tail_pepper_s(): return vine_tail_pepper("s")
+def tail_pepper_m(): return vine_tail_pepper("m")
+def tail_pepper_l(): return vine_tail_pepper("l")
+def tail_saffron_s(): return vine_tail_saffron("s")
+def tail_saffron_m(): return vine_tail_saffron("m")
+def tail_saffron_l(): return vine_tail_saffron("l")
+
+
 def mark_pepper():
     """A legend mark of pepper: a leaf and a short hanging spike of berries (about 9 x 10 pt)."""
     art = Art("mark-pepper", "Legend mark: pepper", 9, 10)
@@ -1211,6 +1281,12 @@ ITEMS = [
     ("sprig-pepper-strong", sprig_pepper_strong, "sprig-strong", "pepper", "two-ink", {"w": 122, "below": 144}),
     ("sprig-saffron-strong", sprig_saffron_strong, "sprig-strong", "saffron", "two-ink", {"w": 122, "below": 144}),
     ("tailpiece", sprig_tailpiece, "tailpiece", "pepper, saffron, cardamom", "natural", {"w": 216, "h": 72}),
+    ("tail-pepper-s", tail_pepper_s, "vine-tailpiece", "pepper", "natural", {"w": 216, "h": 72}),
+    ("tail-pepper-m", tail_pepper_m, "vine-tailpiece", "pepper", "natural", {"w": 216, "h": 108}),
+    ("tail-pepper-l", tail_pepper_l, "vine-tailpiece", "pepper", "natural", {"w": 216, "h": 144}),
+    ("tail-saffron-s", tail_saffron_s, "vine-tailpiece", "saffron", "natural", {"w": 216, "h": 72}),
+    ("tail-saffron-m", tail_saffron_m, "vine-tailpiece", "saffron", "natural", {"w": 216, "h": 108}),
+    ("tail-saffron-l", tail_saffron_l, "vine-tailpiece", "saffron", "natural", {"w": 216, "h": 144}),
     ("mark-pepper", mark_pepper, "legend-mark", "pepper", "two-ink", {"h": 10}),
     ("mark-saffron", mark_saffron, "legend-mark", "saffron", "two-ink", {"h": 10}),
 ]
@@ -1226,6 +1302,7 @@ HOURS = {
     "sprig-pepper-strong": 0.08, "sprig-saffron-strong": 0.08,
     "tailpiece": 0.13, "mark-pepper": 0.03, "mark-saffron": 0.03,
 }
+HOURS.update({f"tail-{plant}-{size}": 0 for plant in ("pepper", "saffron") for size in "sml"})
 HOURS_SHARED = 0.33
 SHEET_DPI = 144
 
@@ -1300,7 +1377,11 @@ def pdf_facts(pdf, rule=None):
                                          clear.size[0], int((rule["y"] + rule["width"] / 2 + .1) * 8) + 1], fill=0)
         pb = clear.getbbox()
         plant = [round(v / 8, 2) for v in pb] if pb else None
+    pix2 = page.get_pixmap(dpi=144, alpha=False)
+    rgb = Image.frombytes("RGB", (pix2.width, pix2.height), pix2.samples)
+    ink_pt2 = sum(1 for pixel in rgb.get_flattened_data() if min(pixel) < 245) / 4
     facts = {
+        "ink_pt2": ink_pt2,
         "plant_bbox_pt": plant,
         "pages": len(doc), "fonts": len(page.get_fonts()), "images": len(page.get_images(full=True)),
         "page_pt": [round(page.rect.width, 2), round(page.rect.height, 2)],
@@ -1322,7 +1403,7 @@ def fit_report(kind, slot, facts, rule):
         bad.append(f"page width {w} > {slot['w']}")
     if x0 < -tol or x1 > w + .5:
         bad.append(f"ink x {x0}..{x1} outside the page width {w}")
-    if kind in ("part-plate", "tailpiece"):
+    if kind in ("part-plate", "tailpiece", "vine-tailpiece"):
         if abs(h - slot["h"]) > tol or abs(w - slot["w"]) > tol:
             bad.append(f"page {w} x {h} is not {slot['w']} x {slot['h']}")
         if y1 > h + .5:
@@ -1359,6 +1440,19 @@ def fit_report(kind, slot, facts, rule):
         cx = (px0 + px1) / 2
         if abs(cx - w / 2) > 3.0:
             bad.append(f"plant centre {cx:.2f} is not the page centre {w / 2} (limit 3 pt)")
+    if kind == "vine-tailpiece":
+        if not facts.get("plant_bbox_pt"):
+            bad.append("plant ink is missing")
+        else:
+            px0, py0, px1, py1 = facts["plant_bbox_pt"]
+            if abs((px0 + px1) / 2 - w / 2) > 1:
+                bad.append("plant centre is more than 1 pt from the centre")
+            if (py1 - py0) < .85 * h:
+                bad.append("plant height is less than 85 percent of the box")
+        if facts["ink_pt2"] > .20 * w * h:
+            bad.append("ink area is more than 20 percent of the box")
+        if set(facts["colors"]) - {v.lower() for v in C.values()}:
+            bad.append("color is not in C")
     return bad
 
 
@@ -1391,7 +1485,7 @@ def build_items(out):
             "key": key, "kind": kind, "plant": plant, "mode": mode,
             "svg": f"{key}.svg", "pdf": f"{key}.pdf",
             "size_pt": facts["page_pt"], "slot_pt": slot,
-            "ink_bbox_pt": facts["ink_bbox_pt"], "plant_bbox_pt": facts["plant_bbox_pt"],
+            "ink_bbox_pt": facts["ink_bbox_pt"], "plant_bbox_pt": facts["plant_bbox_pt"], "ink_pt2": facts["ink_pt2"],
             "fits_slot": not fails, "fit_failures": fails,
             "rule": rule, "inks": inks, "colors": facts["colors"],
             "new_colors": sorted(c for c in facts["colors"] if known is not None and c not in known),
@@ -1417,7 +1511,7 @@ def contact_sheet(rows, out, dpi=SHEET_DPI):
         return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
 
     by = {r["key"]: r for r in rows}
-    W, H = 1260, 1130
+    W, H = 1500, 1900
     sheet = Image.new("RGB", (W, H), "#ffffff")
     dr = ImageDraw.Draw(sheet)
 
@@ -1451,6 +1545,12 @@ def contact_sheet(rows, out, dpi=SHEET_DPI):
         dr.rectangle([xs + 109, ym - 1, xs + 110 + big.size[0], ym + big.size[1]], outline="#d6d2c6")
         dr.text((xs + 110, ym + big.size[1] + 5), "same mark, 8 times", fill="#555555", font=font)
         xs += 110 + big.size[0] + 50
+    for col, plant in enumerate(("pepper", "saffron")):
+        y = 1130
+        for size in "sml":
+            key = f"tail-{plant}-{size}"
+            dim = put(key, 24 + col * 500, y)
+            y += dim[1] + 30
     dr.text((24, H - 26), f"Ledger & Leaf art, P-16. Each item at true size, {dpi} px per inch ({k:g} px per pt). Frames show the page of each item.",
             fill="#555555", font=font)
     sheet.save(Path(out) / "sheet.jpg", quality=86, optimize=True, subsampling=0)
@@ -1536,7 +1636,8 @@ def run_checks(folder):
             fails.append(name)
 
     names = {p.name for p in folder.iterdir() if p.is_file()}
-    check("folder holds exactly the manifest", names == manifest(), f"extra {sorted(names - manifest())}, missing {sorted(manifest() - names)}")
+    other_art = {"plate-cardamom.pdf"}  # A separate tracked plate, not made by this script.
+    check("folder holds exactly the manifest", names - other_art == manifest(), f"extra {sorted(names - manifest() - other_art)}, missing {sorted(manifest() - names)}")
     rec = json.loads((folder / "record.json").read_text())
     rows = {r["key"]: r for r in rec["items"]}
     known = existing_colors()
@@ -1549,6 +1650,7 @@ def run_checks(folder):
         check(f"{key}: PDF <= 100 KB", f["bytes"] <= 100 * 1024, f"{f['bytes']} bytes")
         bad = fit_report(kind, slot, f, art.rule)
         check(f"{key}: fits its slot", not bad, "; ".join(bad) or f"page {f['page_pt'][0]:g} x {f['page_pt'][1]:g}, ink {f['ink_bbox_pt']}")
+        check(f"{key}: record ink area matches PDF", r.get("ink_pt2") == f["ink_pt2"], f"{f['ink_pt2']} pt2")
         listed = {c.lower() for c in r["colors"]}
         check(f"{key}: PDF colors are the colors in record.json", set(f["colors"]) == listed, f"{len(listed)} colors")
         if known is not None:
@@ -1573,7 +1675,7 @@ def run_checks(folder):
         build_all(t2)
         d1, d2 = digest_folder(t1), digest_folder(t2)
         check("two builds give the same bytes", d1 == d2, f"{len(d1)} files")
-        check("the build equals the committed folder", d1 == digest_folder(folder),
+        check("the build equals the committed folder", d1 == {k: v for k, v in digest_folder(folder).items() if k in manifest()},
               ", ".join(sorted(n for n in d1 if d1.get(n) != digest_folder(folder).get(n))) or "same")
         if env_epoch is None:
             os.environ.pop("SOURCE_DATE_EPOCH", None)
