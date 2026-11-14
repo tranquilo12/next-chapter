@@ -33,6 +33,10 @@ VINE_HEIGHT = 144.8
 VINE_DROP = 14.0  # The vine top is 14 pt under the cluster foot.
 VINE_CLEAR = 12  # The margin column is clear from the vine top to 12 pt under its foot.
 INK_LIMIT = 0.060  # Rules T-9 and V-8: planned ink share of a page with a fill.
+TAIL_CENTRE = 253.8  # Rule T-6: the centre line of the text that a tailpiece closes.
+FILL_KINDS = ('vine-tailpiece', 'margin-vine')
+PAGE_NAMES = {'landscape': 'landscape page', 'threshold': 'threshold page', 'contents': 'contents page',
+              'table': 'table page', 'last': 'last page'}
 
 
 @dataclass
@@ -41,6 +45,7 @@ class Item:
     kind: str
     rect: pymupdf.Rect
     failures: list = field(default_factory=list)
+    ident: str = ''  # The destination name of a fill. A fill is identified by it, not by its size.
 
 
 def horizontal(drawing):
@@ -248,7 +253,7 @@ def fill_plan(plain, sprigs, record=None, folder=None):
     """
     record = art_record() if record is None else record
     boxes = figures(plain)
-    tails, vines, skipped = [], [], []
+    tails, vines, skipped, plants = [], [], [], {}
     with pymupdf.open(plain) as doc:
         count = len(doc)
         dests = dests_by_page(doc.resolve_names(), count)
@@ -306,11 +311,11 @@ def fill_plan(plain, sprigs, record=None, folder=None):
                 if share > INK_LIMIT:
                     refuse(f'T-9: planned ink share {share:.4f} is above {INK_LIMIT:.3f}')
                 else:
-                    placed[number] = (plant, step)
+                    placed[number], plants[number] = (plant, step), plant
                     tails.append({'page': number, 'part': parts[index][0], 'step': step,
                                   'space': round(space, 1),
                                   'rule': f'T: space {shown} pt, step {TAIL_HEIGHT[step]} pt{note}'})
-    return {'pages': count, 'tailpieces': tails, 'vines': vines, 'not-placed': skipped}
+    return {'pages': count, 'tailpieces': tails, 'vines': vines, 'not-placed': skipped, 'plants': plants}
 
 
 def fill_record(plan, source):
@@ -351,6 +356,97 @@ def front_matter_value(source, key):
     return None
 
 
+def fill_failures(item, base, klass, part, sprig, heading, before, boxes, record, engine):
+    """Return the failures of a painted fill against rules T and V (fill-by-rule 3.3 and 3.4).
+
+    klass is the class of the art-free page and part is (heading id, plant) of its Part. sprig is the
+    section sprig item of the page, and heading its id. before is the vine tailpiece of the page before.
+    XeLaTeX and LuaLaTeX flow their own pages, so only Tectonic reads the space rules (fill-by-rule 7.5).
+    The other engines check the page class, the anchors and the white of a tailpiece to 30 pt.
+    """
+    failures, r, tectonic = [], item.rect, engine == 'tectonic'
+    foot, space = page_space(base, boxes)
+    plant = part[1] if part else None
+    ink = [sprig_ink(plant, record)] if sprig is not None and plant else []
+    if item.kind == 'vine-tailpiece':
+        found = re.fullmatch(r'ncfill-(\d+)-(tail-(pepper|saffron)-([sml]))', item.ident)
+        if not found:
+            return ['vine tailpiece has a bad destination name']
+        named, key, kind_plant, step = int(found[1]), found[2], found[3], found[4]
+        if named != item.page + 1:
+            failures.append(f'vine tailpiece destination names page {named}')
+        if klass != 'passage':
+            failures.append(f'vine tailpiece is on a {PAGE_NAMES[klass]}')  # T-1
+        if kind_plant != plant:
+            failures.append(f'vine tailpiece plant {kind_plant} is not the plant of the Part ({plant})')  # T-5
+        centre = ink_centre(key, r, record)
+        if abs(centre - TAIL_CENTRE) > 2:  # T-6
+            failures.append(f'vine tailpiece is off its centre line: ink centre x {centre:.1f}, line x {TAIL_CENTRE}')
+        above, below = r.y0 - foot, live_end(base) - r.y1
+        if klass == 'passage' and abs(above - below) > (2 if tectonic else 30):  # T-7
+            failures.append(f'vine tailpiece is off the middle of its space: {above:.1f} pt above, {below:.1f} pt below')
+        if tectonic and klass == 'passage':
+            if space < TAIL_SPACE:  # T-2
+                failures.append(f'vine tailpiece space {space:.1f} pt is under {TAIL_SPACE:.0f} pt')
+            elif r.height > TAIL_HEIGHT[tail_step(space)] + .1:  # T-3
+                failures.append(f'vine tailpiece height {r.height:.0f} pt is above the step for space {space:.1f} pt')
+            if before is not None and before.ident[len('ncfill-'):].split('-', 1)[1] == key and step != 's':
+                failures.append('vine tailpiece repeats the item of the page before')  # T-8
+            share = planned_share(base, ink + [art_ink(key, record)])
+            if share > INK_LIMIT:  # T-9
+                failures.append(f'vine tailpiece: planned ink share {share:.4f} is above {INK_LIMIT:.3f}')
+        return failures
+    found = re.fullmatch(r'ncvine-(pepper|saffron)-(.+)', item.ident)
+    if not found:
+        return ['vine has a bad destination name']
+    kind_plant, name = found[1], found[2]
+    if klass != 'passage':
+        failures.append(f'vine is on a {PAGE_NAMES[klass]}')
+    if sprig is None or heading != name:  # V-1
+        failures.append(f"vine on heading '{name}' has no sprig")
+    if kind_plant != plant:
+        failures.append(f'vine plant {kind_plant} is not the plant of the Part ({plant})')
+    if abs(r.x0 - MARGIN_START) > 2:  # V-4
+        failures.append('vine is off anchor')
+    if sprig is not None:
+        gap = r.y0 - cluster_foot(base, sprig.rect.y1)
+        if not 12 - .05 <= gap <= 16 + .05:  # V-5
+            failures.append(f'vine is {gap:.1f} pt under its aside, not 12 to 16 pt')
+    if tectonic and klass == 'passage':
+        if not VINE_SPACE <= space < TAIL_SPACE:  # V-2
+            failures.append(f'vine space {space:.1f} pt is outside {VINE_SPACE:.0f} to {TAIL_SPACE:.0f} pt')
+        if any(m.x1 > MARGIN_START and m.x0 < MARGIN_END and m.y1 > r.y0 and m.y0 < r.y1 + VINE_CLEAR
+               for m in page_ink(base, boxes)):  # V-6
+            failures.append('vine margin run is not clear')
+        if r.y1 > text_foot(base, boxes) + .05:  # V-7
+            failures.append('vine foot is lower than the text foot')
+        share = planned_share(base, ink + [art_ink(f'sprig-{kind_plant}-strong', record)])
+        if share > INK_LIMIT:  # V-8
+            failures.append(f'vine: planned ink share {share:.4f} is above {INK_LIMIT:.3f}')
+    return failures
+
+
+def compare_fills(art, plan):
+    """Return the stale-record errors: the fills that the build painted against the fills of the plan."""
+    errors = []
+    painted = {item.page + 1: item for item in art if item.kind == 'vine-tailpiece'}
+    for entry in plan['tailpieces']:
+        wanted = f"ncfill-{entry['page']}-tail-{plan['plants'][entry['page']]}-{entry['step']}"
+        if entry['page'] not in painted:
+            errors.append(f"fill record is stale: the tailpiece of page {entry['page']} is not placed")
+        elif painted[entry['page']].ident != wanted:
+            errors.append(f"fill record is stale: the tailpiece of page {entry['page']} is not the item {wanted!r}")
+    planned = {entry['page'] for entry in plan['tailpieces']}
+    errors += [f'fill record is stale: page {page} has a tailpiece that the plan does not place'
+               for page in sorted(set(painted) - planned)]
+    vines = {item.ident[len('ncvine-'):].split('-', 1)[1]: item for item in art if item.kind == 'margin-vine'}
+    errors += [f"fill record is stale: the vine of {entry['id']} is not placed"
+               for entry in plan['vines'] if entry['id'] not in vines]
+    errors += [f'fill record is stale: page {item.page + 1} has a vine that the plan does not place'
+               for name, item in sorted(vines.items()) if name not in {entry['id'] for entry in plan['vines']}]
+    return errors
+
+
 def multiply(m, n):
     a,b,c,d,e,f = m
     A,B,C,D,E,F = n
@@ -386,8 +482,21 @@ def placements(path):
                 yield index, rect, forms[args[0]]
 
 
+def fill_name(names, heights, index, prefix, rect, edges):
+    """Return the name of the fill destination (prefix) on page index at one of the y edges of rect, or ''."""
+    for name, dest in sorted(names.items()):
+        if name.startswith(prefix) and dest['page'] == index:
+            y = heights[index] - dest['to'][1]
+            if any(abs(y - edge) <= 2 for edge in edges):
+                return name
+    return ''
+
+
 def items(path):
     result = []
+    with pymupdf.open(path) as doc:
+        names = doc.resolve_names()
+        heights = [page.cropbox.height for page in doc]
     for index, rect, form in placements(path):
         if not is_art(form):
             continue
@@ -395,7 +504,15 @@ def items(path):
         width, height = x1-x0, y1-y0
         kind = ('cover' if height > 900 else 'plate' if height == 288 else 'tailpiece' if width == 216
                 else 'mark' if width == 9 else 'sprig' if abs(height-36.8) < .1 else 'sprig-strong')
-        result.append(Item(index,kind,rect))
+        ident = ''
+        # A fill has its own destination. The 72 pt vine tailpiece and the end tailpiece have one box.
+        if kind == 'tailpiece':
+            ident = fill_name(names, heights, index, 'ncfill-', rect, (rect.y1,))
+            kind = 'vine-tailpiece' if ident else kind
+        elif kind == 'sprig-strong':
+            ident = fill_name(names, heights, index, 'ncvine-', rect, (rect.y0, rect.y1))
+            kind = 'margin-vine' if ident else kind
+        result.append(Item(index,kind,rect,ident=ident))
     return result
 
 
@@ -408,7 +525,7 @@ def figures(path):
     return boxes
 
 
-def measure(full, plain):
+def measure(full, plain, engine='tectonic'):
     errors = []
     art = items(full)
     if not art:
@@ -465,7 +582,7 @@ def measure(full, plain):
         components.append((item, component))
         middle = (r.x0+r.x1)/2
         expected = page.rect.width/2 if item.kind == 'cover' else 518.4 if item.kind == 'plate' and middle > 400 else 253.8
-        if item.kind not in ('sprig', 'sprig-strong', 'mark') and abs((r.x0+r.x1)/2-expected)>2:
+        if item.kind not in ('sprig', 'sprig-strong', 'mark', *FILL_KINDS) and abs((r.x0+r.x1)/2-expected)>2:
             errors.append(f'page {item.page+1}: {item.kind} is off anchor')
         if item.kind == 'sprig':
             errors.extend(f'page {item.page+1}: {failure}'
@@ -507,12 +624,37 @@ def measure(full, plain):
                 errors.append(f'page {item.page+1}: {item.kind} is within 12 pt of another drawing')
                 break
         item.failures.extend(errors[start:])
+    fills = [item for item in art if item.kind in FILL_KINDS]
+    if fills:
+        dests = dests_by_page(b.resolve_names(), len(b))
+        parts = part_plants(b, dests)
+        record = art_record()
+        on_page = {item.page: item for item in sprigs}
+        tails = {item.page: item for item in fills if item.kind == 'vine-tailpiece'}
+        for item in fills:
+            index, start = item.page, len(errors)
+            sprig = on_page.get(index)
+            heading = sprig_heading(anchors, a[index], sprig) if sprig else None
+            klass = page_class(b[index], index + 1, len(b), dests[index], diagrams.get(index, []))
+            errors.extend(f'page {index+1}: {failure}' for failure in fill_failures(
+                item, b[index], klass, parts[index], sprig, heading, tails.get(index - 1),
+                diagrams.get(index, []), record, engine))
+            item.failures.extend(errors[start:])
+        for index in sorted({item.page for item in fills}):
+            leaf = [item for item in art if item.page == index and item.kind in ('sprig', 'sprig-strong', *FILL_KINDS)]
+            on = [item for item in leaf if item.kind in FILL_KINDS]
+            if len(on) > 1:  # T-10 and V-9: one fill on a page
+                errors.append(f'page {index+1}: page has two fills')
+                on[-1].failures.append(errors[-1])
+            if len(leaf) > 2:  # a passage page has two Leaf items at most: one sprig and one fill
+                errors.append(f'page {index+1}: page has more than two Leaf items')
     for index, (item, component) in enumerate(components):
         for other, other_component in components[index+1:]:
             if item.page == other.page and (component + (-12,-12,12,12)).intersects(other_component):
                 errors.append(f'page {item.page+1}: {item.kind} is within 12 pt of {other.kind}')
-                # Priority (plan-merged 8.7): the Part plate stays and the sprig goes.
-                loser = other if other.kind == 'sprig' else item
+                # Priority (plan-merged 8.7): the Part plate stays and the sprig goes. A fill goes first.
+                filled = [x for x in (item, other) if x.kind in FILL_KINDS]
+                loser = filled[0] if filled else other if other.kind == 'sprig' else item
                 loser.failures.append(errors[-1])
     return art,errors
 
@@ -532,13 +674,16 @@ def main():
     parser.add_argument('full', type=Path)
     parser.add_argument('plain', type=Path)
     parser.add_argument('--source', type=Path, help='write failing Part plate and section sprig ids beside this source')
+    parser.add_argument('--engine', choices=('tectonic', 'xelatex', 'lualatex'), default='tectonic',
+                        help='the engine of the build. Only Tectonic writes the lists and plans the fills')
     args=parser.parse_args()
-    art,errors=measure(args.full,args.plain)
+    art,errors=measure(args.full,args.plain,args.engine)
     for item in art:
         print(f'page {item.page+1}: {item.kind} {tuple(round(v,1) for v in item.rect)}')
     for error in errors:
         print(error)
-    if args.source:
+    writes = args.source and args.engine == 'tectonic'
+    if writes:
         doc = pymupdf.open(args.full)
         names = doc.resolve_names()
         removals = []
@@ -571,23 +716,55 @@ def main():
             print(f'wrote removals: {output}')
             for entry in removals:
                 print(f"Art removal: {entry['kind']} {entry['id']}: {entry['rule']}")
-    if args.source and front_matter_value(args.source, 'fill') == 'on':
-        names = pymupdf.open(args.full).resolve_names()
-        document = pymupdf.open(args.full)
-        kept = []
-        for item in art:
-            if item.kind == 'sprig' and not item.failures:
-                heading = sprig_heading(names, document[item.page], item)
-                if heading is None:
-                    errors.append(f'page {item.page+1}: cannot identify section sprig')
-                else:
-                    kept.append((item.page, heading, item.rect.y1))
-        record = fill_record(fill_plan(args.plain, kept), args.source)
-        output = Path(str(args.source) + '.art-fill.json')
-        if write_fill_record(record, output):
-            print(f'wrote fill record: {output}')
+    stale = fill_errors(args, art, writes)
+    for error in stale:
+        print(error)
+    errors += stale
     print(f'{len(art)} art items; {len(errors)} errors')
     return bool(errors)
+
+
+def fill_errors(args, art, writes):
+    """Return the errors of the fill record and of the painted fills. Write the record of a Tectonic build.
+
+    The record is for a source with fill: on. A record that the source, the removal list or the page count
+    has left behind is stale. So is a build whose painted fills differ from the plan. A build with no painted
+    fill and no record is not an error: the fill is off (fill-by-rule 7.3).
+    """
+    errors = []
+    painted = [item for item in art if item.kind in FILL_KINDS]
+    fill_on = bool(args.source) and front_matter_value(args.source, 'fill') == 'on'
+    target = Path(str(args.source) + '.art-fill.json') if args.source else None
+    with pymupdf.open(args.full) as document:
+        pages = len(document)
+    if fill_on and target.exists():
+        old, now = json.loads(target.read_text()), fill_record({'pages': pages, 'tailpieces': [], 'vines': [], 'not-placed': []}, args.source)
+        for key, reason in (('source-sha1', 'the source changed'), ('removals-sha1', 'the removal list changed')):
+            if old.get(key) != now[key]:
+                errors.append(f'fill record is stale: {reason}')
+        if old.get('pages') != pages:
+            errors.append(f"fill record is stale: the build has {pages} pages, the record {old.get('pages')}")
+    if args.engine != 'tectonic' or not (fill_on or painted):
+        return errors
+    names = pymupdf.open(args.full).resolve_names()
+    document = pymupdf.open(args.full)
+    kept = []
+    for item in art:
+        if item.kind == 'sprig' and not item.failures:
+            heading = sprig_heading(names, document[item.page], item)
+            if heading is None:
+                errors.append(f'page {item.page+1}: cannot identify section sprig')
+            else:
+                kept.append((item.page, heading, item.rect.y1))
+    plan = fill_plan(args.plain, kept)
+    if painted:
+        errors += compare_fills(art, plan)
+    if fill_on and writes:
+        record = fill_record(plan, args.source)
+        if write_fill_record(record, target):
+            print(f'wrote fill record: {target}')
+    return errors
+
 
 if __name__ == '__main__':
     raise SystemExit(main())
