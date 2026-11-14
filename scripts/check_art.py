@@ -153,9 +153,15 @@ def rendered_share(page):
     return sum(darkest.histogram()[:INK_LEVEL]) / (pixmap.width * pixmap.height)
 
 
+def ink_shares(page, areas):
+    """Return (rendered share, planned share): the planned share adds the ink areas (pt2) of the art items."""
+    rendered = rendered_share(page)
+    return rendered, rendered + sum(areas) / (page.rect.width * page.rect.height)
+
+
 def planned_share(page, areas):
     """Return the rendered ink share of the art-free page plus the ink areas (pt2) of its art items."""
-    return rendered_share(page) + sum(areas) / (page.rect.width * page.rect.height)
+    return ink_shares(page, areas)[1]
 
 
 def art_record():
@@ -253,7 +259,7 @@ def fill_plan(plain, sprigs, record=None, folder=None):
     """
     record = art_record() if record is None else record
     boxes = figures(plain)
-    tails, vines, skipped, plants = [], [], [], {}
+    tails, vines, skipped, plants, shares = [], [], [], {}, []
     with pymupdf.open(plain) as doc:
         count = len(doc)
         dests = dests_by_page(doc.resolve_names(), count)
@@ -289,7 +295,8 @@ def fill_plan(plain, sprigs, record=None, folder=None):
                     margin = [r for r in page_ink(page, found) if r.x1 > MARGIN_START and r.x0 < MARGIN_END
                               and r.y1 > top and r.y0 < bottom + VINE_CLEAR]
                     limit = text_foot(page, found)
-                    share = planned_share(page, ink + [art_ink(f'sprig-{plant}-strong', record, folder)])
+                    rendered, share = ink_shares(page, ink + [art_ink(f'sprig-{plant}-strong', record, folder)])
+                    shares.append((number, rendered, share))
                     if margin:
                         refuse(f'V-6: margin ink at y {max(top, min(r.y0 for r in margin)):.1f} pt is under the vine', 'vine')
                     elif bottom > limit:
@@ -307,7 +314,8 @@ def fill_plan(plain, sprigs, record=None, folder=None):
                 step, note = tail_step(space), ''
                 if placed.get(number - 1) == (plant, step) and step != 's':
                     step, note = TAIL_SMALLER[step], f'; T-8: page {number - 1} has the same item'
-                share = planned_share(page, ink + [art_ink(f'tail-{plant}-{step}', record, folder)])
+                rendered, share = ink_shares(page, ink + [art_ink(f'tail-{plant}-{step}', record, folder)])
+                shares.append((number, rendered, share))
                 if share > INK_LIMIT:
                     refuse(f'T-9: planned ink share {share:.4f} is above {INK_LIMIT:.3f}')
                 else:
@@ -315,7 +323,8 @@ def fill_plan(plain, sprigs, record=None, folder=None):
                     tails.append({'page': number, 'part': parts[index][0], 'step': step,
                                   'space': round(space, 1),
                                   'rule': f'T: space {shown} pt, step {TAIL_HEIGHT[step]} pt{note}'})
-    return {'pages': count, 'tailpieces': tails, 'vines': vines, 'not-placed': skipped, 'plants': plants}
+    return {'pages': count, 'tailpieces': tails, 'vines': vines, 'not-placed': skipped, 'plants': plants,
+            'ink': sorted(shares)}
 
 
 def fill_record(plan, source):
@@ -351,6 +360,12 @@ def fill_lines(record):
     lines += [f"Art not placed: {entry['kind']} {entry['id'] + ', ' if 'id' in entry else ''}"
               f"page {entry['page']}: {entry['rule']}" for entry in record['not-placed']]
     return lines
+
+
+def ink_lines(plan):
+    """Return one diagnostic line for each page where the plan read the ink share (not a rule, not in the record)."""
+    return [f'Art ink: page {page}, rendered share {rendered:.4f}, planned share {planned:.4f}, limit {INK_LIMIT:.3f}'
+            for page, rendered, planned in plan['ink']]
 
 
 def front_matter_value(source, key):
@@ -776,6 +791,8 @@ def fill_errors(args, art, writes):
             else:
                 kept.append((item.page, heading, item.rect.y1))
     plan = fill_plan(args.plain, kept)
+    for line in ink_lines(plan):
+        print(line)
     if painted:
         errors += compare_fills(art, plan)
     if fill_on and writes:
