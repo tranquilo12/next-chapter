@@ -489,7 +489,7 @@
 \fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}
 % NC END footer_right
 % NC INLINE footer_center
-\fancyfoot[C]{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}
+\fancyfoot[C]{\ifdefstring{\ncpalette}{ledger-leaf}{}{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}}
 % NC END footer_center
 % NC INLINE section_font
 \ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}
