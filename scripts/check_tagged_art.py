@@ -4,9 +4,11 @@ import argparse
 from pypdf import PdfReader
 from pypdf.generic import ContentStream
 
-# Native sizes of the authored PDF forms, before placement.
-ART_SIZES = ((283.46457, 935.43307), (122, 288), (216, 72),
-             (122, 36.8), (122, 144), (9, 10))
+# Native sizes of the authored PDF forms, before placement: the cover plate, the
+# Part plate, the tailpiece steps (72, 108 and 144 pt), the section sprig, the
+# margin vine (122 x 144.8 pt) and the legend mark.
+ART_SIZES = ((283.46457, 935.43307), (122, 288), (216, 72), (216, 108), (216, 144),
+             (122, 36.8), (122, 144.8), (9, 10))
 
 
 def is_art(obj):
