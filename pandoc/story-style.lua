@@ -207,8 +207,9 @@ local function process(blocks)
 
         elseif LEDGER and b.t == "Div" and b.classes:includes("colophon") then
             out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
+            out[#out + 1] = pandoc.RawBlock("latex", "\\ncendbegin")
             for _, inner in ipairs(process(b.content)) do out[#out + 1] = inner end
-            out[#out + 1] = pandoc.RawBlock("latex", "\\nctailpieceslot")
+            out[#out + 1] = pandoc.RawBlock("latex", "\\ncendend\\nctailpieceslot")
             i = i + 1
 
         elseif b.t == "Div" and b.classes:includes("pagebreak") then
@@ -262,7 +263,9 @@ local function process(blocks)
                     out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartmode{" .. mode .. "}{" .. tex_escape(b.identifier) .. "}\\hypertarget{ncart-" .. tex_escape(b.identifier) .. "}{}")
                     out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartband{" .. tex_escape(number or part) .. "}{" .. tex_escape(title or "") .. "}{" .. tex_escape(b.attributes.plant or "") .. "}")
                     if has_intro then
+                        out[#out + 1] = pandoc.RawBlock("latex", "\\ncintrobegin")
                         for _, paragraph in ipairs(intro.content) do out[#out + 1] = paragraph end
+                        out[#out + 1] = pandoc.RawBlock("latex", "\\ncintroend")
                         out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartliststart")
                         for _, section in ipairs(part_sections[b.identifier] or {}) do
                             out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartentry{" .. tex_escape(section.title) .. "}{" .. tex_escape(section.id) .. "}")

@@ -5,6 +5,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 import pymupdf
+from PIL import Image
 from pypdf import PdfReader
 from pypdf.generic import ContentStream
 from check_tagged_art import is_art
@@ -116,6 +117,18 @@ def figures(path):
     return boxes
 
 
+def ink_centre(page, rect):
+    """Measure artwork ink without its thin ground rule."""
+    clip = pymupdf.Rect(rect.x0, rect.y0, rect.x1, rect.y1 - 3)
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(4, 4), clip=clip,
+                          colorspace=pymupdf.csRGB, alpha=False)
+    bitmap = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
+    bounds = bitmap.convert('L').point(lambda value: 255 if value < 235 else 0).getbbox()
+    if not bounds:
+        return None
+    return clip.x0 + (bounds[0] + bounds[2]) / 8
+
+
 def measure(full, plain):
     errors = []
     art = items(full)
@@ -173,7 +186,11 @@ def measure(full, plain):
         components.append((item, component))
         middle = (r.x0+r.x1)/2
         expected = page.rect.width/2 if item.kind == 'cover' else 518.4 if item.kind == 'plate' and middle > 400 else 253.8
-        if item.kind not in ('sprig', 'sprig-strong', 'mark') and abs((r.x0+r.x1)/2-expected)>2:
+        threshold = (item.kind in ('plate', 'tailpiece') and abs(middle - page.rect.width / 2) < 30)
+        actual = ink_centre(page, r) if threshold else middle
+        if threshold:
+            expected = page.rect.width / 2
+        if item.kind not in ('sprig', 'sprig-strong', 'mark') and (actual is None or abs(actual-expected)>2):
             errors.append(f'page {item.page+1}: {item.kind} is off anchor')
         if item.kind == 'sprig':
             errors.extend(f'page {item.page+1}: {failure}'
