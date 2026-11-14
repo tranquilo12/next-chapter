@@ -523,7 +523,7 @@
 \renewcommand{\ncstage}[5]{%
   \par\noindent
   \ifdim\marginparwidth>0pt
-    \marginnote{\ncstageline{#1}{#2}{#3}}%
+    \marginnote{\ncstageline{#1}{#2}{#3}}[10bp]%
   \else\ncstageline{#1}{#2}{#3}\par\fi
   \ifstrempty{#4}{}{\noindent{\sffamily\nctypenote
     \hyperref[#4]{Next stage: #5, page \pageref*{#4}}}\par}}

@@ -33,6 +33,8 @@ For diagrams, use explicit label positions, aligned rows, and measured connector
 
 Give the PDF designer the desired illustration roles in the build brief. For example, request a pepper vine in a clear margin or saffron at a major section change. The available space depends on the rendered paper size, figures, and notes. The AD Ports example uses page measurements from that report. [Reader edition and build method](research/2026-11-pdf-quality/.research/reader-edition/README.md)
 
+2026-11-14: In the `ledger-leaf` look, the margin stage line stands 10 bp lower, so a section sprig keeps 12 pt of clear space above it. This applies with `sprig: on` and with `sprig: off`.
+
 ## Build from the source directory
 
 The commands below apply to **new sources with document-relative assets**. Some older documents contain paths relative to their original build directory. Use that directory for those documents until their paths receive a separate check.
