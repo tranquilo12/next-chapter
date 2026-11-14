@@ -120,6 +120,14 @@ local function lint_meta(meta)
             err("meta-enum", "front-matter 'sprig' must be on or off")
         end
     end
+    -- DOV-126b F4 (OC-4): `fill: on` paints the vine tailpieces and margin vines that
+    -- the fill record plans. Like `sprig`, the default is off.
+    if ledger_art and meta.fill then
+        local fill = stringify(meta.fill):lower():gsub("%s", "")
+        if fill ~= "on" and fill ~= "off" then
+            err("meta-enum", "front-matter 'fill' must be on or off")
+        end
+    end
     if ledger_art and meta["cover-plate"] then
         local plate = stringify(meta["cover-plate"]):lower():gsub("%s", "")
         if plate ~= "cardamom" and plate ~= "pepper" and plate ~= "saffron" and plate ~= "none" then
