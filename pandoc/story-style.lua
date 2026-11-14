@@ -438,6 +438,75 @@ local function process(blocks)
     return out
 end
 
+-- Fill by rule (front matter `fill: on`; DOV-126b F4, OC-4). `check_art.py --source`
+-- writes `<source>.art-fill.json`: the vine tailpieces (by page) and the margin
+-- vines (by heading id) that rules T and V plan. This function reads the record
+-- and applies guard 1 of fill-by-rule 7.3: the record must hold the SHA-1 of the
+-- source and of the removal list that this build reads. Then it gives the plan to
+-- metadata.lua as three strings, which the header turns into paint calls. A record
+-- that fails the guard gives no fill and one warning. A missing record gives no
+-- fill and no warning, because the first build of a source comes before its first
+-- check. The tagged profile paints no fill (it has no fill macros).
+local FILL_RECORD_VERSION = 1
+
+local function read_bytes(path)
+    local file = io.open(path, "rb")
+    if not file then return nil end
+    local data = file:read("*a")
+    file:close()
+    return data
+end
+
+-- A JSON number is a Lua float. Write it as a whole number or with one decimal.
+local function whole(value) return string.format("%d", math.floor(tonumber(value) + 0.5)) end
+local function tenths(value) return string.format("%.1f", tonumber(value)) end
+
+local function fill_plan(doc, part_plants)
+    if TAGGED or stringify(doc.meta.fill or ""):lower():gsub("%s", "") ~= "on" then return nil end
+    local input = PANDOC_STATE.input_files[1]
+    local text = input and read_bytes(input .. ".art-fill.json")
+    if not text then return nil end
+    local function stale(reason)
+        warn_once("fill-record", "fill record is stale: " .. reason .. "; no fill is painted. "
+            .. "Run the art check on the new build to write the record again.")
+        return nil
+    end
+    local ok, record = pcall(pandoc.json.decode, text)
+    if not ok or type(record) ~= "table" then return stale("the record cannot be read") end
+    if record.version ~= FILL_RECORD_VERSION then
+        return stale("the record has version " .. tostring(record.version) .. ", not " .. FILL_RECORD_VERSION)
+    end
+    if record["source-sha1"] ~= pandoc.utils.sha1(read_bytes(input) or "") then
+        return stale("the source changed")
+    end
+    if record["removals-sha1"] ~= pandoc.utils.sha1(read_bytes(input .. ".art-removals.json") or "") then
+        return stale("the removal list changed")
+    end
+    local tails, vines = {}, {}
+    for _, entry in ipairs(record.tailpieces or {}) do
+        local plant = part_plants[entry.part]
+        if (plant == "pepper" or plant == "saffron") and tostring(entry.step):match("^[sml]$")
+            and tonumber(entry.page) and tonumber(entry.space) then
+            tails[#tails + 1] = whole(entry.page) .. "/" .. plant .. "/" .. entry.step .. "/" .. tenths(entry.space)
+        else
+            warn_once("fill-entry", "the fill record has a tailpiece for page " .. tostring(entry.page)
+                .. " that no Part of this source can carry: it is not painted")
+        end
+    end
+    for _, entry in ipairs(record.vines or {}) do
+        -- The id is written as the sprig arm writes it, so that TeX finds the same name.
+        if type(entry.id) == "string" and entry.id ~= "" and not entry.id:find("[/,{}%%#]") and tonumber(entry.drop) then
+            vines[#vines + 1] = tex_escape(entry.id) .. "/" .. tenths(entry.drop)
+        end
+    end
+    if #tails == 0 and #vines == 0 then return nil end
+    return pandoc.MetaMap({
+        tails = pandoc.MetaString(table.concat(tails, ",")),
+        vines = pandoc.MetaString(table.concat(vines, ",")),
+        pages = pandoc.MetaString(whole(record.pages)),
+    })
+end
+
 -- Warn once per deprecated raw-LaTeX construct still present in the source.
 -- Legacy \storystep parses as RawBlock (Format "tex"); \aside / \hypertarget as
 -- RawInline (Format "latex") — match both raw formats.
@@ -485,11 +554,13 @@ return { { Pandoc = function(doc)
         end
         SPRIGS = stringify(doc.meta.sprig or ""):lower():gsub("%s", "") == "on"
         local part_id = nil
+        local part_plants = {}
         for _, block in ipairs(doc.blocks) do
             if block.t == "Header" and block.level == 2 then
                 if block.attributes.part and block.attributes.part ~= "" then
                     part_id = block.identifier
                     part_sections[part_id] = {}
+                    part_plants[part_id] = block.attributes.plant
                 end
                 if part_id then
                     part_sections[part_id][#part_sections[part_id] + 1] = {id = block.identifier, title = stringify(block.content)}
@@ -519,6 +590,7 @@ return { { Pandoc = function(doc)
             end
         end
         doc.meta["nc-stages"] = pandoc.MetaList(stages)
+        doc.meta["nc-fill"] = fill_plan(doc, part_plants)
         local map = {}
         for id, ids in pairs(indexes) do map[id] = pandoc.MetaList(ids) end
         doc.meta["nc-indexes"] = pandoc.MetaMap(map)
