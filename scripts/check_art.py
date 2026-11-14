@@ -388,13 +388,9 @@ def fill_failures(item, base, klass, part, sprig, heading, before, boxes, record
 
     klass is the class of the art-free page and part is (heading id, plant) of its Part. sprig is the
     section sprig item of the page, and heading its id. before is the vine tailpiece of the page before.
-    XeLaTeX and LuaLaTeX flow their own pages, so only Tectonic reads the space rules (fill-by-rule 7.5).
-    Tectonic is the reference engine of the page-keyed measures (plan-merged 8.3). On it, the balance rules
-    hold: V-5 gives 12 to 16 pt under the aside, and T-7 puts a tailpiece in the middle of its space to 2 pt.
-    The other two engines are safety checks. They check the page class, the anchors and the clearance:
-    a vine is 12 pt or more under its aside (V-5), and a tailpiece has white above and below it that is
-    its height or more and overlaps no ink (T-7). These engines set a margin note line 2.3 pt tighter and
-    can set more text on a page, so the balance is not their rule (DOV-126b F4-7).
+    Tectonic checks the space rules and V-5 gives 12 to 16 pt under the aside. XeLaTeX and LuaLaTeX
+    check 12 pt or more under the aside (F4-7). On every engine T-7 requires 30 bp under the page ink,
+    to 2 bp, 12 bp or more below the box, and no overlap (OC-6).
     """
     failures, r, tectonic = [], item.rect, engine == 'tectonic'
     foot, space = page_space(base, boxes)
@@ -415,11 +411,10 @@ def fill_failures(item, base, klass, part, sprig, heading, before, boxes, record
         if abs(centre - TAIL_CENTRE) > 2:  # T-6
             failures.append(f'vine tailpiece is off its centre line: ink centre x {centre:.1f}, line x {TAIL_CENTRE}')
         above, below = r.y0 - foot, live_end(base) - r.y1
-        if klass == 'passage' and tectonic and abs(above - below) > 2:  # T-7, reference engine: the balance
-            failures.append(f'vine tailpiece is off the middle of its space: {above:.1f} pt above, {below:.1f} pt below')
-        if klass == 'passage' and not tectonic and min(above, below) < r.height:  # T-7, safety engine: the clearance
-            failures.append(f'vine tailpiece has less white than its height ({r.height:.0f} pt): '
-                            f'{above:.1f} pt above, {below:.1f} pt below')
+        if klass == 'passage' and abs(above - 30) > 2:  # T-7: this engine's page ink
+            failures.append(f'vine tailpiece is not 30 bp under the text: {above:.1f} pt')
+        if klass == 'passage' and below < 12:
+            failures.append(f'vine tailpiece has less than 12 bp of white below: {below:.1f} pt')
         if klass == 'passage' and any(r.x0 < ink.x1 and ink.x0 < r.x1 and r.y0 < ink.y1 and ink.y0 < r.y1
                                       for ink in page_ink(base, boxes)):  # T-7: no overlap with a word or a drawing
             failures.append('vine tailpiece overlaps the ink of the page')
