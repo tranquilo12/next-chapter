@@ -333,6 +333,10 @@ for doc in "${DOCS[@]}"; do
             if [ -f "$removal_file" ]; then
                 "$QA_PYTHON" -c 'import json,sys; d=json.load(open(sys.argv[1])); [print("Art removal: {} {}: {}".format(x["kind"], x["id"], x["rule"])) for x in d["removals"]]' "$removal_file"
             fi
+            fill_file="$doc.art-fill.json"
+            if [ -f "$fill_file" ]; then
+                "$QA_PYTHON" "$ROOT_DIR/scripts/check_art.py" --print-fill "$fill_file"
+            fi
             art_template="$(mktemp)"
             printf '%s\n' '$art$' > "$art_template"
             art_key="${NC_ART:-$(pandoc "$doc" --from markdown --to plain --template "$art_template" | tr -d '[:space:]')}"
@@ -340,8 +344,12 @@ for doc in "${DOCS[@]}"; do
             if [ "$art_key" = "full" ]; then
                 plain_pdf="$OUT_DIR/$name-art-none.pdf"
                 if NC_ART=none "$ROOT_DIR/build-pdf.sh" "${BUILD_OPTS[@]}" "${paper_opts[@]}" "$doc" "$plain_pdf" "$assets" >"$OUT_DIR/$name-art-none.log" 2>&1; then
+                    # Each engine reads the source and its fill record. Only Tectonic writes them.
                     art_args=()
-                    if grep -q 'engine  : tectonic' "$build_log"; then art_args=(--source "$doc"); fi
+                    art_engine="$(sed -n 's/^  engine  : \([a-z]*\).*/\1/p' "$build_log" | head -1)"
+                    case "$art_engine" in
+                        tectonic|xelatex|lualatex) art_args=(--source "$doc" --engine "$art_engine") ;;
+                    esac
                     if ! "$QA_PYTHON" "$ROOT_DIR/scripts/check_art.py" "$pdf" "$plain_pdf" "${art_args[@]}"; then
                         echo "Art check failed for $doc; review the removal list and rebuild." >&2
                         doc_path="$(cd "$(dirname "$doc")" && pwd -P)/$(basename "$doc")"

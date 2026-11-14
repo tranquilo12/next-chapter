@@ -342,6 +342,17 @@ def write_fill_record(record, target):
     return True
 
 
+def fill_lines(record):
+    """Return one line for each placement and each page that gets no fill, with its rule."""
+    lines = [f"Art fill: tailpiece page {entry['page']}, step {entry['step']}, Part {entry['part']}: {entry['rule']}"
+             for entry in record['tailpieces']]
+    lines += [f"Art fill: vine {entry['id']}, page {entry['page']}, drop {entry['drop']} pt: {entry['rule']}"
+              for entry in record['vines']]
+    lines += [f"Art not placed: {entry['kind']} {entry['id'] + ', ' if 'id' in entry else ''}"
+              f"page {entry['page']}: {entry['rule']}" for entry in record['not-placed']]
+    return lines
+
+
 def front_matter_value(source, key):
     """Return the lower-case value of a front-matter key of a Markdown source, or None."""
     lines = Path(source).read_text().splitlines()
@@ -671,12 +682,20 @@ def sprig_heading(names, page, item):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('full', type=Path)
-    parser.add_argument('plain', type=Path)
+    parser.add_argument('full', type=Path, nargs='?')
+    parser.add_argument('plain', type=Path, nargs='?')
     parser.add_argument('--source', type=Path, help='write failing Part plate and section sprig ids beside this source')
     parser.add_argument('--engine', choices=('tectonic', 'xelatex', 'lualatex'), default='tectonic',
                         help='the engine of the build. Only Tectonic writes the lists and plans the fills')
+    parser.add_argument('--print-fill', type=Path, metavar='RECORD',
+                        help='print one line for each entry of a fill record, and stop')
     args=parser.parse_args()
+    if args.print_fill:
+        for line in fill_lines(json.loads(args.print_fill.read_text())):
+            print(line)
+        return False
+    if not args.full or not args.plain:
+        parser.error('the art build and the art-free build are necessary')
     art,errors=measure(args.full,args.plain,args.engine)
     for item in art:
         print(f'page {item.page+1}: {item.kind} {tuple(round(v,1) for v in item.rect)}')
@@ -763,6 +782,8 @@ def fill_errors(args, art, writes):
         record = fill_record(plan, args.source)
         if write_fill_record(record, target):
             print(f'wrote fill record: {target}')
+            for line in fill_lines(record):
+                print(line)
     return errors
 
 
