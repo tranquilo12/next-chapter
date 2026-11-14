@@ -411,6 +411,9 @@ def fill_failures(item, base, klass, part, sprig, heading, before, boxes, record
         if abs(centre - TAIL_CENTRE) > 2:  # T-6
             failures.append(f'vine tailpiece is off its centre line: ink centre x {centre:.1f}, line x {TAIL_CENTRE}')
         above, below = r.y0 - foot, live_end(base) - r.y1
+        # PDF coordinates from PyMuPDF have single-precision rounding. Round
+        # the measured gaps to 0.001 bp before a comparison with the limits.
+        above, below = round(above, 3), round(below, 3)
         if klass == 'passage' and abs(above - 30) > 2:  # T-7: this engine's page ink
             failures.append(f'vine tailpiece is not 30 bp under the text: {above:.1f} pt')
         if klass == 'passage' and below < 12:
