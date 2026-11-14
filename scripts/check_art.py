@@ -2,6 +2,7 @@
 """Measure authored art in a full PDF against its art-free counterpart."""
 import argparse
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 import pymupdf
@@ -11,7 +12,15 @@ from check_tagged_art import is_art
 
 # Frame lines of the ledger-leaf look (tokens/layout, Letter, pt).
 TEXT_END, MARGIN_START = 435.6, 457.2
+MARGIN_END = 579.6
 LIVE_START, LIVE_END = 72.0, 712.8
+LETTER_HEIGHT = 792  # The live area ends 79.2 pt above the foot of any paper (header/shared.tex).
+INK_LEVEL = 245  # A pixel is ink when one channel is under this value (kit/kitlib.py).
+CLUSTER_GAP = 24  # A gap of more than 24 pt ends the cluster of margin text (fill-by-rule 3.1).
+ART_FOLDER = Path(__file__).resolve().parent.parent / 'pandoc' / 'art'
+# Ink area limit of a vine tailpiece, 0.20 of its box (fill-by-rule section 5). It stands in
+# for the record value until pandoc/art/record.json has the item.
+TAIL_INK_LIMIT = {'s': 3110.0, 'm': 4666.0, 'l': 6221.0}
 
 
 @dataclass
@@ -33,6 +42,16 @@ def touches(rect, y):
     return rect.y0 - 2 <= y <= rect.y1 + 2
 
 
+def wide_rules(rules, boxes, end=LIVE_END):
+    """Return the table rules: a thin rule that runs from the text column into the margin column.
+
+    Full-width prose (a figure explanation) and ink inside a diagram form do not count.
+    """
+    return [rect for rect in rules if rect.x0 < TEXT_END and rect.x1 > MARGIN_START
+            and LIVE_START <= rect.y0 <= end
+            and not any((box + (-1, -1, 1, 1)).contains(rect) for box in boxes)]
+
+
 def sprig_page_rules(page, base, item, others, diagrams):
     """Return the failures of a section sprig: anchor, stem and page class."""
     r, failures = item.rect, []
@@ -45,18 +64,136 @@ def sprig_page_rules(page, base, item, others, diagrams):
              and abs(rect.x0 - TEXT_END) <= 2 and abs(rect.x1 - MARGIN_START) <= 2 and touches(rect, r.y1)]
     if not stems:
         failures.append('sprig stem is missing')
-    # Plan-merged D-d: no art on a full-measure table page. A table rule that
-    # runs from the text column into the margin column marks one. Full-width
-    # prose (a figure explanation) and ink inside a diagram form do not count.
-    wide = [rect for rect in rules if rect.x0 < TEXT_END and rect.x1 > MARGIN_START
-            and LIVE_START <= rect.y0 <= LIVE_END
-            and not any(box.contains(rect) for box in diagrams)]
-    if wide:
+    # Plan-merged D-d: no art on a full-measure table page.
+    if wide_rules(rules, diagrams, live_end(page)):
         failures.append('sprig is on a full-measure table page')
     # Plan-merged 7.2.12: when two section headings share a page, the first one gets the sprig.
     if any(other.page == item.page and other.rect.y1 < r.y1 for other in others):
         failures.append('sprig is not the first on its page')
     return failures
+
+
+def live_end(page):
+    """Return the foot of the live area of the paper of this page (fill-by-rule 7.5)."""
+    return page.cropbox.height - (LETTER_HEIGHT - LIVE_END)
+
+
+def table_page(page, boxes=()):
+    """Is this a full-measure table page? boxes are the non-art forms (diagrams) of the page."""
+    rules = [rect for rect in map(horizontal, page.get_drawings()) if rect is not None]
+    return bool(wide_rules(rules, boxes, live_end(page)))
+
+
+def page_ink(page, boxes=()):
+    """Return the boxes of the page ink in the live area.
+
+    The page ink is the words, the drawings and the forms that are not art, on the
+    art-free page. boxes are the non-art forms.
+    """
+    rects = [pymupdf.Rect(w[:4]) for w in page.get_text('words')]
+    rects += [pymupdf.Rect(d['rect']) for d in page.get_drawings()]
+    rects += [pymupdf.Rect(i['bbox']) for i in page.get_image_info()]
+    rects += [pymupdf.Rect(b) for b in boxes]
+    end = live_end(page)
+    return [r for r in rects if r.y1 > LIVE_START and r.y0 < end]
+
+
+def page_space(page, boxes=()):
+    """Return (foot of the page ink, space): the space is the live foot minus the foot of the ink."""
+    end = live_end(page)
+    foot = max([min(r.y1, end) for r in page_ink(page, boxes)], default=LIVE_START)
+    return foot, end - foot
+
+
+def text_foot(page, boxes=()):
+    """Return the lowest edge of the page ink in the text column."""
+    end = live_end(page)
+    return max([min(r.y1, end) for r in page_ink(page, boxes) if r.x0 < TEXT_END], default=LIVE_START)
+
+
+def cluster_foot(page, rule_foot):
+    """Return the foot of the margin text under a section rule: the stage line and the aside.
+
+    A gap of more than 24 pt ends the cluster. With no margin text, it is the rule foot.
+    """
+    end = live_end(page)
+    foot = rule_foot
+    for top, bottom in sorted((w[1], w[3]) for w in page.get_text('words')
+                              if w[0] >= MARGIN_START - 2 and rule_foot - 2 <= w[1] < end):
+        if top - foot > CLUSTER_GAP:
+            break
+        foot = max(foot, bottom)
+    return foot
+
+
+def rendered_share(page):
+    """Return the share of the page pixels that are ink at 144 dpi (a diagnostic, and the base of the plan)."""
+    from PIL import Image, ImageChops
+    pixmap = page.get_pixmap(dpi=144, alpha=False)
+    image = Image.frombytes('RGB', (pixmap.width, pixmap.height), pixmap.samples)
+    red, green, blue = image.split()
+    darkest = ImageChops.darker(ImageChops.darker(red, green), blue)
+    return sum(darkest.histogram()[:INK_LEVEL]) / (pixmap.width * pixmap.height)
+
+
+def planned_share(page, areas):
+    """Return the rendered ink share of the art-free page plus the ink areas (pt2) of its art items."""
+    return rendered_share(page) + sum(areas) / (page.rect.width * page.rect.height)
+
+
+def art_record():
+    return json.loads((ART_FOLDER / 'record.json').read_text())
+
+
+def art_ink(key, record=None, folder=None):
+    """Return the ink area (pt2) of an art item.
+
+    The value is ink_pt2 in pandoc/art/record.json. If the record lacks it, the value is the
+    ink of the art PDF at 144 dpi. If the item has no PDF yet, it is the limit of a vine tailpiece.
+    """
+    record = art_record() if record is None else record
+    folder = ART_FOLDER if folder is None else Path(folder)
+    item = next((entry for entry in record.get('items', []) if entry['key'] == key), None)
+    if item is not None and item.get('ink_pt2') is not None:
+        return float(item['ink_pt2'])
+    if (folder / f'{key}.pdf').is_file():
+        with pymupdf.open(folder / f'{key}.pdf') as art:
+            return round(rendered_share(art[0]) * art[0].rect.width * art[0].rect.height, 1)
+    tail = re.fullmatch(r'tail-(?:pepper|saffron)-([sml])', key)
+    if tail:
+        return TAIL_INK_LIMIT[tail.group(1)]
+    raise KeyError(key)
+
+
+def sprig_ink(plant, record=None, folder=None):
+    """Return the largest ink area of the three sprig forms of a plant. The check cannot tell the forms apart."""
+    return max(art_ink(f'sprig-{plant}-{form}', record, folder) for form in (1, 2, 3))
+
+
+def ink_centre(key, rect, record=None):
+    """Return the horizontal centre of the drawing, without its ground rule, for an item placed at rect."""
+    record = art_record() if record is None else record
+    item = next((entry for entry in record.get('items', []) if entry['key'] == key), None)
+    bbox = item.get('plant_bbox_pt') if item else None
+    return rect.x0 + (bbox[0] + bbox[2]) / 2 if bbox else (rect.x0 + rect.x1) / 2
+
+
+def page_class(page, number, count, dests, boxes=()):
+    """Return the class of a page of the art-free build (fill-by-rule 3.1).
+
+    dests are the destination names on the page. The class is landscape, threshold, contents,
+    table, last or passage.
+    """
+    if page.rotation in (90, 270) or page.rect.width > page.rect.height:
+        return 'landscape'
+    if number == 1 or any(name.startswith('ncart-') or name == 'nctailanchor' for name in dests):
+        return 'threshold'
+    if 'nccontents' in dests:
+        return 'contents'
+    if table_page(page, boxes):
+        return 'table'
+    return 'last' if number == count else 'passage'
+
 
 
 def multiply(m, n):
@@ -177,8 +314,7 @@ def measure(full, plain):
             errors.append(f'page {item.page+1}: {item.kind} is off anchor')
         if item.kind == 'sprig':
             errors.extend(f'page {item.page+1}: {failure}'
-                          for failure in sprig_page_rules(page, base, item, sprigs,
-                                                          [box + (-1,-1,1,1) for box in diagrams.get(item.page, [])]))
+                          for failure in sprig_page_rules(page, base, item, sprigs, diagrams.get(item.page, [])))
         if item.kind == 'cover':
             rules = [d['rect'] for d in base.get_drawings()
                      if d['rect'].width > 100 and d['rect'].height < 2]
