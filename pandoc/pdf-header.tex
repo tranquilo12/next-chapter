@@ -501,12 +501,39 @@
       \titleline{\leaders\hrule height 1.4pt\hfill\kern0pt\ncsprigslot}%
     \else\titlerule[1.4pt]\fi\else\titlerule[1.4pt]\fi
   \else\titlerule[1.4pt]\fi}
+% Fill by rule (DOV-126b F4, OC-4). With `fill: on`, story-style.lua reads the fill
+% record `<source>.art-fill.json`, checks its hashes (guard 1), and metadata.lua
+% defines the plan after this header. \ncfillvines is the list heading id/drop,...
+% with one margin vine for each entry. A margin vine is a second zero-size box in the
+% sprig slot, so it adds no item to the page and moves no word. All lengths are in bp,
+% the unit of the PDF and of the record.
+\makeatletter
+\newcommand{\ncfillvines}{}
+% Distance from the foot of the sprig rule to the foot of a margin vine. #1 is the drop
+% of the record, the distance from the rule to the top of the vine. A macro, so that a
+% test can move the vine.
+\newcommand{\ncfill@lift}[1]{\dimexpr#1bp+144.8bp\relax}
+% A margin vine hangs under the aside of a section start. Its heading id is in the
+% list \ncfillvines. The vine stands in the margin column, as the sprig does.
+\def\ncfill@vinesplit#1/#2\relax{%
+  \ifdefstring{\ncsprigid}{#1}{\gdef\ncfill@drop{#2}}{}}
+\newcommand{\ncfill@vinelook}[1]{\ncfill@vinesplit#1\relax}
+\newcommand{\ncfillvine}{%
+  \gdef\ncfill@drop{}%
+  \ifdefempty{\ncfillvines}{}{%
+    \expandafter\forcsvlist\expandafter\ncfill@vinelook\expandafter{\ncfillvines}}%
+  \ifdefempty{\ncfill@drop}{}{%
+    \rlap{\hspace*{\ncsprigstem}\raisebox{-\ncfill@lift{\ncfill@drop}}[0pt][0pt]{%
+      \hypertarget{ncvine-\ncsprigplant-\ncsprigid}{}%
+      \ncfullart{\ncartgraphic[width=122bp]{\ncartdir sprig-\ncsprigplant-strong.pdf}}}}}}
+\makeatother
 \renewcommand{\ncsprigslot}{%
   \setlength{\ncsprigstem}{\dimexpr\csname nclayoutmarginstart\endcsname
     -\csname nclayouttextstart\endcsname-\hsize\relax}%
   \smash{\rlap{\hypertarget{ncsprig-\ncsprigid}{}%
     \ncfullart{{\color{ncAccent}\rule{\ncsprigstem}{1.4pt}}%
-      \ncartgraphic[width=122bp]{\ncartdir sprig-\ncsprigplant-\ncsprigform.pdf}}}}}
+      \ncartgraphic[width=122bp]{\ncartdir sprig-\ncsprigplant-\ncsprigform.pdf}}}%
+    \ncfillvine}}
 \renewcommand{\ncplateslot}[1]{%
   \ifdefstring{\ncartlayout}{on}{\ifdefstring{\ncplateplacement}{margin}{\ifstrempty{#1}{}{%
     \tikz[remember picture,overlay] \node[anchor=south west,inner sep=0]
