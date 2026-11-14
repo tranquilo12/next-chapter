@@ -153,7 +153,7 @@ def measure(full, plain):
         if item.kind == 'plate':
             nearby = [word for word in base.get_text('words')
                       if r.x0-2 <= word[0] and word[2] <= r.x1+2
-                      and r.y1-3 <= word[1] <= r.y1+22]
+                      and r.y1-3 <= word[1] <= r.y1+55]
             choices = (('Plate', 'I', 'Piper', 'nigrum', 'Black', 'pepper'),
                        ('Plate', 'II', 'Crocus', 'sativus', 'Saffron'))
             for choice in choices:
