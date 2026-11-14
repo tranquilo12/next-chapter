@@ -350,12 +350,17 @@ local function process(blocks)
             local tone = b.attributes.tone or "evidence"
             local color = LANE_COLORS[tone] or LANE_COLORS.evidence
             local title = tex_escape(b.attributes.title or "Source-map lane")
+            local env = LEDGER and "nclanekey" or "lanebox"
+            if LEDGER then
+                local lines = math.ceil(#stringify(b.content) / 52) + 4
+                out[#out + 1] = pandoc.RawBlock("latex", "\\Needspace{" .. lines .. "\\baselineskip}")
+            end
             out[#out + 1] = pandoc.RawBlock("latex",
-                "\\begin{lanebox}{" .. color .. "}{" .. title .. "}")
+                "\\begin{" .. env .. "}{" .. color .. "}{" .. title .. "}")
             for _, inner in ipairs(process(b.content)) do
                 out[#out + 1] = inner
             end
-            out[#out + 1] = pandoc.RawBlock("latex", "\\end{lanebox}")
+            out[#out + 1] = pandoc.RawBlock("latex", "\\end{" .. env .. "}")
             i = i + 1
 
         else

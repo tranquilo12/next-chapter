@@ -356,6 +356,13 @@
 \newcommand{\nccontact}{}
 % NC END title_defaults
 % NC BLOCK ledger_thresholds
+% The lane key is real text. The title and body use Ledger inks.
+\newenvironment{nclanekey}[2]{%
+  \par\addvspace{6bp}\noindent
+  {\sffamily\bfseries\nctypenote\textcolor{#1}{\textbullet}\hspace{4bp}%
+   \color{ncDark}#2}\par\nobreak\addvspace{2bp}%
+  \begingroup\color{ncInk}%
+}{\par\endgroup\addvspace{6bp}}
 \newcommand{\nccurrentplant}{}
 % story-style.lua arms the section sprig of the next heading: heading id, plant, form.
 % The section rule uses the armed values once and clears them.
