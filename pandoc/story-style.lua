@@ -50,6 +50,7 @@ local LANE_COLORS = {
 -- bleed) without leaving a blank page before the very first one.
 local seen_section = false
 local removed_plates = {}
+local part_sections = {}
 
 -- Is the block a diagram? A section led directly by one gets its own page from
 -- the diagram's landscape/needspace machinery, so we neither add a \clearpage
@@ -200,6 +201,10 @@ local function process(blocks)
             -- redundant now that sections are strongly delineated
             i = i + 1
 
+        elseif not LEDGER and b.t == "Div" and b.classes:includes("part-intro") then
+            -- Introductions are part of the Ledger opener, not the old look.
+            i = i + 1
+
         elseif LEDGER and b.t == "Div" and b.classes:includes("colophon") then
             out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
             for _, inner in ipairs(process(b.content)) do out[#out + 1] = inner end
@@ -251,9 +256,20 @@ local function process(blocks)
                     "\\addtocontents{toc}{\\protect" .. tocpart .. "}")
                 if LEDGER then
                     local number, title = part:match("^(.-)%s+—%s+(.+)$")
-                    local mode = removed_plates[b.identifier] and "inflow" or "margin"
+                    local intro = blocks[i + 1]
+                    local has_intro = intro and intro.t == "Div" and intro.classes:includes("part-intro")
+                    local mode = has_intro and "opener" or (removed_plates[b.identifier] and "inflow" or "margin")
                     out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartmode{" .. mode .. "}{" .. tex_escape(b.identifier) .. "}\\hypertarget{ncart-" .. tex_escape(b.identifier) .. "}{}")
                     out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartband{" .. tex_escape(number or part) .. "}{" .. tex_escape(title or "") .. "}{" .. tex_escape(b.attributes.plant or "") .. "}")
+                    if has_intro then
+                        for _, paragraph in ipairs(intro.content) do out[#out + 1] = paragraph end
+                        out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartliststart")
+                        for _, section in ipairs(part_sections[b.identifier] or {}) do
+                            out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartentry{" .. tex_escape(section.title) .. "}{" .. tex_escape(section.id) .. "}")
+                        end
+                        out[#out + 1] = pandoc.RawBlock("latex", "\\ncpartlistend\\ncpartopenerend{" .. tex_escape(plant) .. "}")
+                        table.remove(blocks, i + 1)
+                    end
                     pending_initial = true
                 end
             end
@@ -350,12 +366,17 @@ local function process(blocks)
             local tone = b.attributes.tone or "evidence"
             local color = LANE_COLORS[tone] or LANE_COLORS.evidence
             local title = tex_escape(b.attributes.title or "Source-map lane")
+            local env = LEDGER and "nclanekey" or "lanebox"
+            if LEDGER then
+                local lines = math.ceil(#stringify(b.content) / 52) + 4
+                out[#out + 1] = pandoc.RawBlock("latex", "\\Needspace{" .. lines .. "\\baselineskip}")
+            end
             out[#out + 1] = pandoc.RawBlock("latex",
-                "\\begin{lanebox}{" .. color .. "}{" .. title .. "}")
+                "\\begin{" .. env .. "}{" .. color .. "}{" .. title .. "}")
             for _, inner in ipairs(process(b.content)) do
                 out[#out + 1] = inner
             end
-            out[#out + 1] = pandoc.RawBlock("latex", "\\end{lanebox}")
+            out[#out + 1] = pandoc.RawBlock("latex", "\\end{" .. env .. "}")
             i = i + 1
 
         else
@@ -460,6 +481,18 @@ return { { Pandoc = function(doc)
             end
         end
         SPRIGS = stringify(doc.meta.sprig or ""):lower():gsub("%s", "") == "on"
+        local part_id = nil
+        for _, block in ipairs(doc.blocks) do
+            if block.t == "Header" and block.level == 2 then
+                if block.attributes.part and block.attributes.part ~= "" then
+                    part_id = block.identifier
+                    part_sections[part_id] = {}
+                end
+                if part_id then
+                    part_sections[part_id][#part_sections[part_id] + 1] = {id = block.identifier, title = stringify(block.content)}
+                end
+            end
+        end
         local stages, indexes = {}, {}
         local current = nil
         for _, block in ipairs(doc.blocks) do

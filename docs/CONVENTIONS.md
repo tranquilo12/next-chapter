@@ -116,6 +116,8 @@ Set `cover-plate: cardamom` to select the cover plate. Set `plant="pepper"` or `
 
 Set `sprig: on` to show a section sprig. The default is `sprig: off`, which keeps the fallback until the owner makes a decision. Each level-2 heading in a Part with a plant gets a sprig. The sprig grows from the section rule into the margin column. The rule continues across the gutter as its stem. The sprig uses no space, so `sprig: on` and `sprig: off` give the same words and positions. The three forms of the plant follow in turn. The tagged profile has no section sprig. A heading that a figure or a table takes to its page gets no sprig. Set `sprig="off"` on a heading to remove its sprig.
 
+A Part heading can have an introduction in a `::: {.part-intro}` div directly after the heading. Put one paragraph in the div. The Ledger & Leaf opener shows that paragraph, a section list with page numbers, and a centred in-flow plate. The list comes from the section headings. The old look omits the introduction div.
+
 The Part caption stays visible when you select `art: none`. This keeps the text positions equal between the two builds.
 
 For a Tectonic build, compare the art PDF with its art-free build:
