@@ -518,10 +518,21 @@
 % Left edge of a tailpiece: its ink centre is the centre of the text column.
 \newcommand{\ncfill@left}{\dimexpr(\csname nclayouttextstart\endcsname%
   +\csname nclayouttextend\endcsname)/2-108bp\relax}
-% Foot of a tailpiece, from the top of the paper: the box is in the middle of the space.
-% #1 is the space and #2 the height of the box, in bp.
-\newcommand{\ncfill@foot}[2]{\dimexpr\paperheight-\csname nclayoutletterheight\endcsname%
-  +\csname nclayoutliveend\endcsname-(#1bp-#2bp)/2\relax}
+% Measure a copy of the page before it is packed to the live height. Remove
+% trailing glue, kerns and penalties from the copy, not from the page itself.
+\newbox\ncfill@measurebox
+\newdimen\ncfill@textfoot
+\def\ncfill@trim{%
+  \ifnum\lastnodetype=11 \unskip\expandafter\ncfill@trim
+  \else\ifnum\lastnodetype=12 \unkern\expandafter\expandafter\expandafter\ncfill@trim
+  \else\ifnum\lastnodetype=13 \unpenalty\expandafter\expandafter\expandafter\expandafter\expandafter\expandafter\expandafter\ncfill@trim
+  \fi\fi\fi}
+\def\ncfill@measure{%
+  \setbox\ncfill@measurebox=\vbox{\unvcopy\@cclv\ncfill@trim}%
+  \global\ncfill@textfoot=\dimexpr 1in+\voffset+\topmargin+\headheight+\headsep%
+    +\ht\ncfill@measurebox+\dp\ncfill@measurebox\relax}
+% #1 is the recorded space (not used for position); #2 is the box height in bp.
+\newcommand{\ncfill@foot}[2]{\dimexpr\ncfill@textfoot+30bp+#2bp\relax}
 % Distance from the foot of the sprig rule to the foot of a margin vine. #1 is the drop
 % of the record, the distance from the rule to the top of the vine.
 \newcommand{\ncfill@lift}[1]{\dimexpr#1bp+144.8bp\relax}
@@ -554,6 +565,7 @@
 \AtBeginDocument{%
   \ifdefempty{\ncfillpages}{}{\AddToHook{enddocument/afterlastpage}{\ncfill@pagecheck}}%
   \ifdefempty{\ncfilltails}{}{%
+    \pretocmd{\@makecol}{\ncfill@measure}{}{\PackageError{next-chapter}{Cannot measure the page}{}}%
     \expandafter\forcsvlist\expandafter\ncfill@register\expandafter{\ncfilltails}%
     \AddToHook{shipout/background}{\ncfill@paintpage}}}
 % A margin vine hangs under the aside of a section start. Its heading id is in the
