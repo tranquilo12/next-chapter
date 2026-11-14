@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "pages": 16,
+  "source-sha1": "8440e609bb868aae7543fd14db13c9be9c24bff1",
+  "removals-sha1": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+  "tailpieces": [
+    {
+      "page": 8,
+      "part": "part-one",
+      "step": "s",
+      "space": 307.2,
+      "rule": "T: space 307.2 pt, step 72 pt"
+    },
+    {
+      "page": 9,
+      "part": "part-one",
+      "step": "m",
+      "space": 391.7,
+      "rule": "T: space 391.7 pt, step 108 pt"
+    },
+    {
+      "page": 10,
+      "part": "part-one",
+      "step": "l",
+      "space": 543.8,
+      "rule": "T: space 543.8 pt, step 144 pt"
+    },
+    {
+      "page": 11,
+      "part": "part-one",
+      "step": "m",
+      "space": 543.8,
+      "rule": "T: space 543.8 pt, step 108 pt; T-8: page 10 has the same item"
+    },
+    {
+      "page": 13,
+      "part": "part-two",
+      "step": "m",
+      "space": 352.3,
+      "rule": "T: space 352.3 pt, step 108 pt"
+    },
+    {
+      "page": 14,
+      "part": "part-two",
+      "step": "s",
+      "space": 307.2,
+      "rule": "T: space 307.2 pt, step 72 pt"
+    }
+  ],
+  "vines": [
+    {
+      "id": "part-one",
+      "page": 3,
+      "drop": 57.1,
+      "space": 198.6,
+      "rule": "V: space 198.6 pt"
+    },
+    {
+      "id": "second-saffron",
+      "page": 15,
+      "drop": 55.9,
+      "space": 193.5,
+      "rule": "V: space 193.5 pt"
+    }
+  ],
+  "not-placed": [
+    {
+      "page": 4,
+      "kind": "tailpiece",
+      "rule": "T-2: space 191.6 pt is under 216 pt"
+    },
+    {
+      "id": "full-section",
+      "page": 5,
+      "kind": "vine",
+      "rule": "V-2: space 64.4 pt is under 120 pt"
+    },
+    {
+      "page": 6,
+      "kind": "tailpiece",
+      "rule": "T-1: table page, space 294.1 pt"
+    }
+  ]
+}

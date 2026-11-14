@@ -246,6 +246,18 @@ function Meta(meta)
         local cover = (clean_scalar(meta["cover-plate"]) or "none"):lower():gsub("%s", "")
         append_definition(blocks, "nccoverplate", cover)
         table.insert(blocks, pandoc.RawBlock("tex", "\\ncledgerfonts"))
+        -- Fill by rule (DOV-126b F4). story-style.lua has read the record and has
+        -- checked its hashes. It sets the plan only for a good record, so a build with
+        -- `fill: off`, with no record or with a stale record has no plan. The tagged
+        -- header has no fill macros. The art-free build (art none) gets the plan too:
+        -- the fill destinations stand in both builds, and only the drawings differ.
+        -- A source with no `art` key has no art layout and no fill.
+        local fill = meta["nc-fill"]
+        if fill and profile ~= "accessible" and artlayout == "on" then
+            append_definition(blocks, "ncfilltails", stringify(fill.tails), true)
+            append_definition(blocks, "ncfillvines", stringify(fill.vines), true)
+            append_definition(blocks, "ncfillpages", stringify(fill.pages), true)
+        end
         local stages = meta["nc-stages"]
         if stages then
             local thread = {}

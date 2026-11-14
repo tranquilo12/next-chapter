@@ -116,6 +116,16 @@ Set `cover-plate: cardamom` to select the cover plate. Set `plant="pepper"` or `
 
 Set `sprig: on` to show a section sprig. The default is `sprig: off`, which keeps the fallback until the owner makes a decision. Each level-2 heading in a Part with a plant gets a sprig. The sprig grows from the section rule into the margin column. The rule continues across the gutter as its stem. The sprig uses no space, so `sprig: on` and `sprig: off` give the same words and positions. The three forms of the plant follow in turn. The tagged profile has no section sprig. A heading that a figure or a table takes to its page gets no sprig. Set `sprig="off"` on a heading to remove its sprig.
 
+Set `fill: on` to put art in empty space. The default is `fill: off`. The key needs `palette: ledger-leaf` and `art: full`. Two rules decide where art goes. Rule T puts a vine tailpiece in a large empty space at the foot of a page. The tailpiece shows the plant of the Part, in the size that the space allows. Rule V hangs a margin vine under the aside of a section start that has a moderate empty space. A page gets one fill at the most. A page full of text gets none. The tagged profile paints no fill.
+
+The fill needs a record. Do these steps in this order:
+
+1. Build the PDF and its art-free build. Run `check_art.py` with `--source`. The check measures the space on each page. It writes `report.md.art-fill.json`, which lists each tailpiece by page and each vine by heading id. It also prints one line for each placement and one line for each page that gets no fill.
+2. Build again. The build reads the record and paints the fills. A fill moves no word, so the page flow stays the same.
+3. Run the check again. It must report no error.
+
+Only a Tectonic build writes the record. XeLaTeX and LuaLaTeX read the record and the check tests their fills. The record holds the SHA-1 of the source and of its removal list. The build compares both values with the files. If one differs, the build paints no fill and prints one warning: `fill record is stale`. A build with no record paints no fill and prints no warning. A build that has a different page count from the record writes a warning in the TeX log. The check reports a changed source, a changed removal list and a changed page count as `fill record is stale`. Run the check on the new build to write the record again. Keep the record with the source. Do not edit the record by hand.
+
 A Part heading can have an introduction in a `::: {.part-intro}` div directly after the heading. Put one paragraph in the div. The Ledger & Leaf opener centres that paragraph, a section list with page numbers, and an in-flow plate on the paper. The list comes from the section headings. The old look omits the introduction div.
 
 The Part caption stays visible when you select `art: none`. This keeps the text positions equal between the two builds.
