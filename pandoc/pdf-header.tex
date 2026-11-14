@@ -542,12 +542,19 @@
 @NC(footer_center)@
 \renewcommand{\sectionmark}[1]{\markright{#1}}
 \fancypagestyle{plain}{\fancyhf{}@NC(footer_left)@@NC(footer_right)@@NC(footer_center)@\renewcommand{\headrulewidth}{0pt}}
+\newcommand{\ncthresholdhead}{\hspace*{\dimexpr\paperwidth/2-1in-\hoffset-\oddsidemargin\relax}%
+  \makebox[0pt][c]{\sffamily\footnotesize\color{ncMuted}\rightmark}}
 \fancypagestyle{ncopener}{\fancyhf{}%
-  \fancyhead[R]{\sffamily\footnotesize\color{ncMuted}\rightmark}%
+  \fancyhead[L]{\ncthresholdhead}%
   @NC(footer_left)@@NC(footer_center)@%
   \fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage\hspace*{65bp}}%
   \renewcommand{\headrulewidth}{0pt}}
 \renewcommand{\ncopenerstyle}{\thispagestyle{ncopener}}
+\fancypagestyle{ncend}{\fancyhf{}%
+  \fancyhead[L]{\ncthresholdhead}%
+  @NC(footer_left)@@NC(footer_right)@@NC(footer_center)@%
+  \renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\ncendstyle}{\thispagestyle{ncend}}
 
 % ---------- Chapter navigation strip (front matter `navigation: chapters`) ----------
 % navigation.lua registers each chapter's short name (\ncnavadd) and places
