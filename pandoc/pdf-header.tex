@@ -503,16 +503,59 @@
   \else\titlerule[1.4pt]\fi}
 % Fill by rule (DOV-126b F4, OC-4). With `fill: on`, story-style.lua reads the fill
 % record `<source>.art-fill.json`, checks its hashes (guard 1), and metadata.lua
-% defines the plan after this header. \ncfillvines is the list heading id/drop,...
-% with one margin vine for each entry. A margin vine is a second zero-size box in the
-% sprig slot, so it adds no item to the page and moves no word. All lengths are in bp,
-% the unit of the PDF and of the record.
+% defines the plan after this header:
+%   \ncfilltails   page/plant/step/space,...   one vine tailpiece for each entry
+%   \ncfillvines   heading id/drop,...         one margin vine for each entry
+%   \ncfillpages   the page count that the record describes
+% A tailpiece is an item of the shipout/background hook, so it adds no item to the
+% page. A margin vine is a second zero-size box in the sprig slot. Neither moves a
+% word. All lengths are in bp, the unit of the PDF and of the record.
 \makeatletter
+\newcommand{\ncfilltails}{}
 \newcommand{\ncfillvines}{}
+\newcommand{\ncfillpages}{}
+% The three places of a fill. They are macros so that a test can move a fill.
+% Left edge of a tailpiece: its ink centre is the centre of the text column.
+\newcommand{\ncfill@left}{\dimexpr(\csname nclayouttextstart\endcsname%
+  +\csname nclayouttextend\endcsname)/2-108bp\relax}
+% Foot of a tailpiece, from the top of the paper: the box is in the middle of the space.
+% #1 is the space and #2 the height of the box, in bp.
+\newcommand{\ncfill@foot}[2]{\dimexpr\paperheight-\csname nclayoutletterheight\endcsname%
+  +\csname nclayoutliveend\endcsname-(#1bp-#2bp)/2\relax}
 % Distance from the foot of the sprig rule to the foot of a margin vine. #1 is the drop
-% of the record, the distance from the rule to the top of the vine. A macro, so that a
-% test can move the vine.
+% of the record, the distance from the rule to the top of the vine.
 \newcommand{\ncfill@lift}[1]{\dimexpr#1bp+144.8bp\relax}
+% Height of the box of a step, in bp. A table of names, so that \dimexpr can read it.
+\expandafter\def\csname ncfill@h@s\endcsname{72}
+\expandafter\def\csname ncfill@h@m\endcsname{108}
+\expandafter\def\csname ncfill@h@l\endcsname{144}
+\newcommand{\ncfill@height}[1]{\csname ncfill@h@#1\endcsname}
+% One tailpiece: its plant, step and space, and its page (the shipout count).
+\newcommand{\ncfill@paint}[4]{%
+  \put(\strip@pt\ncfill@left,-\strip@pt\dimexpr\ncfill@foot{#3}{\ncfill@height{#2}}\relax){%
+    \makebox(0,0)[lb]{\hypertarget{ncfill-#4-tail-#1-#2}{}%
+      \ncfullart{\ncartgraphic[width=216bp]{\ncartdir tail-#1-#2.pdf}}}}}
+\newcommand{\ncfill@paintpage}{%
+  \ifcsname ncfill@t@\the\ReadonlyShipoutCounter\endcsname
+    \expandafter\let\expandafter\ncfill@args\csname ncfill@t@\the\ReadonlyShipoutCounter\endcsname
+    \expandafter\ncfill@paint\ncfill@args{\the\ReadonlyShipoutCounter}%
+  \fi}
+\def\ncfill@addtail#1/#2/#3/#4\relax{%
+  \expandafter\gdef\csname ncfill@t@#1\endcsname{{#2}{#3}{#4}}}
+\newcommand{\ncfill@register}[1]{\ncfill@addtail#1\relax}
+\newcommand{\ncfill@pagecheck}{%
+  \ifnum\ReadonlyShipoutCounter=\ncfillpages\relax\else
+    \PackageWarningNoLine{next-chapter}{fill record is stale: the build has
+      \the\ReadonlyShipoutCounter\space pages, the record \ncfillpages}%
+  \fi}
+% Guard 3 (fill-by-rule 7.3): a build whose page count differs from the record warns in the
+% log. The tailpiece hook goes in only when the plan has a tailpiece, so that a build with
+% no fill has no new hook.
+\AtBeginDocument{%
+  \ifdefempty{\ncfillpages}{}{\AddToHook{enddocument/afterlastpage}{\ncfill@pagecheck}}%
+  \ifdefempty{\ncfilltails}{}{%
+    \expandafter\forcsvlist\expandafter\ncfill@register\expandafter{\ncfilltails}%
+    \AddToHook{shipout/background}{\ncfill@paintpage}}}
 % A margin vine hangs under the aside of a section start. Its heading id is in the
 % list \ncfillvines. The vine stands in the margin column, as the sprig does.
 \def\ncfill@vinesplit#1/#2\relax{%
