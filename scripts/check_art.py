@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Measure authored art in a full PDF against its art-free counterpart."""
 import argparse
+import hashlib
 import json
 import re
 from dataclasses import dataclass, field
@@ -21,6 +22,17 @@ ART_FOLDER = Path(__file__).resolve().parent.parent / 'pandoc' / 'art'
 # Ink area limit of a vine tailpiece, 0.20 of its box (fill-by-rule section 5). It stands in
 # for the record value until pandoc/art/record.json has the item.
 TAIL_INK_LIMIT = {'s': 3110.0, 'm': 4666.0, 'l': 6221.0}
+# Rule T (fill-by-rule 3.3): the step of a vine tailpiece follows the space.
+TAIL_SPACE = 216.0  # The least space: three times the smallest height.
+TAIL_STEPS = ((432.0, 'l'), (324.0, 'm'), (216.0, 's'))
+TAIL_HEIGHT = {'s': 72, 'm': 108, 'l': 144}
+TAIL_SMALLER = {'l': 'm', 'm': 's', 's': 's'}
+# Rule V (fill-by-rule 3.4): the margin vine.
+VINE_SPACE = 120.0  # A section heading reserves 8 body lines, 120 pt.
+VINE_HEIGHT = 144.8
+VINE_DROP = 14.0  # The vine top is 14 pt under the cluster foot.
+VINE_CLEAR = 12  # The margin column is clear from the vine top to 12 pt under its foot.
+INK_LIMIT = 0.060  # Rules T-9 and V-8: planned ink share of a page with a fill.
 
 
 @dataclass
@@ -194,6 +206,149 @@ def page_class(page, number, count, dests, boxes=()):
         return 'table'
     return 'last' if number == count else 'passage'
 
+
+
+def dests_by_page(names, count):
+    """Return the destination names on each page, from the dict of resolve_names()."""
+    found = {index: set() for index in range(count)}
+    for name, dest in names.items():
+        if dest['page'] in found:
+            found[dest['page']].add(name)
+    return found
+
+
+def part_plants(doc, dests):
+    """Return, for each page, (heading id, plant) of the last Part opener at or before it, or None.
+
+    The plant is read from the plate caption of the opener page: Piper nigrum is pepper
+    and Crocus sativus is saffron. The caption stays visible in the art-free build.
+    """
+    found, current = [], None
+    for index, page in enumerate(doc):
+        openers = sorted(name[len('ncart-'):] for name in dests[index] if name.startswith('ncart-'))
+        if openers:
+            words = {word[4] for word in page.get_text('words')}
+            plant = 'pepper' if {'Piper', 'nigrum'} <= words else 'saffron' if {'Crocus', 'sativus'} <= words else None
+            current = (openers[0], plant)
+        found.append(current)
+    return found
+
+
+def tail_step(space):
+    """Return the step (s, m or l) of a vine tailpiece for a space, or None under 216 pt."""
+    return next((step for start, step in TAIL_STEPS if space >= start), None)
+
+
+def fill_plan(plain, sprigs, record=None, folder=None):
+    """Return the fill plan of an art-free build: where rules T and V put a fill, and why not.
+
+    sprigs lists (page index, heading id, rule foot) of the sections that keep their sprig
+    after the removals. A page gets a tailpiece or a vine, not both. Each placement and each
+    page that can carry a fill but gets none is in the result, with its rule.
+    """
+    record = art_record() if record is None else record
+    boxes = figures(plain)
+    tails, vines, skipped = [], [], []
+    with pymupdf.open(plain) as doc:
+        count = len(doc)
+        dests = dests_by_page(doc.resolve_names(), count)
+        parts = part_plants(doc, dests)
+        heading = {index: (name, foot) for index, name, foot in sprigs}
+        placed = {}
+        for index, page in enumerate(doc):
+            number, found = index + 1, boxes.get(index, [])
+            kind = page_class(page, number, count, dests[index], found)
+            if kind in ('landscape', 'threshold', 'contents', 'last'):
+                continue
+            foot, space = page_space(page, found)
+            shown = f'{space:.1f}'
+            plant = parts[index][1] if parts[index] else None
+            sprig = heading.get(index)
+            ink = [sprig_ink(plant, record, folder)] if sprig and plant else []
+
+            def refuse(rule, entry='tailpiece'):
+                row = {'page': number, 'kind': entry, 'rule': rule}
+                skipped.append({'id': sprig[0], **row} if entry == 'vine' else row)
+
+            if kind == 'table':
+                refuse(f'T-1: table page, space {shown} pt')
+            elif sprig and space < TAIL_SPACE:
+                # Rule V. A space of 216 pt or more goes to rule T, not to the vine.
+                if space < VINE_SPACE:
+                    refuse(f'V-2: space {shown} pt is under {VINE_SPACE:.0f} pt', 'vine')
+                elif plant is None:
+                    refuse('V-1: the page has no Part plant', 'vine')
+                else:
+                    top = cluster_foot(page, sprig[1]) + VINE_DROP
+                    bottom = top + VINE_HEIGHT
+                    margin = [r for r in page_ink(page, found) if r.x1 > MARGIN_START and r.x0 < MARGIN_END
+                              and r.y1 > top and r.y0 < bottom + VINE_CLEAR]
+                    limit = text_foot(page, found)
+                    share = planned_share(page, ink + [art_ink(f'sprig-{plant}-strong', record, folder)])
+                    if margin:
+                        refuse(f'V-6: margin ink at y {max(top, min(r.y0 for r in margin)):.1f} pt is under the vine', 'vine')
+                    elif bottom > limit:
+                        refuse(f'V-7: the vine foot {bottom:.1f} pt is lower than the text foot {limit:.1f} pt', 'vine')
+                    elif share > INK_LIMIT:
+                        refuse(f'V-8: planned ink share {share:.4f} is above {INK_LIMIT:.3f}', 'vine')
+                    else:
+                        vines.append({'id': sprig[0], 'page': number, 'drop': round(top - sprig[1], 1),
+                                      'space': round(space, 1), 'rule': f'V: space {shown} pt'})
+            elif space < TAIL_SPACE:
+                refuse(f'T-2: space {shown} pt is under {TAIL_SPACE:.0f} pt')
+            elif plant is None:
+                refuse('T-5: the page has no Part plant')
+            else:
+                step, note = tail_step(space), ''
+                if placed.get(number - 1) == (plant, step) and step != 's':
+                    step, note = TAIL_SMALLER[step], f'; T-8: page {number - 1} has the same item'
+                share = planned_share(page, ink + [art_ink(f'tail-{plant}-{step}', record, folder)])
+                if share > INK_LIMIT:
+                    refuse(f'T-9: planned ink share {share:.4f} is above {INK_LIMIT:.3f}')
+                else:
+                    placed[number] = (plant, step)
+                    tails.append({'page': number, 'part': parts[index][0], 'step': step,
+                                  'space': round(space, 1),
+                                  'rule': f'T: space {shown} pt, step {TAIL_HEIGHT[step]} pt{note}'})
+    return {'pages': count, 'tailpieces': tails, 'vines': vines, 'not-placed': skipped}
+
+
+def fill_record(plan, source):
+    """Return the fill record of a plan: the plan and the SHA-1 of the source and of its removal list.
+
+    The hashes are of the file bytes. Without a removal list, the hash is that of empty bytes.
+    The Lua filter checks both before it paints a fill (fill-by-rule 7.3, guard 1).
+    """
+    source = Path(source)
+    removals = Path(str(source) + '.art-removals.json')
+    return {'version': 1, 'pages': plan['pages'],
+            'source-sha1': hashlib.sha1(source.read_bytes()).hexdigest(),
+            'removals-sha1': hashlib.sha1(removals.read_bytes() if removals.exists() else b'').hexdigest(),
+            'tailpieces': plan['tailpieces'], 'vines': plan['vines'], 'not-placed': plan['not-placed']}
+
+
+def write_fill_record(record, target):
+    """Write the record. Return False, and leave the file alone, when the file has this content already."""
+    target = Path(target)
+    text = json.dumps(record, indent=2) + '\n'
+    if target.exists() and target.read_text() == text:
+        return False
+    target.write_text(text)
+    return True
+
+
+def front_matter_value(source, key):
+    """Return the lower-case value of a front-matter key of a Markdown source, or None."""
+    lines = Path(source).read_text().splitlines()
+    if not lines or lines[0].strip() != '---':
+        return None
+    for line in lines[1:]:
+        if line.strip() in ('---', '...'):
+            break
+        found = re.fullmatch(rf'{re.escape(key)}:\s*(.*?)\s*', line)
+        if found:
+            return found.group(1).strip('"\'').lower()
+    return None
 
 
 def multiply(m, n):
@@ -416,6 +571,21 @@ def main():
             print(f'wrote removals: {output}')
             for entry in removals:
                 print(f"Art removal: {entry['kind']} {entry['id']}: {entry['rule']}")
+    if args.source and front_matter_value(args.source, 'fill') == 'on':
+        names = pymupdf.open(args.full).resolve_names()
+        document = pymupdf.open(args.full)
+        kept = []
+        for item in art:
+            if item.kind == 'sprig' and not item.failures:
+                heading = sprig_heading(names, document[item.page], item)
+                if heading is None:
+                    errors.append(f'page {item.page+1}: cannot identify section sprig')
+                else:
+                    kept.append((item.page, heading, item.rect.y1))
+        record = fill_record(fill_plan(args.plain, kept), args.source)
+        output = Path(str(args.source) + '.art-fill.json')
+        if write_fill_record(record, output):
+            print(f'wrote fill record: {output}')
     print(f'{len(art)} art items; {len(errors)} errors')
     return bool(errors)
 
