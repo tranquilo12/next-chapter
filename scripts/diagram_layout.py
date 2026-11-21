@@ -16,7 +16,7 @@ from xml.etree import ElementTree as ET
 
 from PIL import ImageFont
 
-from diagram_kit import PALETTE
+from diagram_graph import PALETTE
 import palette
 
 # Colors come from tokens/colors.json through scripts/palette.py (group "diagram").
@@ -712,7 +712,9 @@ def svg_bytes(name, title, layout, nodes, edges, extra, key):
         f"{e.source} to {e.target} ({e.kind})" for e in edges
     )
     has_marks = uses_marks(nodes, extra)
-    license_text = Path(__file__).with_name("Libertinus-OFL.txt").read_text()
+    license_text = (
+        Path(__file__).resolve().parents[1] / "pandoc/fonts/OFL.txt"
+    ).read_text()
     if has_marks:
         license_text += (
             "\n" + font_path("symbols").with_name("Noto-OFL.txt").read_text()

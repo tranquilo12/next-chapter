@@ -99,4 +99,62 @@ function M.heading_text(h, strip_number)
     return pandoc.utils.stringify(ins)
 end
 
+-- Normalized active palette name (NC_PALETTE env override wins over front matter).
+function M.selected_palette(meta)
+    local selected = os.getenv("NC_PALETTE")
+    if not selected or selected == "" then
+        selected = pandoc.utils.stringify(meta and meta.palette or "")
+    end
+    return selected:lower():gsub("%s", "")
+end
+
+function M.is_ledger(meta)
+    return M.selected_palette(meta) == "ledger-leaf"
+end
+
+-- Zero-width cross-reference target emitting both \hypertarget and \label.
+function M.anchor_latex(id)
+    if not id or id == "" then return "" end
+    return "\\phantomsection\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
+end
+
+function M.is_toc_raw_block(b)
+    if not b or b.t ~= "RawBlock" or b.format ~= "latex" or not b.text then
+        return false
+    end
+    local text = b.text:gsub("^%s+", ""):gsub("%s+$", "")
+    return not text:find("\n", 1, true)
+        and text:find("\\addtocontents{toc}", 1, true) == 1
+end
+
+function M.is_short_intro(b, limit)
+    if not b or (b.t ~= "Para" and b.t ~= "Plain") then return false end
+    local count = #pandoc.utils.stringify(b)
+    return count > 0 and count <= (limit or 460)
+end
+
+-- Render a pulled heading inside a dedicated landscape page, keeping anchors and TOC lines.
+function M.landscape_header_latex(hd)
+    local out = {}
+    local text = M.escape(pandoc.utils.stringify(hd))
+    local anchor = M.anchor_latex(hd.identifier)
+    local desc = hd.attributes and hd.attributes.desc
+    local part = hd.attributes and hd.attributes.part
+    if part and part ~= "" then
+        out[#out + 1] = "\\addtocontents{toc}{\\protect\\nctocpart{" .. M.escape(part) .. "}}"
+    end
+    if hd.level <= 2 then
+        out[#out + 1] = anchor .. "\\section{" .. text .. "}\\vspace{0.02in}"
+    else
+        out[#out + 1] = anchor
+            .. "\\noindent{\\sffamily\\large\\bfseries\\color{ncDark}"
+            .. "\\textcolor{ncAccent}{\\rule[-0.12em]{2.6pt}{1.02em}}"
+            .. "\\hspace{0.55em}" .. text .. "}\\par\\vspace{0.12in}"
+    end
+    if hd.level <= 2 and desc and desc ~= "" then
+        out[#out + 1] = "\\addtocontents{toc}{\\protect\\nctocdescline{" .. M.escape(desc) .. "}}"
+    end
+    return table.concat(out, "\n")
+end
+
 return M

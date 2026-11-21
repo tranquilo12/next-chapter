@@ -28,13 +28,8 @@
 
 % ---------- Packages (tagging-compatible subset) ----------
 % NC INCLUDE table_packages
-% siunitx: same \IfFileExists guard as production. The tagging project lists
-% siunitx as only partially compatible, so numeric columns stay opt-in; when the
-% package is absent the N column degrades to plain right-aligned text.
-\newif\ifncsiunitx
-\IfFileExists{siunitx.sty}{%
-  \ncsiunitxtrue
-  \usepackage{siunitx}%
+% siunitx: same \IfFileExists guard as production. Numeric columns stay opt-in;
+% when absent the N column degrades to plain right-aligned text.
 % NC INCLUDE numeric_setup
 \usepackage{needspace}
 \usepackage{graphicx}
@@ -178,24 +173,11 @@
 \newcommand{\ncprofile}{compatibility}
 \newcommand{\ncpalette}{}
 % NC INCLUDE palette_apply
-  }{}%
-}
-% Print palette/link helpers are defined as (effectively) no-ops for accessible —
-% the accessible profile is never `print`, so the \ifdefstring guards fall
-% through. They exist only so documents that reference the commands compile.
-\newcommand{\ncapplyprintlinks}{%
-  \ifdefstring{\ncprofile}{print}{%
-    \hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black,%
-      filecolor=black,linkbordercolor=black,urlbordercolor=black,%
-      citebordercolor=black,filebordercolor=black}%
 % NC INCLUDE print_palette
 
 % ---------- Context-aware fonts (verbatim cascade — fontspec is engine-agnostic
 % and embeds Libertinus identically under lualatex) ----------
 % NC INCLUDE pagella_fonts
-\IfFontExistsTF{Libertinus Sans}{%
-  \setsansfont{Libertinus Sans}[Scale=0.92]%
-}{\IfFontExistsTF{libertinussans-regular.otf}{%
 % NC INCLUDE sans_font_files
 % NC INCLUDE display_fonts
 % NC INCLUDE libertinus_serif
@@ -357,10 +339,6 @@
   \,(#1)\,\endgroup}
 \newcommand{\aside}[1]{\ncinlineaside{#1}}
 \providecommand{\marginnote}[2][]{\ncinlineaside{#2}}
-% Margin figure -> inline centred figure with caption (in reading order).
-\newcommand{\marginfig}[2]{\par\begin{center}%
-  \ncdiagramgraphic[width=0.6\linewidth]{#1}\par\vspace{2pt}%
-  {\sffamily\scriptsize\color{ncMuted}#2}\end{center}\par}
 % Figure title helpers -> bold title paragraph (drop the margin note variant's note
 % into an inline aside so nothing is lost).
 \newcommand{\ncfiguretitle}[1]{%

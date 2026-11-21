@@ -550,11 +550,8 @@ local function should_break_table(ncols, estimate, span)
     return estimate > 0.74
 end
 
-local function short_intro_block(b)
-    if not b or (b.t ~= "Para" and b.t ~= "Plain") then return false end
-    local text = stringify(b)
-    return #text > 0 and #text <= 460
-end
+local short_intro_block = common.is_short_intro
+local is_toc_raw_block = common.is_toc_raw_block
 
 local function pseudo_heading_block(b)
     if not b or (b.t ~= "Para" and b.t ~= "Plain") then return false end
@@ -574,20 +571,6 @@ local function pseudo_heading_block(b)
         end
     end
     return has_strong
-end
-
-local function is_toc_raw_block(b)
-    if not b or b.t ~= "RawBlock" or b.format ~= "latex" or not b.text then
-        return false
-    end
-    -- Match the small single-command metadata blocks emitted by story-style,
-    -- not an arbitrary raw block that happens to CONTAIN TOC metadata. A whole
-    -- landscape table is itself one multi-line RawBlock and can legitimately
-    -- contain a pulled section's `\\addtocontents`; treating it as metadata would
-    -- delete that table when the next table pulls its own heading.
-    local text = b.text:gsub("^%s+", ""):gsub("%s+$", "")
-    return not text:find("\n", 1, true)
-        and text:find("\\addtocontents{toc}", 1, true) == 1
 end
 
 local function collect_table_lead(out)
@@ -698,30 +681,7 @@ local function landscape_lead(blocks)
     local out = {}
     for _, block in ipairs(blocks or {}) do
         if block.t == "Header" then
-            local text = latex_escape(stringify(block))
-            local id = block.identifier or ""
-            local anchor = ""
-            if id ~= "" then
-                anchor = "\\phantomsection\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
-            end
-            local desc = block.attributes and block.attributes.desc
-            local part = block.attributes and block.attributes.part
-            if part and part ~= "" then
-                out[#out + 1] = "\\addtocontents{toc}{\\protect\\nctocpart{"
-                    .. latex_escape(part) .. "}}"
-            end
-            if block.level <= 2 then
-                out[#out + 1] = anchor .. "\\section{" .. text .. "}\\vspace{0.02in}"
-            else
-                out[#out + 1] = anchor
-                    .. "\\noindent{\\sffamily\\large\\bfseries\\color{ncDark}"
-                    .. "\\textcolor{ncAccent}{\\rule[-0.12em]{2.6pt}{1.02em}}"
-                    .. "\\hspace{0.55em}" .. text .. "}\\par\\vspace{0.12in}"
-            end
-            if block.level <= 2 and desc and desc ~= "" then
-                out[#out + 1] = "\\addtocontents{toc}{\\protect\\nctocdescline{"
-                    .. latex_escape(desc) .. "}}"
-            end
+            out[#out + 1] = common.landscape_header_latex(block)
         else
             local rendered = blocks_latex({ block })
             if rendered ~= "" then
@@ -861,8 +821,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     -- to a table's id undefined.
     local table_anchor = nil
     if tbl.attr and tbl.attr.identifier and tbl.attr.identifier ~= "" then
-        table_anchor = "\\phantomsection\\hypertarget{" .. tbl.attr.identifier
-            .. "}{}\\label{" .. tbl.attr.identifier .. "}"
+        table_anchor = common.anchor_latex(tbl.attr.identifier)
     end
 
     -- A landscape table gets its own rotated page. Inside it the margin column
@@ -1026,9 +985,7 @@ end
 -- that fits from spilling and repeating its header row; a table that is too
 -- tall to fit is allowed to span (header repeat is correct there).
 return { { Pandoc = function(doc)
-    local selected = os.getenv("NC_PALETTE")
-    if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
-    LEDGER = selected:lower():gsub("%s", "") == "ledger-leaf"
+    LEDGER = common.is_ledger(doc.meta)
     DOCUMENT_PAPER = doc.meta.paper and stringify(doc.meta.paper) or nil
     TABLE_FLOW = doc.meta.tables ~= nil
         and stringify(doc.meta.tables):lower():gsub("%s", "") == "flow"

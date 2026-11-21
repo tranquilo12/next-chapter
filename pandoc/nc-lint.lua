@@ -105,9 +105,7 @@ local function allowed(rule) return allow[rule] == true end
 
 -- ---------- Rule: metadata + enums -------------------------------------------
 local function lint_meta(meta)
-    local selected = os.getenv("NC_PALETTE")
-    if not selected or selected == "" then selected = stringify(meta.palette or "") end
-    ledger_art = selected:lower():gsub("%s", "") == "ledger-leaf"
+    ledger_art = common.is_ledger(meta)
     if ledger_art and meta.art then
         local art = stringify(meta.art):lower():gsub("%s", "")
         if art ~= "full" and art ~= "marks" and art ~= "none" then

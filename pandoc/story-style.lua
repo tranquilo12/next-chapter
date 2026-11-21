@@ -352,11 +352,7 @@ local function process(blocks)
             if TAGGED and short and out[#out] and out[#out].t == "Header" then
                 table.insert(out, #out, pandoc.RawBlock("latex", TAGGED_HEADING_RESERVE))
             end
-            local anchor = ""
-            if b.identifier and b.identifier ~= "" then
-                anchor = "\\phantomsection\\hypertarget{" .. b.identifier
-                    .. "}{}\\label{" .. b.identifier .. "}"
-            end
+            local anchor = common.anchor_latex(b.identifier)
             out[#out + 1] = pandoc.RawBlock("latex",
                 pre .. "\\begin{" .. env .. "}[" .. title .. "]" .. anchor)
             for _, inner in ipairs(process(b.content)) do
@@ -536,9 +532,7 @@ local function scan_deprecated(doc)
 end
 
 return { { Pandoc = function(doc)
-    local selected = os.getenv("NC_PALETTE")
-    if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
-    LEDGER = selected:lower():gsub("%s", "") == "ledger-leaf"
+    LEDGER = common.is_ledger(doc.meta)
     if LEDGER then
         local input = PANDOC_STATE.input_files[1]
         if input then

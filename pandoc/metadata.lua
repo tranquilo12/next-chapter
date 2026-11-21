@@ -199,9 +199,8 @@ function Meta(meta)
     local blocks = inject_header_blocks(header_path)
     append_definition(blocks, "ncsubtitle", clean_scalar(meta.subtitle))
     local authors = meta_author_text(meta.author)
-    local palette = os.getenv("NC_PALETTE")
-    if not palette or palette == "" then palette = clean_scalar(meta.palette) end
-    if palette and palette:lower():gsub("%s", "") == "ledger-leaf"
+    local palette = common.selected_palette(meta)
+    if palette == "ledger-leaf"
         and meta.author and pandoc.utils.type(meta.author) == "Inlines" then
         authors = latex_escape(stringify(meta.author))
     end
@@ -228,10 +227,10 @@ function Meta(meta)
         meta.pdfstandard = pandoc.MetaString("ua-2")
     end
 
-    if palette then
-        append_definition(blocks, "ncpalette", palette:lower():gsub("%s", ""))
+    if palette ~= "" then
+        append_definition(blocks, "ncpalette", palette)
     end
-    if palette and palette:lower():gsub("%s", "") == "ledger-leaf" then
+    if palette == "ledger-leaf" then
         local dir = script_dir()
         if dir:sub(1, 1) ~= "/" then
             dir = pandoc.system.get_working_directory() .. "/" .. dir

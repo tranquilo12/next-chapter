@@ -26,7 +26,7 @@ import os
 import subprocess
 import sys
 import tempfile
-from math import atan2, cos, hypot, pi, sin, sqrt
+from math import atan2, cos, hypot, pi, sin
 from pathlib import Path
 from random import Random
 from xml.etree import ElementTree as ET
@@ -446,15 +446,6 @@ def stem(art, ctrl, w0, w1, pal, *, nat, n=10, bark=False, seed=3, outline=True)
                 bd.append(f"M {pt(a)} L {pt(b)}")
         art.path(" ".join(bd), stroke=pal["bark"], sw=.12)
     return S
-
-
-def crescent_d(c, r, ang, span, depth):
-    """A thin crescent on the circle (c, r), centred on heading ang, spanning +/- span degrees."""
-    a1, a2 = ang - span, ang + span
-    p1 = (c[0] + r * cos(rad(a1)), c[1] + r * sin(rad(a1)))
-    p2 = (c[0] + r * cos(rad(a2)), c[1] + r * sin(rad(a2)))
-    r2 = r * (1 + depth)
-    return f"M {pt(p1)} A {f2(r)} {f2(r)} 0 0 1 {pt(p2)} A {f2(r2)} {f2(r2)} 0 0 0 {pt(p1)} Z"
 
 
 def berry(art, c, r, state, pal, *, nat, rnd):
@@ -1307,10 +1298,6 @@ HOURS_SHARED = 0.33
 SHEET_DPI = 144
 
 TWO_INK_LIMIT = 2      # leaf ink + fruit or flower ink, not counting the ground rule
-
-
-def preview_png(svg, png, scale=6, bg="#fbf8ef"):
-    subprocess.run(["rsvg-convert", "-z", str(scale), "-b", bg, "--format", "png", "-o", str(png), str(svg)], check=True)
 
 
 # ---------------------------------------------------------------- analysis (PyMuPDF, Pillow)

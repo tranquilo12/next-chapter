@@ -9,16 +9,7 @@
 % ---------- Packages ----------
 % NC INCLUDE table_packages
 % siunitx powers decimal-aligned numeric columns (opt-in via a table's
-% `numeric=` attribute). It is loaded ONLY when present in the current engine's
-% tree (\IfFileExists): tectonic fetches it on demand; a full TeX Live has it;
-% a minimal xelatex tree may not. When absent, numeric columns degrade to plain
-% right-aligned text (see the N column type below) so no build ever breaks.
-\newif\ifncsiunitx
-\IfFileExists{siunitx.sty}{%
-  \ncsiunitxtrue
-  \usepackage{siunitx}%
-  % Parse authored thousands commas ("4,120.00"): drop commas on input, treat
-  % the period as the decimal marker, then re-render the group separator.
+% `numeric=` attribute). Loaded only when present; degrades to right-aligned text.
 % NC INCLUDE numeric_setup
 \usepackage{titlesec}
 \usepackage{titling}
@@ -133,25 +124,6 @@
 
 % NC INCLUDE palette_apply
 % NC INCLUDE print_palette
-% Print-safe black links. Factored out so it can be RE-ASSERTED in the final
-% AtBeginDocument hook, after the base coloured-link \hypersetup — otherwise that
-% later hook re-overrides print's links to grey (the palette colour-lets make
-% ncDark/ncPrimary near-black, not the pure black print needs).
-\newcommand{\ncapplyprintlinks}{%
-  \ifdefstring{\ncprofile}{print}{%
-    \hypersetup{%
-      colorlinks=true,%
-      linkcolor=black,%
-      citecolor=black,%
-      urlcolor=black,%
-      filecolor=black,%
-      linkbordercolor=black,%
-      urlbordercolor=black,%
-      citebordercolor=black,%
-      filebordercolor=black%
-    }%
-  }{}%
-}
 % BEGIN GENERATED TOKENS
 \definecolor{laneCommercial}{HTML}{1D4ED8}
 \definecolor{laneRegulatory}{HTML}{15803D}
@@ -231,12 +203,6 @@
 % NC INCLUDE pagella_fonts
 % Libertinus Sans is preferred for all sans-serif roles (subtitles, labels,
 % tables, callouts, footer). Falls back to TeX Gyre Heros (Helvetica-like).
-\IfFontExistsTF{Libertinus Sans}{%
-  \setsansfont{Libertinus Sans}[Scale=0.92]%
-}{\IfFontExistsTF{libertinussans-regular.otf}{%
-  % Libertinus Sans ships no bold-italic cut (only Regular/Bold/Italic), so we
-  % omit BoldItalicFont — fontspec synthesises a faux bold italic from the
-  % italic. Naming a nonexistent *-bolditalic file hard-errors under xelatex.
 % NC INCLUDE sans_font_files
 % Libertinus Display is preferred for large display text (title page, section
 % headings). Falls back to TeX Gyre Adventor (geometric sans, Avant Garde-like).
@@ -420,10 +386,6 @@
 \newcommand{\ncinlineaside}[1]{%
   \begingroup\itshape\footnotesize\color{ncMuted}%
   \hypersetup{linkcolor=ncMuted,urlcolor=ncMuted}\,(#1)\,\endgroup}
-\newcommand{\marginfig}[2]{\marginnote{%
-  \RaggedRight%
-  \includegraphics[width=\marginparwidth]{#1}\par\vspace{2pt}%
-  {\sffamily\scriptsize\color{ncMuted}#2}}}
 
 % ---------- Body text ----------
 \linespread{1.08}  % Pagella ships tight; Libertinus needs slightly more air

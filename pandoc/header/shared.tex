@@ -118,8 +118,6 @@
 \makeatother
 % NC END longtable_marks
 % NC BLOCK print_palette
-  }{}%
-}
 % The label colour of a filled table head, and the fill of a lane box. Ledger & Leaf
 % sets both from its palette; the other palettes keep white and the 5 % mix.
 \newcommand{\ncheadlabelcolor}{white}
@@ -155,6 +153,22 @@
     \ncapplyprintlinks%
   }{}%
 }
+% Print-safe black links, re-asserted after the base \hypersetup hook so print wins.
+\newcommand{\ncapplyprintlinks}{%
+  \ifdefstring{\ncprofile}{print}{%
+    \hypersetup{%
+      colorlinks=true,%
+      linkcolor=black,%
+      citecolor=black,%
+      urlcolor=black,%
+      filecolor=black,%
+      linkbordercolor=black,%
+      urlbordercolor=black,%
+      citebordercolor=black,%
+      filebordercolor=black%
+    }%
+  }{}%
+}
 % Ledger & Leaf: the body ink and the link colours, after the palette. \color in the
 % preamble binds the ink of the default palette, so the ink is set again here. xcolor
 % and color keep the normal color in two places (\default@color and \XC@default@color),
@@ -173,6 +187,10 @@
   }{}}
 % NC END print_palette
 % NC BLOCK numeric_setup
+\newif\ifncsiunitx
+\IfFileExists{siunitx.sty}{%
+  \ncsiunitxtrue
+  \usepackage{siunitx}%
   \sisetup{
     detect-all,
     input-ignore = {,},
@@ -280,6 +298,8 @@
     \colorlet{ncTint}{consTint}%
     \colorlet{ncTintDeep}{consTintDeep}%
     \colorlet{ncMuted}{consMuted}%
+  }{}%
+}
 % NC END palette_apply
 % NC BLOCK numeric_column
 \ifncsiunitx
@@ -337,6 +357,10 @@
 \newunicodechar{❌}{\ding{55}}
 % NC END unicode_dingbats
 % NC BLOCK sans_font_files
+\IfFontExistsTF{Libertinus Sans}{%
+  \setsansfont{Libertinus Sans}[Scale=0.92]%
+}{\IfFontExistsTF{libertinussans-regular.otf}{%
+  % Libertinus Sans ships no bold-italic cut (only Regular/Bold/Italic), so omit BoldItalicFont.
   \setsansfont{libertinussans}[Extension=.otf,UprightFont=*-regular,%
     ItalicFont=*-italic,BoldFont=*-bold,Scale=0.92]%
 }{\IfFontExistsTF{TeX Gyre Heros}{%

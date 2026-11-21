@@ -38,8 +38,8 @@ local function ledger_navigation(doc)
         local entries = {}
         for _, figure in ipairs(figures) do
             local target = stringify(figure)
-            local letter = target:match("^fig%-component%-(%a)$")
-            local label = letter and ("Component " .. letter:upper()) or target:gsub("^fig%-", ""):gsub("%-", " ")
+            local label = target:gsub("^fig%-", ""):gsub("%-", " ")
+                :gsub("(%a)([%w']*)", function(first, rest) return first:upper() .. rest end)
             entries[#entries + 1] = "\\ncindexentry{" .. tex_escape(target) .. "}{" .. tex_escape(label) .. "}"
         end
         additions[id] = (additions[id] or "") .. "\\noindent " .. table.concat(entries, "") .. "\\par"
@@ -94,9 +94,7 @@ return { { Pandoc = function(doc)
     if FORMAT ~= "latex" then
         return nil
     end
-    local selected = os.getenv("NC_PALETTE")
-    if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
-    if selected:lower():gsub("%s", "") == "ledger-leaf" then doc = ledger_navigation(doc) end
+    if common.is_ledger(doc.meta) then doc = ledger_navigation(doc) end
     if not enabled(doc.meta) then return doc end
     -- The chapter level is the shallowest heading level in the body (level 1
     -- after the build's heading shift).

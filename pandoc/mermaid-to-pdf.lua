@@ -194,17 +194,7 @@ local function figure_alt(alt)
 end
 
 local figure_explanation = common.figure_explanation
-
--- Zero-width cross-reference anchor. Emits BOTH the name-based (\hypertarget,
--- paired with legacy \hyperlink) and label-based (\label, paired with native
--- \hyperref links) targets, so both link styles resolve during and after the
--- Phase-1 migration. Verified: no duplicate-destination warning.
-local function anchor_latex(id)
-    if not id or id == "" then return "" end
-    -- \\label records the most recent anchor. Without \\phantomsection a native link
-    -- opens the preceding section, which can be on an earlier page.
-    return "\\phantomsection\\hypertarget{" .. id .. "}{}\\label{" .. id .. "}"
-end
+local anchor_latex = common.anchor_latex
 
 local function is_tall_simple_flowchart(text)
     if text:find("flowchart%s+TD") or text:find("flowchart%s+TB") then
@@ -255,31 +245,7 @@ end
 local function landscape_headers(headers)
     local out = {}
     for _, hd in ipairs(headers) do
-        local text = latex_escape(stringify(hd))
-        local id = hd.identifier or ""
-        -- Emit BOTH anchors for a pulled heading: \hypertarget for legacy
-        -- \hyperlink, \label for native \hyperref links. This custom \section
-        -- bypasses pandoc's automatic \label, so a native link to a
-        -- diagram-led section's id would otherwise be undefined.
-        local anchor = ""
-        if id ~= "" then anchor = anchor_latex(id) end
-        -- A section whose header is pulled onto the diagram page still needs its
-        -- annotated-contents summary; story-style.lua deliberately skips desc for
-        -- diagram-led sections, so we emit it here, right after the \section so
-        -- the .toc ordering (entry then description) stays correct.
-        local desc = hd.attributes and hd.attributes.desc
-        local part = hd.attributes and hd.attributes.part
-        if part and part ~= "" then
-            out[#out + 1] = "\\addtocontents{toc}{\\protect\\nctocpart{" .. latex_escape(part) .. "}}"
-        end
-        if hd.level <= 2 then
-            out[#out + 1] = anchor .. "\\section{" .. text .. "}\\vspace{0.02in}"
-        else
-            out[#out + 1] = anchor .. "\\noindent{\\sffamily\\large\\bfseries\\color{ncDark}\\textcolor{ncAccent}{\\rule[-0.12em]{2.6pt}{1.02em}}\\hspace{0.55em}" .. text .. "}\\par\\vspace{0.12in}"
-        end
-        if hd.level <= 2 and desc and desc ~= "" then
-            out[#out + 1] = "\\addtocontents{toc}{\\protect\\nctocdescline{" .. latex_escape(desc) .. "}}"
-        end
+        out[#out + 1] = common.landscape_header_latex(hd)
     end
     return table.concat(out, "\n")
 end
@@ -292,43 +258,6 @@ local function portrait_img(path, max_frac)
         .. " totalheight=" .. string.format("%.2f", max_frac) .. "\\textheight,"
         .. " keepaspectratio}{\\ncdiagramgraphic{" .. path .. "}}}"
         .. "\\par\\endgroup\\addvspace{10pt}"
-end
-
-local function portrait_slice_count(w, h)
-    -- Do not crop Mermaid PDFs geometrically. It can slice through boxes and
-    -- repeat partially visible nodes across pages. If a diagram needs multiple
-    -- pages, it should be split semantically in the source.
-    return 1
-end
-
-local function portrait_slice_img(path, trim_bottom, trim_top, height_frac)
-    return "\\par\\addvspace{8pt}\\begingroup\\centering"
-        .. "\\ncfullbox{\\adjustbox{width=\\ncfullwidth,"
-        .. " totalheight=" .. string.format("%.2f", height_frac) .. "\\textheight,"
-        .. " keepaspectratio}{\\ncdiagramgraphic[trim=0 "
-        .. string.format("%.1f", trim_bottom) .. "bp 0 "
-        .. string.format("%.1f", trim_top) .. "bp,clip]{" .. path .. "}}}"
-        .. "\\par\\endgroup\\addvspace{10pt}"
-end
-
-local function portrait_sliced_img(path, w, h, slices, has_headers, max_frac)
-    if slices <= 1 then return portrait_img(path, max_frac) end
-    local parts = {}
-    local seg = h / slices
-    local overlap = h * 0.025
-    for i = 1, slices do
-        if i > 1 then parts[#parts + 1] = "\\clearpage" end
-        local lower = h - (i * seg) - overlap
-        local upper = h - ((i - 1) * seg) + overlap
-        if lower < 0 then lower = 0 end
-        if upper > h then upper = h end
-        local trim_bottom = lower
-        local trim_top = h - upper
-        local height_frac = 0.88
-        if i == 1 and has_headers then height_frac = 0.80 end
-        parts[#parts + 1] = portrait_slice_img(path, trim_bottom, trim_top, height_frac)
-    end
-    return table.concat(parts, "\n")
 end
 
 local function landscape_img(path, max_frac)
@@ -442,24 +371,11 @@ local LEAD_MIN_KEEP = 0.85
 local LANDSCAPE_TEXT_PT = 487.0   -- A4 is the shorter rotated page.
 local PORTRAIT_LEAD_ROOM = 0.97   -- Letter is the shorter upright page.
 
-local function is_toc_record(b)
-    if not b or b.t ~= "RawBlock" or b.format ~= "latex" or not b.text then
-        return false
-    end
-    local text = b.text:gsub("^%s+", ""):gsub("%s+$", "")
-    return not text:find("\n", 1, true)
-        and text:find("\\addtocontents{toc}", 1, true) == 1
-end
-
-local function short_intro(b)
-    if not b or (b.t ~= "Para" and b.t ~= "Plain") then return false end
-    local count = #stringify(b)
-    return count > 0 and count <= SHORT_INTRO_CHARS
-end
+local is_toc_record = common.is_toc_raw_block
 
 -- Return the index of the heading above a short introduction at the end of `out`.
 local function intro_heading_index(out)
-    if not short_intro(out[#out]) then return nil end
+    if not common.is_short_intro(out[#out], SHORT_INTRO_CHARS) then return nil end
     local index = #out - 1
     while index > 0 and is_toc_record(out[index]) do index = index - 1 end
     if index > 0 and out[index].t == "Header" then return index end
@@ -543,7 +459,7 @@ local function place_latex(spec, out)
             local room = PORTRAIT_LEAD_ROOM - lead
             local scale = math.min(room, tall) * TEXTH_PT / (h or TEXTH_PT)
             -- A heading can end a full page. Do not shrink the figure far to avoid that.
-            if portrait_slice_count(w, h) <= 1 and scale >= LEAD_MIN_SCALE
+            if scale >= LEAD_MIN_SCALE
                 and (LEDGER or math.min(room, tall) / tall >= LEAD_MIN_KEEP) then
                 lead_maxh = math.min(base, room)
                 lead_need = math.min(tall, room) + lead
@@ -587,13 +503,11 @@ local function place_latex(spec, out)
         parts[#parts + 1] = "\\end{nclandscapepage}"
         out[#out + 1] = raw(table.concat(parts, "\n"))
     else
-        local slices = portrait_slice_count(w, h)
         local need = portrait_frac(w, h) + 0.06 * #headers + 0.05
-        if slices > 1 then need = 0.72 end
         local need_cap = explanation and 0.72 or PORTRAIT_NEEDSPACE_CAP
         if title or note then need = need + 0.06 end
         if explanation then need = need + 0.08 end
-        if slices == 1 and need > need_cap then need = need_cap end
+        if need > need_cap then need = need_cap end
         if not lead_need then
             out[#out + 1] = raw("\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
         end
@@ -601,7 +515,7 @@ local function place_latex(spec, out)
         local heading = figure_title(title, note, "Figure")
         if heading then out[#out + 1] = raw(heading) end
         local maxh = lead_maxh or frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
-        out[#out + 1] = raw(anchor .. portrait_sliced_img(path, w, h, slices, #headers > 0, maxh))
+        out[#out + 1] = raw(anchor .. portrait_img(path, maxh))
         local altp = figure_alt(spec.alt)
         if altp then out[#out + 1] = raw(altp) end
         local expl = figure_explanation(explanation)
@@ -610,9 +524,7 @@ local function place_latex(spec, out)
 end
 
 return { { Pandoc = function(doc)
-    local selected = os.getenv("NC_PALETTE")
-    if not selected or selected == "" then selected = stringify(doc.meta.palette or "") end
-    LEDGER = selected:lower():gsub("%s", "") == "ledger-leaf"
+    LEDGER = common.is_ledger(doc.meta)
     local blocks = doc.blocks
     local out = {}
     local i = 1
