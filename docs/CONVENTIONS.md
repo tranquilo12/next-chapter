@@ -75,7 +75,7 @@ docnumber: "DOC-2026-001"           # optional — upper-right of title page
 confidential: "Confidential"        # optional — upper-right tracked label
 contact: "name@example.com"         # optional — very bottom of title page
 paper: "letter"                     # optional — "letter" (default) or "a4"
-palette: "default"                  # optional — "default" (warm) or "conservative"
+palette: "default"                  # optional — "default" ("nc-default"), "conservative", or "ledger-leaf"
 contents: false                     # optional — false hides the generated contents page
 navigation: chapters                # optional chapter strip on supported body pages
 tables: flow                        # optional — mid-size tables break across pages
@@ -88,9 +88,11 @@ Rules:
   strings are injected into LaTeX; braces and backslashes will break the build.
 - `eyebrow` is the document type ("Research Report", "Technical Brief",
   "Decision Memo"). It renders as a small-caps paprika label.
-- `palette` ∈ {`default`, `conservative`}. `paper` ∈ {`letter`, `a4`}.
+- `palette` ∈ {`default`, `nc-default`, `conservative`, `ledger-leaf`}. `paper` ∈ {`letter`, `a4`}.
   `navigation` ∈ {`chapters`, `none`}. `tables` ∈ {`flow`, `default`}. The
-  linter rejects any other value.
+  linter rejects any other value. `conservative` renders muted slate-blue chrome,
+  HTML preview, and Mermaid styling; `ledger-leaf` enables the bundled Libertinus
+  editorial typography, Candidate C palette, and optional botanical art keys below.
 - `navigation: chapters` adds a strip to supported body pages. The strip marks the current chapter and shows chapter start pages.
   Use `nav=` for a short name, as in `## The record {#record nav="Record" desc="…"}`.
   A landscape table can remove its chapter from the strip. The tagged profile has no running header, so it does not draw the strip.
@@ -421,6 +423,10 @@ shrunk to fit. Pin the behaviour with `layout=` on the caption:
 
 - `layout="text"` / `layout="full"` — force the measure.
 - `layout="landscape"` — always rotate onto a dedicated landscape page.
+- `layout="transpose"` / `layout="split"` / `layout="appendix"` — accepted by the
+  linter as reserved intents, but not yet implemented as distinct transforms; the
+  table filter emits a warning and falls back to full-width (`transpose`) or
+  landscape (`split`, `appendix`).
 
 A table too wide to be legible even in landscape, with no explicit `layout=`,
 **fails the build with an actionable message** — reduce columns, split it, or set

@@ -41,9 +41,10 @@ Options:
                       (paper-suffixed outputs). Default: unset (front matter wins).
   --overfull-tol PT   Overfull \\hbox tolerance in points (default: $OVERFULL_TOL).
 
-If no docs are provided, the script builds:
-  - next-chapter/fixtures/layout-qa.md
-  - ../GAutomations/Spice-Devis-Automation-Master-Plan.md (if present)
+If no docs are provided, the script builds the core toolkit fixtures in
+fixtures/ (layout-qa, table-matrix, margin-density, table-continuation,
+table-tall-row, heading-flow, figure-lead, story-long). Pass external
+Markdown paths as positional arguments to QA documents in other repos.
 
 Color check (report-only; it does not change the exit status):
   - no docs: tests 1 to 4 on tokens/colors.json -> DIR/color-check.json
@@ -272,10 +273,6 @@ if [ ${#DOCS[@]} -eq 0 ]; then
     DOCS+=("$ROOT_DIR/fixtures/heading-flow.md")
     DOCS+=("$ROOT_DIR/fixtures/figure-lead.md")
     DOCS+=("$ROOT_DIR/fixtures/story-long.md")
-    MASTER_PLAN="$ROOT_DIR/../GAutomations/Spice-Devis-Automation-Master-Plan.md"
-    if [ -f "$MASTER_PLAN" ]; then
-        DOCS+=("$MASTER_PLAN")
-    fi
 fi
 
 mkdir -p "$OUT_DIR" "$OUT_DIR/png"

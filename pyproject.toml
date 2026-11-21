@@ -22,4 +22,13 @@ next-chapter-html = "next_chapter.cli:html_main"
 [dependency-groups]
 dev = [
     "pymupdf>=1.28.0",
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+markers = [
+    "heavy: builds many PDFs; skipped in fast checks unless selected",
+    "realdata: reads the live main checkout or a path outside the repository",
 ]

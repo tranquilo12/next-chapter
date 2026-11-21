@@ -1,6 +1,6 @@
 # Use next-chapter from another repository
 
-Keep the Markdown and figure sources in the repository that owns the document. Use the same next-chapter checkout for its author guide, renderer, and checks.
+Keep the Markdown and figure sources in the repository that owns the document. Use the same next-chapter checkout for its author guide, renderer, and checks. See [AGENTS.md](../AGENTS.md) for the toolkit architecture and [README.md](../README.md) for local setup.
 
 ## Prompt for the author
 

@@ -4,7 +4,9 @@ Use an explicit layout when readers must follow records, decisions, or evidence 
 
 The source lists the nodes and directed edges. The layout puts them on the page. Each `Place` specifies a horizontal center, heading center height, wrap width, and optional left alignment. Coordinates start at the top left. One unit equals one PDF point.
 
- A `Route` can specify endpoints, intermediate turns, and separate input positions on one heading. [Renderer](../scripts/diagram_layout.py) · [Main report layouts](../scripts/main_diagram_layouts.py) · [Precursor layouts](../scripts/precursor_diagram_layouts.py)
+A `Route` can specify endpoints, intermediate turns, and separate input positions on one heading. [Renderer](../scripts/diagram_layout.py) · [Graph spec](../scripts/diagram_graph.py) · [Main report layouts](../scripts/ad_ports/main_diagram_layouts.py) · [Precursor layouts](../scripts/ad_ports/precursor_diagram_layouts.py)
+
+`Graph.render()` requires an explicit `Layout` (the legacy Graphviz `dot` fallback and `diagram_kit.py` / `text_metrics.py` have been retired).
 
 ## Align a connector
 
@@ -76,11 +78,11 @@ The renderer uses Libertinus font measurements and PGF/TikZ for PDF output. The 
 
 For a table that continues across pages, `longtable` supplies the continuation structure and `booktabs` supplies the rules. [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md) · [TikZ positioning](https://tikz.dev/tikz-shapes) · [TikZ matrices](https://tikz.dev/library-matrix) · [enumitem](https://ctan.org/pkg/enumitem) · [needspace](https://ctan.org/pkg/needspace) · [longtable](https://ctan.org/pkg/longtable) · [booktabs](https://ctan.org/pkg/booktabs)
 
-Run the following commands from the toolkit root to regenerate the AD Ports figures. Rebuild both reports before checking their placements. Use fresh output directories for external documents. [Build procedure](EXTERNAL-AUTHOR.md#build-from-the-source-directory)
+Run the following commands from the toolkit root to regenerate the AD Ports figures (pass `--palette ledger-leaf` to activate the bundled `pandoc/fonts/` faces). Rebuild both reports before checking their placements. Use fresh output directories for external documents. [Build procedure](EXTERNAL-AUTHOR.md#build-from-the-source-directory)
 
 ~~~sh
-.venv/bin/python scripts/generate_main_diagrams.py
-.venv/bin/python scripts/generate_precursor_diagrams.py
+.venv/bin/python scripts/ad_ports/generate_main_diagrams.py
+.venv/bin/python scripts/ad_ports/generate_precursor_diagrams.py
 ./build-pdf.sh docs/research-report-ad-ports.md
 ./build-pdf.sh docs/research-report-ad-ports-precursor.md
 .venv/bin/python scripts/check_diagram_layout.py \
