@@ -458,18 +458,17 @@ local function resolve_layout(layout_override, width_override, start_span, weigh
     if layout_override then
         if layout_override == "landscape" then
             return { span = "full", landscape = true, mode = "landscape" }
-        elseif layout_override == "transpose" then
-            return { span = "full", landscape = false, transpose = true, mode = "transpose" }
         elseif layout_override == "text" or layout_override == "full" then
             return { span = layout_override, landscape = false, mode = layout_override }
         end
-        -- split / appendix are recognized intents but not yet distinct renders;
-        -- treat as landscape (the widest legible non-relocating surface) and note it.
+        -- transpose / split / appendix are recognized intents but not yet distinct
+        -- transforms; warn explicitly and fall back to a legible surface.
+        local use_landscape = (layout_override ~= "transpose")
         warn_once("table-layout-" .. layout_override,
             "table layout=\"" .. layout_override .. "\" is accepted but currently "
-            .. "renders as landscape; split/transpose/appendix relocation is staged "
-            .. "for a later step.")
-        return { span = "full", landscape = true, mode = layout_override }
+            .. "renders as " .. (use_landscape and "landscape" or "full-width")
+            .. "; transpose/split/appendix transforms are not yet implemented.")
+        return { span = "full", landscape = use_landscape, mode = layout_override }
     end
 
     -- Where to start climbing: an explicit width= pins the floor, else the

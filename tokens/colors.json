@@ -592,38 +592,38 @@
         }
       },
       "mermaid": {
-        "$description": "Mermaid theme colors (pandoc/mermaid-config-conservative.json). Today they are the default values.",
+        "$description": "Mermaid theme colors (pandoc/mermaid-config-conservative.json).",
         "nodeFill": {
           "usage": "decorative",
-          "$ref": "{inks.palettes_default_chrome_tint}"
+          "$ref": "{inks.palettes_conservative_chrome_tint}"
         },
         "text": {
           "usage": "text",
-          "$ref": "{inks.palettes_default_mermaid_text}"
+          "$ref": "{inks.palettes_conservative_chrome_ink}"
         },
         "nodeBorder": {
           "usage": "graphic",
-          "$ref": "{inks.palettes_default_chrome_primary}"
+          "$ref": "{inks.palettes_conservative_chrome_primary}"
         },
         "clusterFill": {
           "usage": "decorative",
-          "$ref": "{inks.palettes_default_mermaid_clusterFill}"
+          "$ref": "{inks.palettes_conservative_chrome_rowShade}"
         },
         "clusterBorder": {
           "usage": "graphic",
-          "$ref": "{inks.palettes_default_mermaid_clusterBorder}"
+          "$ref": "{inks.palettes_conservative_chrome_accent}"
         },
         "tertiaryFill": {
           "usage": "decorative",
-          "$ref": "{inks.palettes_default_mermaid_tertiaryFill}"
+          "$ref": "{inks.palettes_conservative_chrome_tintDeep}"
         },
         "line": {
           "usage": "graphic",
-          "$ref": "{inks.palettes_default_mermaid_line}"
+          "$ref": "{inks.palettes_conservative_chrome_dark}"
         },
         "title": {
           "usage": "text",
-          "$ref": "{inks.palettes_default_chrome_dark}"
+          "$ref": "{inks.palettes_conservative_chrome_dark}"
         },
         "edgeLabelFill": {
           "usage": "decorative",
@@ -631,42 +631,42 @@
         }
       },
       "preview": {
-        "$description": "HTML preview custom properties (pandoc/preview-conservative.css). Today they are the default values.",
+        "$description": "HTML preview custom properties (pandoc/preview-conservative.css).",
         "primary": {
           "usage": "text",
-          "$ref": "{inks.palettes_default_chrome_primary}"
+          "$ref": "{inks.palettes_conservative_chrome_primary}"
         },
         "dark": {
           "usage": "text",
-          "$ref": "{inks.palettes_default_chrome_dark}"
+          "$ref": "{inks.palettes_conservative_chrome_dark}"
         },
         "accent": {
           "usage": "decorative",
-          "$ref": "{inks.palettes_default_chrome_accent}"
+          "$ref": "{inks.palettes_conservative_chrome_accent}"
         },
         "ink": {
           "usage": "text",
-          "$ref": "{inks.palettes_default_chrome_ink}"
+          "$ref": "{inks.palettes_conservative_chrome_ink}"
         },
         "rule": {
           "usage": "graphic",
-          "$ref": "{inks.palettes_default_chrome_rule}"
+          "$ref": "{inks.palettes_conservative_chrome_rule}"
         },
         "rowshade": {
           "usage": "decorative",
-          "$ref": "{inks.palettes_default_chrome_rowShade}"
+          "$ref": "{inks.palettes_conservative_chrome_rowShade}"
         },
         "headbg": {
           "usage": "graphic",
-          "$ref": "{inks.palettes_default_chrome_primary}"
+          "$ref": "{inks.palettes_conservative_chrome_primary}"
         },
         "tint": {
           "usage": "decorative",
-          "$ref": "{inks.palettes_default_chrome_tint}"
+          "$ref": "{inks.palettes_conservative_chrome_tint}"
         },
         "muted": {
           "usage": "text",
-          "$ref": "{inks.palettes_default_chrome_muted}"
+          "$ref": "{inks.palettes_conservative_chrome_muted}"
         }
       }
     },

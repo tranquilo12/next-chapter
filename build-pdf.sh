@@ -28,8 +28,8 @@ Usage: build-pdf.sh [--engine ENGINE] [--profile PROFILE] [--palette NAME] <inpu
 Options:
   --engine ENGINE    tectonic | xelatex | lualatex.
                      Default: auto (prefers tectonic, then xelatex).
-  --palette NAME     nc-default | default | conservative. Overrides NC_PALETTE
-                     and the palette in the document front matter.
+  --palette NAME     nc-default | default | ledger-leaf | conservative.
+                     Overrides NC_PALETTE and the document front matter.
   --paper PAPER      a4 | letter.  Overrides the document's front-matter
                      'paper:' key (used by QA to build one source at both
                      paper sizes). Default: unset (front matter wins; else
@@ -247,7 +247,7 @@ export NC_MERMAID_ASSET_DIR="$ASSET_DIR"
 if [ -n "$PALETTE_OPT" ]; then
     PALETTE="$PALETTE_OPT"
 else
-    PALETTE="$(front_matter_palette "$INPUT_PATH" "$PANDOC_DIR")"
+    PALETTE="$(front_matter_palette "$INPUT_PATH")"
 fi
 EFFECTIVE_PALETTE="$PALETTE"
 [ "$PALETTE" != nc-default ] || PALETTE=default

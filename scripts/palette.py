@@ -57,26 +57,26 @@ PALETTES = {
             "muted": "#5A6068"
         },
         "mermaid": {
-            "nodeFill": "#FBEAD6",
-            "text": "#2B2320",
-            "nodeBorder": "#A63A1E",
-            "clusterFill": "#FCF4E8",
-            "clusterBorder": "#D9A441",
-            "tertiaryFill": "#F3E7D6",
-            "line": "#52341B",
-            "title": "#7A2412",
+            "nodeFill": "#E8EDF1",
+            "text": "#2C2E33",
+            "nodeBorder": "#3A5A7A",
+            "clusterFill": "#EEF0F3",
+            "clusterBorder": "#7A8A9A",
+            "tertiaryFill": "#D5DCE3",
+            "line": "#2A4055",
+            "title": "#2A4055",
             "edgeLabelFill": "#FFFFFF"
         },
         "preview": {
-            "primary": "#A63A1E",
-            "dark": "#7A2412",
-            "accent": "#DE9A00",
-            "ink": "#26282C",
-            "rule": "#BFBDB5",
-            "rowshade": "#F7EFE4",
-            "headbg": "#A63A1E",
-            "tint": "#FBEAD6",
-            "muted": "#6B5B4B"
+            "primary": "#3A5A7A",
+            "dark": "#2A4055",
+            "accent": "#7A8A9A",
+            "ink": "#2C2E33",
+            "rule": "#B5B8BD",
+            "rowshade": "#EEF0F3",
+            "headbg": "#3A5A7A",
+            "tint": "#E8EDF1",
+            "muted": "#5A6068"
         }
     },
     "ledger-leaf": {

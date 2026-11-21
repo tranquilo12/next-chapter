@@ -42,7 +42,7 @@ local ENUMS = {
 local KNOWN_CLASSES = {
     aside = true, ["story-sequence"] = true, gate = true, callout = true,
     ["lane-block"] = true, mermaid = true, ["nc-figure"] = true,
-    pagebreak = true, colophon = true, -- explicit page-break and end matter
+    pagebreak = true, colophon = true, ["part-intro"] = true, -- page-break, end matter, opener intro
     ["figure-meta"] = true, ["asset-diagram"] = true, -- legacy (also flagged separately)
     unnumbered = true, -- pandoc's own
 }
@@ -72,8 +72,8 @@ for _, cp in ipairs({
     -- task-list checkboxes (Pandoc `- [x]`/`- [ ]`); mapped to on-brand marks
     -- in pdf-header.tex (\nccheckedbox / \ncemptybox).
     0x2610, 0x2611, 0x2612,
-    -- common typography that always renders (quotes, dashes, ellipsis, nbsp)
-    0x2018, 0x2019, 0x201C, 0x201D, 0x2013, 0x2014, 0x2026, 0x00A0,
+    -- common typography that always renders (quotes, dashes, nbsp)
+    0x2018, 0x2019, 0x201C, 0x201D, 0x2013, 0x2014, 0x00A0,
     0x00A3, 0x20AC, 0x2122, 0x00AE, 0x00A9, 0x00BD, 0x00BC, 0x00BE,
     0x2011,
 }) do ALLOWED_SYMBOLS[cp] = true end
@@ -196,7 +196,6 @@ local ids = {}                 -- id -> count (explicit ids only)
 local defined_targets = {}     -- ids that can be link targets
 local link_targets = {}        -- { id, context } internal links to resolve later
 local prev_level = nil
-local figure_meta_seen = false
 
 local function record_id(id, kind, context)
     if id and id ~= "" then
@@ -343,7 +342,6 @@ end
 
 local function lint_div(d)
     if d.classes:includes("figure-meta") then
-        figure_meta_seen = true
         if not allowed("raw-latex") then
             warn("legacy-figure-meta", "`::: {.figure-meta}` is deprecated — move title/note/"
                 .. "caption onto the figure or table caption.")

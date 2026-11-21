@@ -9,15 +9,15 @@
  * Palette mirrors pandoc/pdf-header.tex (Next Chapter default palette). */
 
 :root {
-  --nc-primary: #A63A1E;   /* paprika red */
-  --nc-dark: #7A2412;      /* deep chili (headings) */
-  --nc-accent: #DE9A00;    /* saffron */
-  --nc-ink: #26282C;       /* body */
-  --nc-rule: #BFBDB5;      /* taupe rule */
-  --nc-rowshade: #F7EFE4;  /* table zebra */
-  --nc-headbg: #A63A1E;    /* table header */
-  --nc-tint: #FBEAD6;      /* callout tint */
-  --nc-muted: #6B5B4B;     /* asides / muted */
+  --nc-primary: #3A5A7A;   /* paprika red */
+  --nc-dark: #2A4055;      /* deep chili (headings) */
+  --nc-accent: #7A8A9A;    /* saffron */
+  --nc-ink: #2C2E33;       /* body */
+  --nc-rule: #B5B8BD;      /* taupe rule */
+  --nc-rowshade: #EEF0F3;  /* table zebra */
+  --nc-headbg: #3A5A7A;    /* table header */
+  --nc-tint: #E8EDF1;      /* callout tint */
+  --nc-muted: #5A6068;     /* asides / muted */
   --measure: 42rem;
 }
 
