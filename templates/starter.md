@@ -20,9 +20,9 @@ date: "Last updated 5 July 2026"
 
 :::
 
-## First Section {#first-section}
+## First Section {#first-section desc="Show the heading, body text, and margin note."}
 
-Regular prose goes here. Top-level sections use `## Title {#id}`. Numbering is supplied automatically, so you never write it — reorder sections freely.
+Write the body text here. Give each main section an ID and a short description. The toolkit numbers the sections.
 
 [Margin notes sit in the wide right margin. Put the aside at the very start of a prose paragraph, and only next to plain prose, never next to a table or diagram.]{.aside} This paragraph shows a Tufte-style margin note written as a semantic `.aside` span. Any [internal link](#first-section) inside it resolves natively.
 
@@ -30,15 +30,15 @@ Regular prose goes here. Top-level sections use `## Title {#id}`. Numbering is s
 
 Subsections (`###`) are unnumbered and get a saffron tick. Use `####` for a third level.
 
-## A Section With a Diagram {#diagram-section}
+## A Section With a Diagram {#diagram-section desc="Show a vector figure with a caption and text alternative."}
 
-### Records and decisions
+The diagram shows how records reach the evidence layer.
 
 ![Four groups of source systems feed the evidence layer. Workflow controls the approved change.](../docs/diagram-assets/main-federated-architecture.pdf){#fig-system alt="Source records feed Connectivity. The canonical graph supplies agents. Workflow directs an approved change to the system of record." layout="landscape"}
 
 Use a vector figure when the positions and connections carry meaning. Keep its PDF and SVG together. When you copy this template, copy both files to your source directory. Update the figure path to that copy.
 
-## A Section With a Story and a Gate {#story-section}
+## A Section With a Story and a Gate {#story-section desc="Show an ordered list and a command."}
 
 ### Story S3.1 — Do the thing
 
@@ -54,7 +54,7 @@ Use a vector figure when the positions and connections carry meaning. Keep its P
 ::: {.gate}
 
 ```bash
-uv run pytest tests/test_thing.py
+pandoc --version
 ```
 
 :::
@@ -69,11 +69,11 @@ For a narrative sequence of steps, use a `.story-sequence` around an ordered lis
 
 :::
 
-## A Section With a Table {#table-section}
+## A Section With a Table {#table-section desc="Show a captioned table with a fixed width."}
 
 | Field | Meaning | Notes |
 |-------|---------|-------|
-| One | First column | Tables auto-wrap and span the full width. |
-| Two | Second column | A paprika header band and zebra striping are applied. |
+| One | First column | The table fits the text column. |
+| Two | Second column | The caption explains the table. |
 
-: Table caption goes here. Add `width="text"` or `width="full"` to override the automatic width choice. {#tbl-fields}
+: The table lists fields and their meanings. {#tbl-fields width="text"}

@@ -3,12 +3,7 @@
 This guide specifies the Markdown structures for next-chapter. Use the examples to write the source.
 The [external author guide](EXTERNAL-AUTHOR.md) gives the build procedure, tested limits, and checks for delivery.
 
-The one habit that matters most: **write meaning, not layout.** You choose
-semantic constructs (a callout, a story sequence, a lane, a figure, a table with
-a caption); the toolkit owns every visual and pagination decision. Never reach
-for raw LaTeX or manual spacing — there is a semantic construct for what you
-need, and the "Never do this" rules below tell you what breaks if you don't use
-it.
+Use the Markdown structures for callouts, story lists, figures, and tables. The toolkit formats these structures in PDF and HTML. Use front matter and the documented attributes to specify layout.
 
 > **How to use this guide.** §1 is a copy-paste skeleton. §2–§11 are the
 > constructs, each with a *correct* example. §13 is the **Lessons learned** list —
@@ -299,7 +294,7 @@ leading **bold phrase** names the point. Its body begins on the same line.
 ::: {.gate}
 
 ```bash
-uv run pytest tests/test_thing.py
+pandoc --version
 ```
 
 :::
@@ -340,10 +335,8 @@ Older documents can contain fenced Mermaid diagrams. The compatibility path supp
 
 Layout and metadata attributes:
 
-- `layout="landscape"` — the figure gets its **own true landscape page**. Use for
-  **wide** left-to-right diagrams.
-- `layout="portrait"` *(default)* — flows inline, width-filled. Use for **tall**
-  top-to-bottom diagrams.
+- `layout="landscape"` gives a wide figure a separate page. The tagged profile keeps that page upright.
+- `layout="portrait"` keeps the figure upright in the body. Use it for tall diagrams.
 - `title=` — a short label above the figure. `caption=` (mermaid) or the image
   bracket text (asset) — the explanation below it. `note=` — a short margin/inline
   remark owned by the figure (use this, never a `.aside`, next to a figure).
@@ -355,10 +348,7 @@ Layout and metadata attributes:
 
 **A short introduction travels with its figure.** If a paragraph of up to 460 characters comes between a heading and a figure, the three stay on one page when the figure stays legible. On a rotated page, a margin note in that paragraph sets in the text. A list or a second paragraph ends the unit.
 
-**Aspect ratio matters for page placement.** The toolkit chooses portrait vs
-landscape partly from the asset's width:height. Keep a wide diagram genuinely
-wide and a tall one genuinely tall; do not ship a near-square asset and expect a
-specific orientation — set `layout=` explicitly.
+If you omit `layout=`, the toolkit uses the asset's aspect ratio to help select the page orientation. Set `layout=` for a specific orientation.
 
 Rendering Mermaid needs `mmdc` + headless Chromium, so build on a machine that
 has it. The deprecated `.asset-diagram` fence and trailing `::: {.figure-meta}`
@@ -422,7 +412,7 @@ column would otherwise be illegible (with a build warning). Tables are never
 shrunk to fit. Pin the behaviour with `layout=` on the caption:
 
 - `layout="text"` / `layout="full"` — force the measure.
-- `layout="landscape"` — always rotate onto a dedicated landscape page.
+- `layout="landscape"` starts the table on a separate page. The tagged profile keeps it upright.
 - `layout="transpose"` / `layout="split"` / `layout="appendix"` — accepted by the
   linter as reserved intents, but not yet implemented as distinct transforms; the
   table filter emits a warning and falls back to full-width (`transpose`) or
@@ -434,7 +424,7 @@ an explicit `layout=`.
 
 A row cannot continue across pages. An oversized row stops the build. The message names the table and the row. Move the long explanation into prose or a list.
 
-A rotated table stays on one page. If it is too tall for that page, the build stops and names the table. Split the table, or remove `layout="landscape"` so it can continue across pages.
+A rotated table stays on one page. If it is too tall for that page, the build stops and names the table. Split the table or use an upright layout that can continue across pages.
 
 **Flow around tables** is semantic and automatic:
 
@@ -524,8 +514,7 @@ uv run next-chapter-html  [--check] <input.md>       # the HTML preview
 uv run next-chapter-qa    [--profile digital] <doc.md>  # build + gate + render PNGs
 ````
 
-The PDF is the primary deliverable. Always run the linter and fix everything it
-reports before considering the document done.
+The PDF is the primary output. Run the linter before you build it. Run the delivery checks on the PDF for the selected profile and paper size. See [Delivery checks](EXTERNAL-AUTHOR.md#check-the-delivered-pdf).
 
 ### Build profiles (`--profile`)
 
@@ -537,13 +526,15 @@ reports before considering the document done.
 | `accessible` | LuaLaTeX | Tagged PDF pilot. Requires a separate check of the final document. |
 
 The tagged profile moves margin notes into the text and keeps wide tables and diagrams upright.
-Each landscape table or diagram starts a new page. A landscape table continues across pages with its column labels repeated,
-because the profile cannot keep a table in a saved box: a box breaks the tagged structure.
-Each table header row is tagged as header cells with a column scope, so a screen reader announces the column label with each cell.
-Before a build, `scripts/check_header_macros.py` checks that both PDF headers define every LaTeX name that a filter writes.
-`next-chapter-qa` runs this check first.
+Each table or diagram with `layout="landscape"` starts on a new page.
+A table can continue across pages and repeats the column labels.
+The tagged profile marks the table header cells with column scope.
+
+The PDF QA command first checks that both headers define the LaTeX names that the filters use.
 Run `uv run next-chapter-qa --profile accessible <doc.md>` with `verapdf` on `PATH`.
-Inspect the reading order, table headers, and links in the final PDF. A skipped or failed check leaves verification open.
+Inspect the reading order, table headers, and links in the final PDF.
+Test the reading order and header announcements with a screen reader when the delivery requires it.
+A skipped or failed check leaves verification open.
 
 ---
 

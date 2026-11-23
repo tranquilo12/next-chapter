@@ -1,89 +1,64 @@
 # next-chapter
 
-A self-contained, document-agnostic toolkit that renders semantic Markdown into client-facing PDFs and self-contained HTML previews. It supports three design palettes (`default` / `nc-default` warm paprika-and-saffron, `conservative` slate-blue, and `ledger-leaf` editorial botanical), four build profiles (`compatibility`, `digital`, `print`, `accessible` PDF/UA-2), Tufte-style margin notes, auto-wrapping tables, and explicit-geometry TikZ/SVG diagrams.
+next-chapter builds a PDF and a self-contained HTML preview from one Markdown source. The PDF is the primary output. Use the toolkit for reports, briefs, and other documents with tables, figures, and internal links.
 
-Authors write **meaning, not layout**. Semantic constructs — `[…]{.aside}` margin notes, `::: {.story-sequence}` ordered lists, `::: {.gate}` command boxes, `::: {.callout}` / `::: {.lane-block}` panels, native Pandoc figures (`![caption](src){#id alt=… layout=…}`), and native table captions (`: Caption {#id width=…}`) — replace hand-written LaTeX. An AST-aware linter (`next-chapter-lint`) checks documents against the dialect in [docs/CONVENTIONS.md](docs/CONVENTIONS.md), and the same semantic source renders to both PDF and HTML (`next-chapter-html`).
+## What the toolkit does
 
-- **Authoring guide:** [docs/CONVENTIONS.md](docs/CONVENTIONS.md)
-- **Explicit-position diagrams:** [docs/DIAGRAM-LAYOUT.md](docs/DIAGRAM-LAYOUT.md)
-- **Using from another repository:** [docs/EXTERNAL-AUTHOR.md](docs/EXTERNAL-AUTHOR.md)
-- **Contributor & agent architecture guide:** [AGENTS.md](AGENTS.md)
-- **Current project handoff & status:** [HANDOFF.md](HANDOFF.md)
+- Builds PDFs in Letter or A4 with a title page, contents, numbered sections, and optional chapter navigation.
+- Formats margin notes, callouts, ordered story lists, tables with repeated column labels, and vector figures.
+- Offers three palettes, including Ledger & Leaf with optional botanical art.
+- Offers four PDF build profiles for local use, digital delivery, print, and tagged PDF/UA-2 output. See [Build profiles](docs/CONVENTIONS.md#build-profiles---profile).
+- Uses one layout for each native diagram's PDF and SVG. The author sets node positions and connector routes. See [Diagrams with explicit positions](docs/DIAGRAM-LAYOUT.md).
+- Checks the Markdown syntax and the built output. The HTML check covers headings and figure and table captions. The PDF checks cover page flow, fonts, and other properties of the file.
 
-## Quick start (uv)
+The AD Ports reports are reference documents. The [Ledger & Leaf showcase](docs/showcase/ad-ports.md) shows how one report uses the palette and art in PDF. The showcase includes PDF figures only. Use the starter to try both output formats.
 
-The repo exposes stable CLI entry points via `uv` while keeping the renderer in composable shell scripts, Lua filters, and Python checkers:
+Use the same toolkit with sources and figures that you keep in your own repository. See [External author guide](docs/EXTERNAL-AUTHOR.md).
+
+## Build the starter
+
+Run these commands from the toolkit checkout. The starter uses a figure supplied with the checkout. The output files go into `build/quick-start/`.
 
 ```bash
 uv sync
-uv run next-chapter-lint  report.md    # lint against the production Pandoc AST
-uv run next-chapter-build report.md    # build PDF (primary deliverable)
-uv run next-chapter-html  --check report.md  # self-contained HTML5 preview
-uv run next-chapter-qa                 # build core fixtures + run all QA gates
-uv run pytest                       # run the fast root toolkit test suite
+uv run next-chapter-lint templates/starter.md
+uv run next-chapter-build templates/starter.md build/quick-start/starter.pdf
+uv run next-chapter-html --check templates/starter.md build/quick-start/starter.html
 ```
 
-Direct script invocation also works from any working directory:
-
-```bash
-./build-pdf.sh [--engine tectonic|xelatex|lualatex] [--profile compatibility|digital|print|accessible] [--palette default|conservative|ledger-leaf] <input.md> [output.pdf] [asset-dir]
-./scripts/nc-lint.sh <input.md>
-./scripts/build-html.sh --check [--palette default|conservative|ledger-leaf] <input.md> [output.html] [asset-dir]
-./qa-pdf.sh [--profile P] [--engine E] [--paper letter|a4|both] [doc.md ...]
-```
-
-To start a new document, copy the starter skeleton:
-
-```bash
-mkdir -p my-report
-cp templates/starter.md my-report/report.md
-```
+Use the [starter](templates/starter.md) and the [author guide](docs/CONVENTIONS.md) for a new document. Give each new diagram a native PDF and an SVG with the same base name. Use the [external build procedure](docs/EXTERNAL-AUTHOR.md#build-from-the-source-directory) for a source outside this checkout.
 
 ## Requirements
 
-- **pandoc** (modern Pandoc 3.x — table AST and `pdfstandard=ua-2` tagging rely on it).
-- **tectonic**, **xelatex**, or **lualatex** (`tectonic` is auto-preferred for `compatibility`; `xelatex`/`lualatex` for `digital`; `lualatex` is required for `accessible` PDF/UA-2).
-- **XeLaTeX + PGF/TikZ** and the bundled **Libertinus** fonts (`pandoc/fonts/`) to regenerate explicit-geometry figures. Existing Mermaid fences require `mmdc` and Chromium.
-- **ghostscript** (`gs`) to flatten Mermaid diagram fonts (required by `--profile digital`).
-- **poppler** (`pdffonts`/`pdfinfo`/`pdftoppm`/`pdftotext`) for QA gates; optional **markdownlint-cli2** for line-precise Markdown lint and **veraPDF** for PDF/UA-2 validation.
-
-## Repository layout
-
-| Path | Role |
+| Work | Tools |
 | --- | --- |
-| `build-pdf.sh` | PDF entry point: resolves options/palette/engine, runs font preflight for `digital`, and invokes Pandoc with `defaults/next-chapter.yaml` + `pandoc/metadata.lua`. |
-| `qa-pdf.sh` | Runs header macro parity, builds fixtures or caller-supplied docs, gates overfull boxes, fonts, veraPDF, near-blank pages, and page flow, and renders review PNGs into `build/qa/`. |
-| `defaults/next-chapter.yaml` | Single source of truth for Pandoc reader extensions and Lua filter order (`story-style` → `mermaid-to-pdf` → `latex-table-layout` → `navigation`), shared by build, lint, and HTML. |
-| `scripts/lib.sh` | Shared shell library (`require_cmd`, `front_matter_palette`) sourced by all four CLI shell scripts. |
-| `scripts/nc-lint.sh` + `pandoc/nc-lint.lua` | AST dialect linter (runs with `--to native --shift-heading-level-by=0`), complemented by `markdownlint-cli2`. |
-| `scripts/build-html.sh` + `pandoc/nc-extract-text.lua` | Self-contained HTML5 preview builder (`--embed-resources`); `--check` verifies every source heading and caption survives into HTML. |
-| `pandoc/nc-common.lua` | Shared Lua helpers (single-pass LaTeX escaping, palette resolution, anchors, TOC/landscape heading helpers, warnings). |
-| `pandoc/metadata.lua` | Composes `pandoc/header/shared.tex` into `pdf-header.tex` or `pdf-header-accessible.tex` and injects per-document front-matter macros. |
-| `pandoc/story-style.lua` | `.aside` spans, `.story-sequence` lists, `.gate` boxes, callouts, lane-blocks, Ledger & Leaf Part openers (`.part-intro`), sprigs, and fill-by-rule records. |
-| `pandoc/mermaid-to-pdf.lua` | Normalises native diagram figures and Mermaid fences, handles heading/intro pull and portrait/landscape placement for PDF, and emits SVG figures for HTML. |
-| `pandoc/latex-table-layout.lua` | Weighted `tabularx`/`xltabular` tables with automatic `text → full → landscape` legibility escalation, repeating continuation headers, numeric `siunitx` columns, and row-overflow guards. |
-| `pandoc/navigation.lua` | Opt-in chapter navigation strip (`navigation: chapters`), plus Ledger & Leaf stage lines and figure indexes. |
-| `pandoc/header/shared.tex` + `pandoc/pdf-header*.tex` | Balanced reusable LaTeX blocks and the standard vs. tagging-safe PDF/UA-2 preambles (verified by `scripts/check_header_macros.py`). |
-| `tokens/{colors,type,layout}.json` + `scripts/gen_tokens.py` | Single source of truth for palettes, typography, and frame geometry. Generates 12 outputs (`pdf-header*.tex` token blocks, `shared.tex` design tokens, `preview-*.css`, `mermaid-config-*.json`, `scripts/palette.py`). |
-| `scripts/diagram_graph.py` + `scripts/diagram_layout.py` | Explicit-layout graph spec and glyph-measured TikZ/PDF + SVG renderer (shares identical coordinates across PDF and HTML). |
-| `scripts/make_art.py` + `pandoc/art/` | Deterministic botanical vector art generator and generated plates/sprigs/tailpieces for `ledger-leaf`. |
-| `scripts/check_*.py` | Automated verification tools: `check_header_macros.py`, `check_pdf_flow.py`, `check_colors.py`, `check_art.py`, `check_tagged_art.py`, `check_interaction.py`, `check_diagram_layout.py`. |
-| `scripts/ad_ports/` | AD Ports example report diagram generators and explicit layout plans (kept separate from generic toolkit scripts). |
-| `fixtures/` + `templates/starter.md` | Positive and negative (`lint-invalid/`, `build-invalid/`) fixtures and the authoring starter skeleton. |
-| `tests/` | Fast root `pytest` suite (`uv run pytest`) verifying toolkit invariants, palettes, negative fixtures, and diagram engine contracts. |
-| `docs/research/2026-11-pdf-quality/` | Historical PDF quality studies, council records, protected reader baselines, and wave/council milestone acceptance tests. |
+| Set up the checkout | `uv` and Python 3.12 or later. Run `uv sync` to install the Python dependencies. |
+| Lint Markdown and build HTML | Pandoc 3.x. If present, `markdownlint-cli2` adds line-level checks. |
+| Build a local or print PDF | Pandoc and Tectonic or XeLaTeX. You can select the engine with `--engine`. |
+| Build a digital PDF | Ghostscript. The default engine search uses XeLaTeX, then LuaLaTeX. The font preflight for palettes other than Ledger & Leaf needs Poppler's `pdffonts` and Libertinus fonts. |
+| Build and validate a tagged PDF | LuaLaTeX with LaTeX tagging support. Use `verapdf` to validate PDF/UA-2. |
+| Build older Mermaid diagrams | `mmdc` and Chromium. |
+| Run PDF QA | Bash 5, the tools for the selected PDF profile, `mmdc`, and Poppler (`pdffonts`, `pdfinfo`, `pdftoppm`, `pdftotext`). |
+| Generate native figures | XeLaTeX with PGF/TikZ and the Libertinus fonts. See the [diagram guide](docs/DIAGRAM-LAYOUT.md#tools-and-checks). |
 
-## How per-document fields work
+The `uv run next-chapter-*` commands call shell scripts that live in the checkout. Keep the checkout available when you build documents. See [External author guide](docs/EXTERNAL-AUTHOR.md#build-from-the-source-directory).
 
-Pandoc includes header files verbatim, so `pandoc/metadata.lua` composes `pandoc/header/shared.tex` into the active preamble (`pdf-header.tex` or `pdf-header-accessible.tex`), escapes front-matter fields (`subtitle`, `author`, `eyebrow`, `footer`, `contentsintro`, `organization`, `docnumber`, `confidential`, `contact`), and injects them as LaTeX macro definitions. `title` and `date` flow through Pandoc's standard `\thetitle` / `\thedate`. If `footer` is omitted, it falls back to `title`.
+## Find the right guide
 
-## Testing & QA
+| Task | Start here |
+| --- | --- |
+| Write Markdown, set front matter, or choose a profile | [Author guide](docs/CONVENTIONS.md) |
+| Generate or inspect native diagrams | [Diagram guide](docs/DIAGRAM-LAYOUT.md) |
+| Build and check documents from another repository | [External author guide](docs/EXTERNAL-AUTHOR.md) |
+| Change the toolkit or run its tests | [Contributor and agent guide](AGENTS.md) |
+| Continue project work | [Project handoff](HANDOFF.md) |
+| Find earlier reports, studies, and design decisions | [Research and report records](HANDOFF.md#files-and-checks) |
+
+## Check changes and output
 
 ```bash
-uv run pytest                         # fast core toolkit suite (tests/)
-./qa-pdf.sh                           # full fixture PDF build + visual/flow/font gates -> build/qa/
-.venv/bin/python scripts/gen_tokens.py --check
-.venv/bin/python scripts/check_header_macros.py
+uv run pytest
+uv run next-chapter-qa
 ```
 
-For council and design-overhaul milestone tests, see [AGENTS.md](AGENTS.md) and [HANDOFF.md](HANDOFF.md).
+`pytest` runs the toolkit regression tests. `next-chapter-qa` builds the fixture PDFs and writes its summary and page images to `build/qa/`. Color findings appear separately from the pass or fail result. Review the final pages for the selected profile and paper size. See [Delivery checks](docs/EXTERNAL-AUTHOR.md#check-the-delivered-pdf).

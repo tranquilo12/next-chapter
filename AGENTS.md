@@ -1,6 +1,8 @@
 # AGENTS.md — Working Guide for `next-chapter`
 
-`next-chapter` is a standalone, document-agnostic Markdown-to-PDF/HTML publishing toolkit built on Pandoc, Lua filters, XeLaTeX/Tectonic/LuaLaTeX, and explicit-geometry TikZ/SVG diagrams. It also hosts the AD Ports research reports, showcase, and historical design-overhaul study.
+`next-chapter` builds PDFs and HTML previews from Markdown in this checkout or in another repository. The AD Ports reports and showcase use the same toolkit.
+
+Read [README.md](README.md) for project scope and setup. Read [CONVENTIONS.md](docs/CONVENTIONS.md) before you change the Markdown syntax. Read [HANDOFF.md](HANDOFF.md) for the current work and verification records.
 
 ## Architecture at a Glance
 
@@ -71,23 +73,21 @@ uv run pytest
 ./scripts/build-html.sh --check [--palette default|conservative|ledger-leaf] <doc.md>
 ./qa-pdf.sh [doc.md ...]
 
-# Regenerate & audit the AD Ports report diagrams
-.venv/bin/python scripts/ad_ports/generate_main_diagrams.py
-.venv/bin/python scripts/ad_ports/generate_precursor_diagrams.py
-.venv/bin/python scripts/check_diagram_layout.py
-
 # Run council / wave milestone acceptance tests (non-heavy)
 uv run pytest docs/research/2026-11-pdf-quality/.research/design-overhaul/acceptance/test_council.py -m "not heavy"
 ```
+
+Use the [diagram review procedure](docs/DIAGRAM-LAYOUT.md#tools-and-checks) to regenerate figures and check report placements in a temporary directory.
 
 ## Non-Negotiable Invariants & Rules
 
 1. **Design tokens are a single source of truth:** Never hand-edit `scripts/palette.py`, `pandoc/preview-*.css`, `pandoc/mermaid-config-*.json`, or `% BEGIN GENERATED TOKENS` blocks in `pandoc/*.tex`. Edit `tokens/colors.json`, `tokens/type.json`, or `tokens/layout.json`, then run `.venv/bin/python scripts/gen_tokens.py` and verify `--check`.
 2. **Dual-header macro parity & balanced blocks:** Every LaTeX command/environment emitted by `pandoc/*.lua` must be defined in both `pandoc/pdf-header.tex` and `pandoc/pdf-header-accessible.tex` (checked by `scripts/check_header_macros.py`). Keep every `% NC BLOCK` in `pandoc/header/shared.tex` brace-balanced and avoid 5-line duplication between the two headers.
 3. **No duplicate Lua/shell helper definitions:** Shared Lua helpers belong in `pandoc/nc-common.lua` (no two filters may define the same function name). Shared shell helpers (`require_cmd`, `front_matter_palette`) belong only in `scripts/lib.sh`.
-4. **Toolkit vs. AD Ports boundary:** Keep `build-pdf.sh`, `qa-pdf.sh`, `defaults/`, `pandoc/`, and top-level `scripts/` document-agnostic. Report-specific diagram generators and layouts belong in `scripts/ad_ports/` (or in the document's own repository for external authors).
+4. **Toolkit and report code.** Keep `build-pdf.sh`, `qa-pdf.sh`, `defaults/`, `pandoc/`, and the shared diagram renderer available to all documents. Keep AD Ports diagram sources and layout plans in `scripts/ad_ports/`. Keep external diagram sources in the repository that owns the document.
 5. **Protected baselines & untracked files:**
    - Do **not** alter `docs/research-report-ad-ports*.{md,pdf}`, the archived reader editions in `docs/research/2026-11-pdf-quality/`, or `docs/research/2026-11-pdf-quality/.research/{align-reader,reader-edition,reader-rebuild,council-2026-11/plan-fable.md}` without explicit owner approval (verified by acceptance guards).
+   - Give each AD Ports report build an explicit output path outside the protected locations. Use `--out` to direct diagram generators to the same review directory.
    - Protect unrelated untracked files in the working tree (such as `docs/fab-data-scientist-interview-dossier.{md,pdf}`) — never stage, delete, or commit them.
    - `SOURCE_DATE_EPOCH=1767225600` is used for reproducible builds and snapshot comparisons.
 6. **Two-tier test layout:**

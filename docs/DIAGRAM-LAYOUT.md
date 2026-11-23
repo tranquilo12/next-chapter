@@ -6,7 +6,7 @@ The source lists the nodes and directed edges. The layout puts them on the page.
 
 A `Route` can specify endpoints, intermediate turns, and separate input positions on one heading. [Renderer](../scripts/diagram_layout.py) · [Graph spec](../scripts/diagram_graph.py) · [Main report layouts](../scripts/ad_ports/main_diagram_layouts.py) · [Precursor layouts](../scripts/ad_ports/precursor_diagram_layouts.py)
 
-`Graph.render()` requires an explicit `Layout` (the legacy Graphviz `dot` fallback and `diagram_kit.py` / `text_metrics.py` have been retired).
+`Graph.render()` requires an explicit `Layout`.
 
 ## Align a connector
 
@@ -24,12 +24,7 @@ The 11 main figures and six precursor assets have separate layout plans. The rep
 
 ## Use from another repository
 
-Use the next-chapter checkout for the Python modules. Keep the graph source, generated assets, and Markdown in the repository that owns the document. Run the example from the source directory. Set `TOOLKIT` to the absolute checkout path. Set `PYTHONPATH` to its `scripts` directory.
-
-~~~sh
-TOOLKIT=/absolute/path/to/next-chapter
-PYTHONPATH="$TOOLKIT/scripts" "$TOOLKIT/.venv/bin/python" draw_records.py
-~~~
+Use the next-chapter checkout for the Python modules. Keep the graph source, generated assets, and Markdown in the repository that owns the document.
 
 Save this example as `draw_records.py` in the source directory. The three headings share a baseline. The middle heading has a longer description.
 
@@ -62,6 +57,13 @@ layout = Layout(
 graph.render("records", "Record transfer", layout=layout, output_dir=Path("figures"))
 ~~~
 
+Set `TOOLKIT` to the absolute checkout path. Run the command from the source directory.
+
+~~~sh
+TOOLKIT=/absolute/path/to/next-chapter
+PYTHONPATH="$TOOLKIT/scripts" "$TOOLKIT/.venv/bin/python" draw_records.py
+~~~
+
 Reference the PDF in Markdown. Keep the SVG in the same directory with the same file stem.
 
 ~~~markdown
@@ -74,20 +76,29 @@ Older reports can still use their established working-directory base. [External 
 
 ## Tools and checks
 
-The renderer uses Libertinus font measurements and PGF/TikZ for PDF output. The SVG carries the fonts and the same text and paths. `enumitem` controls the number gutter for the associated story. `needspace` reserves the start of the list.
+The renderer measures the labels with Libertinus. It uses PGF/TikZ for PDF output. The SVG contains the fonts and uses the same text and paths.
 
-For a table that continues across pages, `longtable` supplies the continuation structure and `booktabs` supplies the rules. [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md) · [TikZ positioning](https://tikz.dev/tikz-shapes) · [TikZ matrices](https://tikz.dev/library-matrix) · [enumitem](https://ctan.org/pkg/enumitem) · [needspace](https://ctan.org/pkg/needspace) · [longtable](https://ctan.org/pkg/longtable) · [booktabs](https://ctan.org/pkg/booktabs)
-
-Run the following commands from the toolkit root to regenerate the AD Ports figures (pass `--palette ledger-leaf` to activate the bundled `pandoc/fonts/` faces). Rebuild both reports before checking their placements. Use fresh output directories for external documents. [Build procedure](EXTERNAL-AUTHOR.md#build-from-the-source-directory)
+Run these commands from the toolkit root. The commands put copies of the sources, regenerated figures, and rebuilt reports in a new temporary directory. The two report sources use figure paths relative to that directory.
 
 ~~~sh
-.venv/bin/python scripts/ad_ports/generate_main_diagrams.py
-.venv/bin/python scripts/ad_ports/generate_precursor_diagrams.py
-./build-pdf.sh docs/research-report-ad-ports.md
-./build-pdf.sh docs/research-report-ad-ports-precursor.md
-.venv/bin/python scripts/check_diagram_layout.py \
-  --main-report docs/research-report-ad-ports.pdf \
-  --precursor-report docs/research-report-ad-ports-precursor.pdf
-.venv/bin/python scripts/check_pdf_flow.py \
-  docs/research-report-ad-ports.md docs/research-report-ad-ports.pdf
+(
+  set -eu
+  toolkit="$PWD"
+  run_dir=$(mktemp -d)
+  printf 'Review files: %s\n' "$run_dir"
+  mkdir -p "$run_dir/docs/diagram-assets"
+  cp docs/research-report-ad-ports.md docs/research-report-ad-ports-precursor.md "$run_dir/docs/"
+  cd "$run_dir"
+  export SOURCE_DATE_EPOCH=1767225600
+  "$toolkit/.venv/bin/python" "$toolkit/scripts/ad_ports/generate_main_diagrams.py" --palette default --out docs/diagram-assets
+  "$toolkit/.venv/bin/python" "$toolkit/scripts/ad_ports/generate_precursor_diagrams.py" --palette default --out docs/diagram-assets
+  "$toolkit/build-pdf.sh" --palette default docs/research-report-ad-ports.md main.pdf
+  "$toolkit/build-pdf.sh" --palette default docs/research-report-ad-ports-precursor.md precursor.pdf
+  "$toolkit/.venv/bin/python" "$toolkit/scripts/check_diagram_layout.py" \
+    --assets docs/diagram-assets --main-report main.pdf --precursor-report precursor.pdf
+  "$toolkit/.venv/bin/python" "$toolkit/scripts/check_pdf_flow.py" docs/research-report-ad-ports.md main.pdf
+  "$toolkit/.venv/bin/python" "$toolkit/scripts/check_pdf_flow.py" docs/research-report-ad-ports-precursor.md precursor.pdf
+)
 ~~~
+
+The diagram checker uses the AD Ports inventory. It checks 17 PDF and SVG pairs and their 13 placements in both reports. For a new external diagram, inspect the PDF and SVG at their final sizes. See [Delivery checks](EXTERNAL-AUTHOR.md#check-the-delivered-pdf).
