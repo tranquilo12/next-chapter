@@ -402,6 +402,45 @@
     },
     "art_eeead5": {
       "$value": "#EEEAD5"
+    },
+    "saffron_page": {
+      "$value": "#F7F2E8"
+    },
+    "saffron_tint": {
+      "$value": "#EFE8D8"
+    },
+    "saffron_tintDeep": {
+      "$value": "#E6DEC9"
+    },
+    "saffron_rowShade": {
+      "$value": "#F2ECE0"
+    },
+    "saffron_ink": {
+      "$value": "#121014"
+    },
+    "saffron_muted": {
+      "$value": "#3B373E"
+    },
+    "saffron_primary": {
+      "$value": "#9B0F1B"
+    },
+    "saffron_gold": {
+      "$value": "#E89C19"
+    },
+    "saffron_rule": {
+      "$value": "#D8D2BF"
+    },
+    "saffron_print_headBg": {
+      "$value": {
+        "hex": "#E8E8E8",
+        "gray": "0.91"
+      }
+    },
+    "saffron_print_muted": {
+      "$value": {
+        "hex": "#4A4A4A",
+        "gray": "0.29"
+      }
     }
   },
   "palettes": {
@@ -1010,6 +1049,248 @@
           "$ref": "{inks.ledger_wash_evidence}"
         }
       }
+    },
+    "saffron": {
+      "chrome": {
+        "$description": "Saffron Tufte chrome colors editorial design. The generator writes them as the saffron* colors of both headers.",
+        "primary": {
+          "usage": "text",
+          "$description": "crimson saffron stigma (accents, eyebrows, labels)",
+          "$ref": "{inks.saffron_primary}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "dark": {
+          "usage": "text",
+          "$description": "deep obsidian ink (headings)",
+          "$ref": "{inks.saffron_ink}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "accent": {
+          "usage": "decorative",
+          "$description": "saffron gold rule",
+          "$ref": "{inks.saffron_gold}"
+        },
+        "ink": {
+          "usage": "text",
+          "$description": "body ink",
+          "$ref": "{inks.saffron_ink}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "rule": {
+          "usage": "decorative",
+          "$description": "warm sand hairline rule",
+          "$ref": "{inks.saffron_rule}"
+        },
+        "rowShade": {
+          "usage": "decorative",
+          "$description": "table row shade on warm paper",
+          "$ref": "{inks.saffron_rowShade}"
+        },
+        "headBg": {
+          "usage": "graphic",
+          "$description": "operational table header fill",
+          "$ref": "{inks.saffron_primary}",
+          "on": [
+            "page"
+          ]
+        },
+        "tint": {
+          "usage": "decorative",
+          "$description": "warm parchment callout tint",
+          "$ref": "{inks.saffron_tint}"
+        },
+        "tintDeep": {
+          "usage": "decorative",
+          "$description": "deeper parchment tint",
+          "$ref": "{inks.saffron_tintDeep}"
+        },
+        "muted": {
+          "usage": "text",
+          "$description": "secondary ink (sidenotes, captions, footers)",
+          "$ref": "{inks.saffron_muted}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "page": {
+          "usage": "decorative",
+          "$description": "warm saffron paper",
+          "$ref": "{inks.saffron_page}"
+        },
+        "link": {
+          "usage": "text",
+          "$description": "crimson link ink",
+          "$ref": "{inks.saffron_primary}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
+        "onHead": {
+          "usage": "text",
+          "$description": "paper label on filled table header",
+          "$ref": "{inks.saffron_page}",
+          "on": [
+            "headBg"
+          ]
+        }
+      },
+      "mermaid": {
+        "$description": "Mermaid theme colors (pandoc/mermaid-config-saffron.json).",
+        "nodeFill": {
+          "usage": "decorative",
+          "$description": "primaryColor, mainBkg",
+          "$ref": "{inks.saffron_tint}"
+        },
+        "text": {
+          "usage": "text",
+          "$description": "node, edge and theme text",
+          "$ref": "{inks.saffron_ink}",
+          "on": [
+            "nodeFill",
+            "clusterFill",
+            "tertiaryFill",
+            "edgeLabelFill"
+          ]
+        },
+        "nodeBorder": {
+          "usage": "graphic",
+          "$description": "primaryBorderColor, nodeBorder",
+          "$ref": "{inks.saffron_primary}",
+          "on": [
+            "edgeLabelFill",
+            "nodeFill"
+          ]
+        },
+        "clusterFill": {
+          "usage": "decorative",
+          "$description": "secondaryColor, clusterBkg",
+          "$ref": "{inks.saffron_rowShade}"
+        },
+        "clusterBorder": {
+          "usage": "decorative",
+          "$description": "secondary, tertiary and cluster borders",
+          "$ref": "{inks.saffron_rule}"
+        },
+        "tertiaryFill": {
+          "usage": "decorative",
+          "$description": "tertiaryColor",
+          "$ref": "{inks.saffron_page}"
+        },
+        "line": {
+          "usage": "graphic",
+          "$description": "lines and arrowheads",
+          "$ref": "{inks.saffron_muted}",
+          "on": [
+            "edgeLabelFill",
+            "clusterFill"
+          ]
+        },
+        "title": {
+          "usage": "text",
+          "$description": "titles and cluster labels",
+          "$ref": "{inks.saffron_ink}",
+          "on": [
+            "edgeLabelFill",
+            "clusterFill"
+          ]
+        },
+        "edgeLabelFill": {
+          "usage": "decorative",
+          "$description": "edge label background",
+          "$ref": "{inks.saffron_page}"
+        }
+      },
+      "preview": {
+        "$description": "HTML preview custom properties (pandoc/preview-saffron.css).",
+        "primary": {
+          "usage": "text",
+          "$ref": "{inks.saffron_primary}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "dark": {
+          "usage": "text",
+          "$ref": "{inks.saffron_ink}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "accent": {
+          "usage": "decorative",
+          "$ref": "{inks.saffron_gold}"
+        },
+        "ink": {
+          "usage": "text",
+          "$ref": "{inks.saffron_ink}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "rule": {
+          "usage": "decorative",
+          "$ref": "{inks.saffron_rule}"
+        },
+        "rowshade": {
+          "usage": "decorative",
+          "$ref": "{inks.saffron_rowShade}"
+        },
+        "headbg": {
+          "usage": "graphic",
+          "$ref": "{inks.saffron_primary}",
+          "on": [
+            "page"
+          ]
+        },
+        "tint": {
+          "usage": "decorative",
+          "$ref": "{inks.saffron_tint}"
+        },
+        "muted": {
+          "usage": "text",
+          "$ref": "{inks.saffron_muted}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "page": {
+          "usage": "decorative",
+          "$ref": "{inks.saffron_page}"
+        },
+        "link": {
+          "usage": "text",
+          "$ref": "{inks.saffron_primary}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        }
+      }
     }
   },
   "profiles": {
@@ -1154,6 +1435,97 @@
           "usage": "text",
           "$description": "dark label on the light table head",
           "$ref": "{inks.profiles_print_chrome_ink}",
+          "on": [
+            "headBg"
+          ]
+        }
+      },
+      "saffron": {
+        "$description": "Print profile colors for the saffron Tufte theme (white paper, monochrome ink).",
+        "primary": {
+          "usage": "text",
+          "$ref": "{inks.profiles_print_chrome_primary}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "dark": {
+          "usage": "text",
+          "$ref": "{inks.saffron_ink}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "accent": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_accent}"
+        },
+        "ink": {
+          "usage": "text",
+          "$ref": "{inks.saffron_ink}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "rule": {
+          "usage": "graphic",
+          "$ref": "{inks.profiles_print_chrome_rule}",
+          "on": [
+            "page"
+          ]
+        },
+        "rowShade": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_rowShade}"
+        },
+        "headBg": {
+          "usage": "decorative",
+          "$ref": "{inks.saffron_print_headBg}"
+        },
+        "tint": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_tint}"
+        },
+        "tintDeep": {
+          "usage": "decorative",
+          "$ref": "{inks.profiles_print_chrome_tintDeep}"
+        },
+        "muted": {
+          "usage": "text",
+          "$ref": "{inks.saffron_print_muted}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "page": {
+          "usage": "decorative",
+          "$ref": "{inks.ledger_page}"
+        },
+        "link": {
+          "usage": "text",
+          "$ref": "{inks.ledger_print_link}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "onHead": {
+          "usage": "text",
+          "$ref": "{inks.saffron_ink}",
           "on": [
             "headBg"
           ]

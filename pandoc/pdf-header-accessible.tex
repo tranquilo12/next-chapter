@@ -169,6 +169,38 @@
 \definecolor{ledgerPrintCurrent}{HTML}{4D4D4D}
 \definecolor{ledgerPrintOnHead}{HTML}{1A1A1A}
 % END GENERATED TOKENS
+% Saffron accessible palette tokens.
+% BEGIN GENERATED TOKENS
+\definecolor{saffronPrimary}{HTML}{9B0F1B}
+\definecolor{saffronDark}{HTML}{121014}
+\definecolor{saffronAccent}{HTML}{E89C19}
+\definecolor{saffronInk}{HTML}{121014}
+\definecolor{saffronRule}{HTML}{D8D2BF}
+\definecolor{saffronRowShade}{HTML}{F2ECE0}
+\definecolor{saffronHeadBg}{HTML}{9B0F1B}
+\definecolor{saffronTint}{HTML}{EFE8D8}
+\definecolor{saffronTintDeep}{HTML}{E6DEC9}
+\definecolor{saffronMuted}{HTML}{3B373E}
+\definecolor{saffronPage}{HTML}{F7F2E8}
+\definecolor{saffronLink}{HTML}{9B0F1B}
+\definecolor{saffronOnHead}{HTML}{F7F2E8}
+% END GENERATED TOKENS
+% Saffron accessible print tokens.
+% BEGIN GENERATED TOKENS
+\definecolor{saffronPrintPrimary}{HTML}{333333}
+\definecolor{saffronPrintDark}{HTML}{121014}
+\definecolor{saffronPrintAccent}{HTML}{4D4D4D}
+\definecolor{saffronPrintInk}{HTML}{121014}
+\definecolor{saffronPrintRule}{gray}{0.45}
+\definecolor{saffronPrintRowShade}{gray}{0.95}
+\definecolor{saffronPrintHeadBg}{gray}{0.91}
+\definecolor{saffronPrintTint}{gray}{0.985}
+\definecolor{saffronPrintTintDeep}{gray}{0.96}
+\definecolor{saffronPrintMuted}{gray}{0.29}
+\definecolor{saffronPrintPage}{HTML}{FFFFFF}
+\definecolor{saffronPrintLink}{HTML}{000000}
+\definecolor{saffronPrintOnHead}{HTML}{121014}
+% END GENERATED TOKENS
 
 \newcommand{\ncprofile}{compatibility}
 \newcommand{\ncpalette}{}
@@ -240,10 +272,10 @@
 \makeatletter
 \renewcommand{\section}{\@startsection{section}{1}{\z@}%
   {1.7\baselineskip}{0.7\baselineskip}%
-  {\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection}{\ncserif\LARGE\bfseries}\color{ncDark}}}
+  {\ncifeditorial{\ncdisplay\nctypesection}{\ncserif\LARGE\bfseries}\color{ncDark}}}
 \renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
   {1.15\baselineskip}{0.35\baselineskip}%
-  {\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\large}\bfseries\color{ncDark}}}
+  {\sffamily\ncifeditorial{\nctypelead}{\large}\bfseries\color{ncDark}}}
 \renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}%
   {0.8\baselineskip}{0.25\baselineskip}%
   {\sffamily\normalsize\bfseries\color{ncPrimary}}}
@@ -348,7 +380,7 @@
   \par\addvspace{6pt}\noindent{\sffamily\bfseries\small\color{ncPrimary}#2}%
   \ \ncinlineaside{#1}\par\addvspace{4pt}}
 \newenvironment{ncfigureexplanation}{%
-  \par\addvspace{4pt}\begingroup\small\color{ncMuted}\RaggedRight
+  \par\nopagebreak\addvspace{4pt}\begingroup\small\color{ncMuted}\RaggedRight
 }{\par\endgroup\addvspace{3pt}}
 
 % ---------- Landscape -> upright full-width block (no pdflscape rotation) ----------
@@ -449,4 +481,5 @@
     \ifdefempty{\nccontentsintro}{}{%
       \begin{nccontentsnote}\nccontentsintro\end{nccontentsnote}}%
 % NC INCLUDE contents_tail
+% NC INCLUDE saffron_maketitle
 \AtBeginDocument{\ncapplyledgerlayout}

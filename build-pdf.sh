@@ -28,7 +28,7 @@ Usage: build-pdf.sh [--engine ENGINE] [--profile PROFILE] [--palette NAME] <inpu
 Options:
   --engine ENGINE    tectonic | xelatex | lualatex.
                      Default: auto (prefers tectonic, then xelatex).
-  --palette NAME     nc-default | default | ledger-leaf | conservative.
+  --palette NAME     nc-default | default | ledger-leaf | conservative | saffron.
                      Overrides NC_PALETTE and the document front matter.
   --paper PAPER      a4 | letter.  Overrides the document's front-matter
                      'paper:' key (used by QA to build one source at both
@@ -78,7 +78,7 @@ done
 
 [ ${#POS[@]} -ge 1 ] || usage
 case "$PALETTE_OPT" in
-    ''|default|nc-default|ledger-leaf|conservative) ;;
+    ''|default|nc-default|ledger-leaf|conservative|saffron) ;;
     *) echo "Unknown palette: $PALETTE_OPT" >&2; exit 2 ;;
 esac
 export NC_PALETTE="$PALETTE_OPT"
@@ -271,7 +271,7 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 # The digital (client) profile must not silently ship the wrong typeface or a
 # font-fragmented diagram set, so it enforces the preferred fonts and gs here.
 if [ "$PROFILE" = "digital" ]; then
-    if [ "$EFFECTIVE_PALETTE" != "ledger-leaf" ]; then
+    if [ "$EFFECTIVE_PALETTE" != "ledger-leaf" ] && [ "$EFFECTIVE_PALETTE" != "saffron" ]; then
         font_preflight "$PDF_ENGINE" || exit 1
     fi
     command -v gs >/dev/null 2>&1 || {

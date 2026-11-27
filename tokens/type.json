@@ -152,5 +152,63 @@
       12.5,
       15
     ]
+  },
+  "saffron": {
+    "serif": {
+      "name": "Newsreader Text",
+      "regular": "Newsreader-Text-Regular.ttf",
+      "italic": "Newsreader-Text-Italic.ttf",
+      "bold": "Newsreader-Text-SemiBold.ttf",
+      "boldItalic": "Newsreader-Text-SemiBoldItalic.ttf"
+    },
+    "display": {
+      "name": "Instrument Serif",
+      "regular": "InstrumentSerif-Regular.ttf",
+      "medium": "Newsreader-Display-Medium.ttf"
+    },
+    "sans": {
+      "name": "Libertinus Sans",
+      "regular": "LibertinusSans-Regular.otf",
+      "italic": "LibertinusSans-Italic.otf",
+      "bold": "LibertinusSans-Bold.otf"
+    },
+    "mono": {
+      "name": "JetBrains Mono",
+      "regular": "JetBrainsMono-Regular.ttf"
+    },
+    "steps": {
+      "micro": [
+        7.5,
+        10
+      ],
+      "note": [
+        8.5,
+        11.5
+      ],
+      "body": [
+        10.5,
+        15
+      ],
+      "lead": [
+        12,
+        16
+      ],
+      "section": [
+        18,
+        22
+      ],
+      "part": [
+        24,
+        28
+      ],
+      "title": [
+        34,
+        39
+      ]
+    },
+    "table": [
+      9.2,
+      12.8
+    ]
   }
 }

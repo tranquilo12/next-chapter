@@ -38,8 +38,11 @@
 \expandafter\def\csname nclegacylivestart\endcsname{72.0bp}
 \expandafter\def\csname nclegacyliveend\endcsname{712.8bp}
 % END GENERATED DESIGN TOKENS
+\newcommand{\ncifeditorial}[2]{%
+  \ifdefstring{\ncpalette}{ledger-leaf}{#1}{%
+    \ifdefstring{\ncpalette}{saffron}{#1}{#2}}}
 \AtBeginDocument{%
-  \ifdefstring{\ncpalette}{ledger-leaf}{%
+  \ncifeditorial{%
     \renewcommand{\baselinestretch}{1}%
     \renewcommand{\normalsize}{\nctypebody}%
     \renewcommand{\small}{\nctypenote}%
@@ -55,7 +58,7 @@
   }{}%
 }
 \newcommand{\ncapplyledgerlayout}{%
-  \ifdefstring{\ncpalette}{ledger-leaf}{%
+  \ncifeditorial{%
     \setlength{\oddsidemargin}{\dimexpr\csname nclayouttextstart\endcsname-1in\relax}%
     \setlength{\evensidemargin}{\oddsidemargin}%
     \setlength{\textwidth}{\dimexpr\csname nclayouttextend\endcsname-\csname nclayouttextstart\endcsname\relax}%
@@ -78,6 +81,13 @@
   \renewfontfamily\ncserif{LibertinusSerif-Regular.otf}[Path=\ncfontdir,Scale=1,ItalicFont=LibertinusSerif-Italic.otf,BoldFont=LibertinusSerif-Bold.otf,BoldItalicFont=LibertinusSerif-BoldItalic.otf]%
   \renewfontfamily\ncdisplay{LibertinusSerifDisplay-Regular.otf}[Path=\ncfontdir,Scale=1,AutoFakeBold=2.5]%
   \newfontfamily\ncinitial{LibertinusSerifInitials-Regular.otf}[Path=\ncfontdir,Scale=1]%
+}
+\newcommand{\ncsaffronfonts}{%
+  \setmainfont{Newsreader-Text-Regular.ttf}[Path=\ncfontdir,Scale=1,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Text-SemiBold.ttf,BoldItalicFont=Newsreader-Text-SemiBoldItalic.ttf,Ligatures=TeX]%
+  \setsansfont{LibertinusSans-Regular.otf}[Path=\ncfontdir,Scale=0.92,ItalicFont=LibertinusSans-Italic.otf,BoldFont=LibertinusSans-Bold.otf]%
+  \setmonofont{JetBrainsMono-Regular.ttf}[Path=\ncfontdir,Scale=0.80]%
+  \renewfontfamily\ncserif{Newsreader-Text-Regular.ttf}[Path=\ncfontdir,Scale=1,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Text-SemiBold.ttf,BoldItalicFont=Newsreader-Text-SemiBoldItalic.ttf]%
+  \renewfontfamily\ncdisplay{InstrumentSerif-Regular.ttf}[Path=\ncfontdir,Scale=1.08,ItalicFont=Newsreader-Display-Medium.ttf,BoldFont=Newsreader-Display-Medium.ttf]%
 }
 \IfFontExistsTF{Libertinus Serif}{%
   \newfontfamily\ncserif{Libertinus Serif}%
@@ -138,6 +148,20 @@
       \colorlet{ncLink}{ledgerPrintLink}%
       \colorlet{ncCurrent}{ledgerPrintCurrent}%
       \colorlet{ncOnHead}{ledgerPrintOnHead}%
+    }{\ifdefstring{\ncpalette}{saffron}{%
+      \colorlet{ncPrimary}{saffronPrintPrimary}%
+      \colorlet{ncDark}{saffronPrintDark}%
+      \colorlet{ncAccent}{saffronPrintAccent}%
+      \colorlet{ncInk}{saffronPrintInk}%
+      \colorlet{ncRule}{saffronPrintRule}%
+      \colorlet{ncRowShade}{saffronPrintRowShade}%
+      \colorlet{ncHeadBg}{saffronPrintHeadBg}%
+      \colorlet{ncTint}{saffronPrintTint}%
+      \colorlet{ncTintDeep}{saffronPrintTintDeep}%
+      \colorlet{ncMuted}{saffronPrintMuted}%
+      \colorlet{ncPage}{saffronPrintPage}%
+      \colorlet{ncLink}{saffronPrintLink}%
+      \colorlet{ncOnHead}{saffronPrintOnHead}%
     }{%
       \colorlet{ncPrimary}{printPrimary}%
       \colorlet{ncDark}{printDark}%
@@ -149,7 +173,7 @@
       \colorlet{ncTint}{printTint}%
       \colorlet{ncTintDeep}{printTintDeep}%
       \colorlet{ncMuted}{printMuted}%
-    }%
+    }}%
     \ncapplyprintlinks%
   }{}%
 }
@@ -179,10 +203,15 @@
   \ifdefstring{\ncpalette}{ledger-leaf}{%
     \color{ncInk}\let\default@color\current@color
     \let\XC@default@color\XC@current@color
+  }{}%
+  \ifdefstring{\ncpalette}{saffron}{%
+    \ifdefstring{\ncprofile}{print}{}{\pagecolor{ncPage}}%
+    \color{ncInk}\let\default@color\current@color
+    \let\XC@default@color\XC@current@color
   }{}}
 \makeatother
 \newcommand{\ncapplyledgerlinks}{%
-  \ifdefstring{\ncpalette}{ledger-leaf}{%
+  \ncifeditorial{%
     \hypersetup{linkcolor=ncLink,urlcolor=ncLink,citecolor=ncLink}%
   }{}}
 % NC END print_palette
@@ -299,6 +328,22 @@
     \colorlet{ncTintDeep}{consTintDeep}%
     \colorlet{ncMuted}{consMuted}%
   }{}%
+  \ifdefstring{\ncpalette}{saffron}{%
+    \colorlet{ncPrimary}{saffronPrimary}%
+    \colorlet{ncDark}{saffronDark}%
+    \colorlet{ncAccent}{saffronAccent}%
+    \colorlet{ncInk}{saffronInk}%
+    \colorlet{ncRule}{saffronRule}%
+    \colorlet{ncRowShade}{saffronRowShade}%
+    \colorlet{ncHeadBg}{saffronHeadBg}%
+    \colorlet{ncTint}{saffronTint}%
+    \colorlet{ncTintDeep}{saffronTintDeep}%
+    \colorlet{ncMuted}{saffronMuted}%
+    \colorlet{ncPage}{saffronPage}%
+    \colorlet{ncLink}{saffronLink}%
+    \colorlet{ncOnHead}{saffronOnHead}%
+    \renewcommand{\ncheadlabelcolor}{ncOnHead}%
+  }{}%
 }
 % NC END palette_apply
 % NC BLOCK numeric_column
@@ -378,7 +423,35 @@
 \newcommand{\ncdocnumber}{}
 \newcommand{\ncconfidential}{}
 \newcommand{\nccontact}{}
+\newcommand{\ncsaffronhandouttitle}{%
+  \thispagestyle{plain}%
+  \pagenumbering{arabic}%
+  \begingroup
+  \setlength{\parindent}{0pt}\RaggedRight
+  \ifdefempty{\nceyebrow}{}{%
+    {\ttfamily\fontsize{7.5bp}{10bp}\selectfont\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
+    \vspace{4bp}}%
+  {\color{ncAccent}\rule{\linewidth}{1.6pt}}\par\vspace{10bp}%
+  {\ncdisplay\fontsize{32bp}{36bp}\selectfont\color{ncDark}\thetitle\par}%
+  \ifdefempty{\ncsubtitle}{}{%
+    \vspace{6bp}{\itshape\nctypelead\color{ncMuted}\ncsubtitle\par}}%
+  \vspace{8bp}%
+  {\ttfamily\fontsize{8bp}{11bp}\selectfont\color{ncMuted}%
+    \ifdefempty{\ncauthor}{}{\ncauthor\enspace\textperiodcentered\enspace}%
+    \thedate%
+    \ifdefempty{\ncorganization}{}{\enspace\textperiodcentered\enspace\ncorganization}%
+    \ifdefempty{\nccontact}{}{\par\vspace{2bp}\nccontact}\par}%
+  \vspace{8bp}{\color{ncRule}\rule{\linewidth}{0.6pt}}\par
+  \vspace{10bp}%
+  \endgroup}
 % NC END title_defaults
+% NC BLOCK saffron_maketitle
+\let\ncstandardmaketitle\maketitle
+\renewcommand{\maketitle}{%
+  \ifdefstring{\ncpalette}{saffron}{%
+    \ifncshowcontents\ncstandardmaketitle\else\ncsaffronhandouttitle\fi
+  }{\ncstandardmaketitle}}
+% NC END saffron_maketitle
 % NC BLOCK ledger_thresholds
 % The lane key is real text. The title and body use Ledger inks.
 \newenvironment{nclanekey}[2]{%
@@ -529,6 +602,7 @@
 % NC BLOCK heading_needspace
 \preto{\section}{\needspace{8\baselineskip}}
 \preto{\subsection}{\needspace{4\baselineskip}}
+\AtBeginDocument{\ifdefstring{\ncpalette}{saffron}{\renewcommand{\needspace}[1]{\Needspace{#1}}}{}}
 \raggedbottom
 \widowpenalty=10000
 \clubpenalty=10000
@@ -558,13 +632,13 @@
 \fancyfoot[R]{\sffamily\footnotesize\color{ncMuted}\thepage}
 % NC END footer_right
 % NC INLINE footer_center
-\fancyfoot[C]{\ifdefstring{\ncpalette}{ledger-leaf}{}{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}}
+\fancyfoot[C]{\ncifeditorial{}{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}}
 % NC END footer_center
 % NC INLINE section_font
-\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}
+\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\ifdefstring{\ncpalette}{saffron}{\ncdisplay\fontsize{20bp}{24bp}\selectfont\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}}
 % NC END section_font
 % NC INLINE section_rule
-{\vspace{2pt}{\color{ncAccent}\ncsectionrule}}
+{\vspace{2pt}\ifdefstring{\ncpalette}{saffron}{{\color{ncRule}\titlerule[0.6pt]}}{{\color{ncAccent}\ncsectionrule}}}
 % NC END section_rule
 % NC INLINE fullwidth_bleed
 \nccomputefullbleed

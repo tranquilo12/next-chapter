@@ -24,7 +24,7 @@ local stringify = pandoc.utils.stringify
 local REQUIRED_META = { "title" }
 local ENUMS = {
     paper = { a4 = true, letter = true },
-    palette = { default = true, ["nc-default"] = true, ["ledger-leaf"] = true, conservative = true },
+    palette = { default = true, ["nc-default"] = true, ["ledger-leaf"] = true, conservative = true, saffron = true },
     -- layout= is shared by diagrams (portrait|landscape) and tables
     -- (text|full|landscape|transpose|split|appendix); accept the union.
     layout = {

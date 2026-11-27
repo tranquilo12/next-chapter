@@ -35,7 +35,7 @@ front_matter_palette() {
     rm -f "$template"
     case "$name" in
         ''|default|nc-default) name="default" ;;
-        ledger-leaf|conservative) ;;
+        ledger-leaf|conservative|saffron) ;;
         *) echo "Unknown palette: $name" >&2; return 2 ;;
     esac
     printf '%s\n' "$name"

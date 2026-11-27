@@ -64,5 +64,27 @@
       "text": 253.8
     },
     "letter_height": 792
+  },
+  "saffron": {
+    "text": [
+      72.0,
+      435.6
+    ],
+    "margin": [
+      457.2,
+      579.6
+    ],
+    "live": [
+      72.0,
+      712.8
+    ],
+    "band": 18,
+    "clearance": 12,
+    "centres": {
+      "paper": 306,
+      "full_frame": 325.8,
+      "text": 253.8
+    },
+    "letter_height": 792
   }
 }

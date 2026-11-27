@@ -257,7 +257,7 @@ local function portrait_img(path, max_frac)
         .. "\\ncfullbox{\\adjustbox{width=\\ncfullwidth,"
         .. " totalheight=" .. string.format("%.2f", max_frac) .. "\\textheight,"
         .. " keepaspectratio}{\\ncdiagramgraphic{" .. path .. "}}}"
-        .. "\\par\\endgroup\\addvspace{10pt}"
+        .. "\\par\\endgroup\\nopagebreak\\addvspace{6pt}"
 end
 
 local function landscape_img(path, max_frac)
