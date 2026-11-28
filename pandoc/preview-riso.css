@@ -1,0 +1,221 @@
+/* preview.css — the Next Chapter HTML preview stylesheet.
+ *
+ * A supported SECONDARY artifact (the PDF is primary). It styles the same
+ * semantic AST the PDF build uses — .aside spans, .story-sequence / .gate divs,
+ * native figures and tables, callouts and lane-blocks — more simply than the
+ * PDF, but so that NO content disappears. It is embedded into the standalone
+ * HTML by build-html.sh, so the preview is a single self-contained file.
+ *
+ * Palette mirrors pandoc/pdf-header.tex (Next Chapter default palette). */
+
+:root {
+  --nc-primary: #245A48;   /* paprika red */
+  --nc-dark: #352541;      /* deep chili (headings) */
+  --nc-accent: #EDA77D;    /* saffron */
+  --nc-ink: #352541;       /* body */
+  --nc-rule: #D6CEBE;      /* taupe rule */
+  --nc-rowshade: #F3EDE0;  /* table zebra */
+  --nc-headbg: #245A48;    /* table header */
+  --nc-tint: #EFE9D8;      /* callout tint */
+  --nc-muted: #544562;     /* asides / muted */
+  --measure: 42rem;
+}
+
+html { font-size: 17px; }
+body {
+  color: var(--nc-ink);
+  background: #fff;
+  font-family: "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  line-height: 1.6;
+  margin: 0 auto;
+  max-width: var(--measure);
+  padding: 3rem 1.5rem 6rem;
+}
+
+/* ---- Title block (pandoc standalone header-includes: .title/.subtitle/.author) */
+header#title-block-header { margin-bottom: 2.5rem; }
+h1.title {
+  font-family: "Avant Garde", "Century Gothic", "Trebuchet MS", sans-serif;
+  font-weight: 700;
+  font-size: 2.4rem;
+  line-height: 1.15;
+  color: var(--nc-dark);
+  border-top: 3px solid var(--nc-accent);
+  padding-top: 0.8rem;
+  margin-bottom: 0.4rem;
+}
+p.subtitle {
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--nc-muted);
+  margin-top: 0;
+}
+p.author, p.date { color: var(--nc-muted); font-size: 0.95rem; margin: 0.2rem 0; }
+
+/* ---- Headings ---- */
+h1, h2, h3, h4 {
+  font-family: "Avant Garde", "Century Gothic", "Trebuchet MS", sans-serif;
+  line-height: 1.2;
+}
+h2 {
+  color: var(--nc-dark);
+  font-size: 1.6rem;
+  border-bottom: 2px solid var(--nc-accent);
+  padding-bottom: 0.25rem;
+  margin-top: 2.8rem;
+}
+h3 { color: var(--nc-dark); font-size: 1.22rem; margin-top: 2rem; }
+h3::before {
+  content: "";
+  display: inline-block;
+  width: 3px; height: 0.9em;
+  background: var(--nc-accent);
+  margin-right: 0.5rem;
+  vertical-align: -0.05em;
+}
+h4 { color: var(--nc-primary); font-size: 1.05rem; }
+
+a { color: var(--nc-primary); text-decoration-color: var(--nc-accent); }
+a:hover { color: var(--nc-dark); }
+
+/* ---- Aside (Tufte margin note; inline here since the layout is single-column) */
+.aside {
+  display: block;
+  border-left: 3px solid var(--nc-accent);
+  background: color-mix(in srgb, var(--nc-tint) 40%, #fff);
+  color: var(--nc-muted);
+  font-style: italic;
+  font-size: 0.92rem;
+  padding: 0.5rem 0.9rem;
+  margin: 0.4rem 0 0.8rem;
+}
+/* On a wide viewport, float asides into a real right margin (Tufte-like). */
+@media (min-width: 68rem) {
+  .aside {
+    float: right;
+    clear: right;
+    width: 15rem;
+    margin-right: -17rem;
+    background: none;
+    border-left: none;
+    border-top: 2px solid var(--nc-accent);
+    padding: 0.4rem 0 0;
+  }
+}
+
+.story-sequence > ol { padding-inline-start: 1.95em; }
+.story-sequence > ol > li { padding-inline-start: .3em; margin-block: .45em; }
+.story-sequence > ol > li::marker { color: var(--nc-primary); font-weight: 700; }
+.story-sequence strong { color: var(--nc-dark); }
+
+/* ---- Gate command box ---- */
+.gate {
+  position: relative;
+  background: color-mix(in srgb, var(--nc-tint) 45%, #fff);
+  border-left: 3.5px solid var(--nc-primary);
+  border-radius: 3px;
+  padding: 0.9rem 1rem 0.6rem;
+  margin: 1rem 0;
+}
+.gate::before {
+  content: "GATE";
+  position: absolute;
+  top: 0.4rem; right: 0.7rem;
+  font-family: sans-serif;
+  font-weight: 700;
+  font-size: 0.7rem;
+  color: var(--nc-primary);
+  letter-spacing: 0.05em;
+}
+.gate pre, .gate code { background: none; }
+
+/* ---- Callout / lane-block panels ---- */
+.callout, .lane-block {
+  background: color-mix(in srgb, var(--nc-tint) 35%, #fff);
+  border-left: 4px solid var(--nc-primary);
+  border-radius: 3px;
+  padding: 1rem 1.1rem;
+  margin: 1.2rem 0;
+}
+.callout > *:first-child, .lane-block > *:first-child { margin-top: 0; }
+.callout > *:last-child, .lane-block > *:last-child { margin-bottom: 0; }
+
+/* ---- Figures ---- */
+figure { margin: 1.6rem 0; text-align: center; }
+figure img { max-width: 100%; height: auto; border: 1px solid var(--nc-rule); border-radius: 2px; }
+figure.nc-figure img { border: none; }
+figcaption {
+  color: var(--nc-muted);
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  text-align: left;
+}
+figcaption strong { color: var(--nc-primary); }
+
+/* ---- Tables ---- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.2rem 0;
+  font-size: 0.94rem;
+}
+table caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 700;
+  color: var(--nc-primary);
+  font-family: sans-serif;
+  font-size: 0.92rem;
+  margin-bottom: 0.35rem;
+}
+th {
+  background: var(--nc-headbg);
+  color: #fff;
+  font-family: sans-serif;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+}
+td { padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--nc-rule); }
+tbody tr:nth-child(even) { background: var(--nc-rowshade); }
+/* A wide table scrolls inside its own box; the page never scrolls sideways. */
+.table-scroll { overflow-x: auto; }
+
+/* ---- Code ---- */
+pre {
+  background: #f5f2ec;
+  border-radius: 3px;
+  padding: 0.8rem 1rem;
+  overflow-x: auto;
+  font-size: 0.85rem;
+}
+code { font-family: "DejaVu Sans Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+
+/* ---- Preview banner: this is a preview, the PDF is the deliverable ---- */
+.nc-preview-banner {
+  background: var(--nc-dark);
+  color: #fff;
+  font-family: sans-serif;
+  font-size: 0.8rem;
+  text-align: center;
+  padding: 0.4rem;
+  margin: -3rem -1.5rem 2.5rem;
+}
+
+/* ---- Two-Ink Riso Tufte roles (palettes.riso.preview) ---- */
+:root { --nc-link: #245A48; --nc-page: #F8F4E9; }
+body {
+  background: var(--nc-page);
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+}
+h1.title, h1, h2 {
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+}
+h1.title { color: var(--nc-primary); }
+h2 { border-bottom: 1px solid var(--nc-rule); }
+a { color: var(--nc-link); text-decoration-color: var(--nc-link); }
+a:hover { color: var(--nc-dark); }
+.aside, .gate, .callout, .lane-block { background: var(--nc-tint); }
+@media (min-width: 68rem) { .aside { background: none; border-top: 1px solid var(--nc-rule); } }
+pre { background: var(--nc-tint); }
+code { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; }

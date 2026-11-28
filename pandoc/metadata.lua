@@ -200,7 +200,7 @@ function Meta(meta)
     append_definition(blocks, "ncsubtitle", clean_scalar(meta.subtitle))
     local authors = meta_author_text(meta.author)
     local palette = common.selected_palette(meta)
-    if (palette == "ledger-leaf" or palette == "saffron")
+    if (palette == "ledger-leaf" or palette == "saffron" or palette == "riso")
         and meta.author and pandoc.utils.type(meta.author) == "Inlines" then
         authors = latex_escape(stringify(meta.author))
     end
@@ -274,6 +274,14 @@ function Meta(meta)
         local fontdir = dir .. "/fonts/"
         table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncfontdir{\\detokenize{" .. fontdir .. "}}"))
         table.insert(blocks, pandoc.RawBlock("tex", "\\ncsaffronfonts"))
+    elseif palette == "riso" then
+        local dir = script_dir()
+        if dir:sub(1, 1) ~= "/" then
+            dir = pandoc.system.get_working_directory() .. "/" .. dir
+        end
+        local fontdir = dir .. "/fonts/"
+        table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncfontdir{\\detokenize{" .. fontdir .. "}}"))
+        table.insert(blocks, pandoc.RawBlock("tex", "\\ncrisofonts"))
     end
     -- Paper resolution: an explicit NC_PAPER env override (set by
     -- build-pdf.sh --paper) wins over the front-matter `paper:` key, so QA can

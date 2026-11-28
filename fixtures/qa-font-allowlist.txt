@@ -29,3 +29,8 @@ LatinModernMath
 Dingbats
 # The native diagrams use this OFL face for the check and cross marks in a label.
 NotoSansSymbols2-Regular
+
+# --- Editorial Tufte palettes (saffron / riso) ---
+Newsreader
+InstrumentSerif
+JetBrainsMono

@@ -219,6 +219,38 @@
 \definecolor{saffronPrintLink}{HTML}{000000}
 \definecolor{saffronPrintOnHead}{HTML}{121014}
 % END GENERATED TOKENS
+% Riso Two-Ink Tufte palette (editorial visual identity).
+% BEGIN GENERATED TOKENS
+\definecolor{risoPrimary}{HTML}{245A48}
+\definecolor{risoDark}{HTML}{352541}
+\definecolor{risoAccent}{HTML}{EDA77D}
+\definecolor{risoInk}{HTML}{352541}
+\definecolor{risoRule}{HTML}{D6CEBE}
+\definecolor{risoRowShade}{HTML}{F3EDE0}
+\definecolor{risoHeadBg}{HTML}{245A48}
+\definecolor{risoTint}{HTML}{EFE9D8}
+\definecolor{risoTintDeep}{HTML}{E5DEC9}
+\definecolor{risoMuted}{HTML}{544562}
+\definecolor{risoPage}{HTML}{F8F4E9}
+\definecolor{risoLink}{HTML}{245A48}
+\definecolor{risoOnHead}{HTML}{F8F4E9}
+% END GENERATED TOKENS
+% Riso Two-Ink monochrome print profile.
+% BEGIN GENERATED TOKENS
+\definecolor{risoPrintPrimary}{HTML}{333333}
+\definecolor{risoPrintDark}{HTML}{1A1A1A}
+\definecolor{risoPrintAccent}{HTML}{4D4D4D}
+\definecolor{risoPrintInk}{HTML}{1A1A1A}
+\definecolor{risoPrintRule}{gray}{0.45}
+\definecolor{risoPrintRowShade}{gray}{0.95}
+\definecolor{risoPrintHeadBg}{gray}{0.91}
+\definecolor{risoPrintTint}{gray}{0.985}
+\definecolor{risoPrintTintDeep}{gray}{0.96}
+\definecolor{risoPrintMuted}{gray}{0.29}
+\definecolor{risoPrintPage}{HTML}{FFFFFF}
+\definecolor{risoPrintLink}{HTML}{000000}
+\definecolor{risoPrintOnHead}{HTML}{1A1A1A}
+% END GENERATED TOKENS
 
 % ---------- Context-aware fonts (guarded so it still compiles where absent) ----------
 % Each element class gets its own face so the reader can tell them apart:
@@ -433,7 +465,7 @@
 % (most visibly the top curve of 9).  Give the chip an explicit vertical strut
 % so the background always covers that overshoot, and enough width for 10+.
 \newcommand{\ncsecnum}[1]{%
-  \ifdefstring{\ncpalette}{saffron}{%
+  \nciftufte{%
     {\ttfamily\fontsize{9.5bp}{12bp}\selectfont\color{ncPrimary}#1}%
   }{%
     \begingroup
@@ -450,7 +482,7 @@
 \titlespacing*{\section}{0pt}{1.7\baselineskip}{0.7\baselineskip}
 \AtBeginDocument{\ifdefstring{\ncpalette}{ledger-leaf}{%
   \titlespacing*{\section}{0pt}{0.5\baselineskip}{0.25\baselineskip}%
-}{}\ifdefstring{\ncpalette}{saffron}{%
+}{}\nciftufte{%
   \titlespacing*{\section}{0pt}{1.35\baselineskip}{0.45\baselineskip}%
 }{}}
 % Numberless sections (e.g. "Contents") must NOT inherit the numbered-section
@@ -462,8 +494,8 @@
 \makeatother
 
 \titleformat{\subsection}[hang]
-  {\ifdefstring{\ncpalette}{saffron}{\rmfamily\nctypelead\bfseries\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000}{\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubsection}\bfseries\color{ncDark}}}
-  {}{0em}{\ifdefstring{\ncpalette}{saffron}{}{{\color{ncAccent}\rule[-0.12em]{2.6pt}{1.02em}}\hspace{0.55em}}}
+  {\nciftufte{\rmfamily\nctypelead\bfseries\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000}{\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubsection}\bfseries\color{ncDark}}}
+  {}{0em}{\nciftufte{}{{\color{ncAccent}\rule[-0.12em]{2.6pt}{1.02em}}\hspace{0.55em}}}
 \titlespacing*{\subsection}{0pt}{1.15\baselineskip}{0.35\baselineskip}
 
 \titleformat{\subsubsection}[hang]
@@ -799,7 +831,7 @@
   \tcbset{ncledgercallout/.style={colback=white,colframe=ncRule,colupper=ncInk,
     leftrule=0.8bp,arc=0bp,outer arc=0bp,
     fonttitle=\sffamily\bfseries\nctypenote\color{ncInk}}}%
-}{}\ifdefstring{\ncpalette}{saffron}{%
+}{}\nciftufte{%
   \tcbset{ncledgercallout/.style={colback=ncTint,colframe=ncAccent,colupper=ncInk,
     leftrule=1.8bp,arc=0bp,outer arc=0bp,
     fonttitle=\ttfamily\nctypemicro\color{ncPrimary}}}%
@@ -885,9 +917,9 @@
 % when a table carries no explicit variant attribute.
 \newcommand{\nctablevariant}{editorial}
 % Operational header cell: white bold-sans on the filled header band.
-\newcommand{\ncheadcell}[1]{\textcolor{\ncheadlabelcolor}{\ifdefstring{\ncpalette}{saffron}{\ttfamily\nctypemicro\MakeUppercase{#1}}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}}
+\newcommand{\ncheadcell}[1]{\textcolor{\ncheadlabelcolor}{\nciftufte{\ttfamily\nctypemicro\MakeUppercase{#1}}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}}
 % Editorial header cell: dark bold-sans label, no fill behind it.
-\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\ifdefstring{\ncpalette}{saffron}{\ttfamily\nctypemicro\MakeUppercase{#1}}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}}
+\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\nciftufte{\ttfamily\nctypemicro\MakeUppercase{#1}}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}}
 % Lining/tabular figures for table numeric columns (body uses oldstyle).
 \newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
 

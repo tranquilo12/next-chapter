@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
         --palette) [ $# -ge 2 ] || exit 2; PALETTE_OPT="$2"; shift 2 ;;
         --palette=*) PALETTE_OPT="${1#*=}"; shift ;;
         -h|--help)
-            echo "Usage: build-html.sh [--check] [--palette default|nc-default|ledger-leaf|conservative|saffron] <input.md> [output.html] [asset-dir]" >&2
+            echo "Usage: build-html.sh [--check] [--palette default|nc-default|ledger-leaf|conservative|saffron|riso] <input.md> [output.html] [asset-dir]" >&2
             exit 2 ;;
         --) shift; while [ $# -gt 0 ]; do POS+=("$1"); shift; done ;;
         -*) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -43,7 +43,7 @@ done
 
 [ ${#POS[@]} -ge 1 ] || { echo "Usage: build-html.sh [--check] <input.md> [output.html] [asset-dir]" >&2; exit 2; }
 case "$PALETTE_OPT" in
-    ''|default|nc-default|ledger-leaf|conservative|saffron) ;;
+    ''|default|nc-default|ledger-leaf|conservative|saffron|riso) ;;
     *) echo "Unknown palette: $PALETTE_OPT" >&2; exit 2 ;;
 esac
 export NC_PALETTE="$PALETTE_OPT"

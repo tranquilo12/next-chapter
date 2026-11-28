@@ -1,0 +1,36 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "background": "transparent",
+    "fontFamily": "'Libertinus Sans', 'TeX Gyre Heros', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+    "fontSize": "17px",
+    "primaryColor": "#EFE9D8",
+    "primaryTextColor": "#352541",
+    "primaryBorderColor": "#245A48",
+    "secondaryColor": "#F3EDE0",
+    "secondaryTextColor": "#352541",
+    "secondaryBorderColor": "#D6CEBE",
+    "tertiaryColor": "#F8F4E9",
+    "tertiaryTextColor": "#352541",
+    "tertiaryBorderColor": "#D6CEBE",
+    "lineColor": "#544562",
+    "textColor": "#352541",
+    "mainBkg": "#EFE9D8",
+    "nodeBorder": "#245A48",
+    "clusterBkg": "#F3EDE0",
+    "clusterBorder": "#D6CEBE",
+    "titleColor": "#352541",
+    "edgeLabelBackground": "#F8F4E9",
+    "arrowheadColor": "#544562"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "htmlLabels": true,
+    "useMaxWidth": false,
+    "diagramPadding": 14,
+    "padding": 14,
+    "nodeSpacing": 55,
+    "rankSpacing": 62
+  },
+  "themeCSS": ".node rect,.node polygon,.node circle,.node ellipse,.node path{stroke-width:1.9px;} .cluster rect{stroke-width:1.5px;rx:8px;ry:8px;} .cluster-label .nodeLabel,.cluster-label text,.cluster span{fill:#352541 !important;color:#352541 !important;font-weight:700;} .edgeLabel,.edgeLabel p,.edgeLabel span{color:#352541 !important;background-color:#F8F4E9 !important;} .flowchart-link{stroke:#544562 !important;stroke-width:2.2px;} .marker,.arrowMarkerPath{fill:#544562 !important;stroke:#544562 !important;} .nodeLabel,.node .label{color:#352541;font-weight:600;}"
+}

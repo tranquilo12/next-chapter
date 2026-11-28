@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOKENS = ROOT / "tokens/colors.json"
 BEGIN, END = "% BEGIN GENERATED TOKENS", "% END GENERATED TOKENS"
 USAGES = ("text", "graphic", "decorative")
-PALETTES = ("default", "conservative", "ledger-leaf", "saffron")
+PALETTES = ("default", "conservative", "ledger-leaf", "saffron", "riso")
 
 # The content of each marked block, in file order: (token group path, LaTeX name prefix,
 # write the token description as a comment).
@@ -58,6 +58,8 @@ HEADER_BLOCKS = {
         (("profiles", "print", "ledger"), "ledgerPrint", False),
         (("palettes", "saffron", "chrome"), "saffron", False),
         (("profiles", "print", "saffron"), "saffronPrint", False),
+        (("palettes", "riso", "chrome"), "riso", False),
+        (("profiles", "print", "riso"), "risoPrint", False),
     ],
     "pandoc/pdf-header-accessible.tex": [
         (("palettes", "default", "chrome"), "nc", False),
@@ -70,6 +72,8 @@ HEADER_BLOCKS = {
         (("profiles", "print", "ledger"), "ledgerPrint", False),
         (("palettes", "saffron", "chrome"), "saffron", False),
         (("profiles", "print", "saffron"), "saffronPrint", False),
+        (("palettes", "riso", "chrome"), "riso", False),
+        (("profiles", "print", "riso"), "risoPrint", False),
     ],
 }
 
@@ -350,6 +354,27 @@ pre { background: var(--nc-tint); }
 code { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
 '''
 
+PREVIEW_RISO_TAIL = r'''
+/* ---- Two-Ink Riso Tufte roles (palettes.riso.preview) ---- */
+:root { --nc-link: {{link}}; --nc-page: {{page}}; }
+body {
+  background: var(--nc-page);
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+}
+h1.title, h1, h2 {
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+}
+h1.title { color: var(--nc-primary); }
+h2 { border-bottom: 1px solid var(--nc-rule); }
+a { color: var(--nc-link); text-decoration-color: var(--nc-link); }
+a:hover { color: var(--nc-dark); }
+.aside, .gate, .callout, .lane-block { background: var(--nc-tint); }
+@media (min-width: 68rem) { .aside { background: none; border-top: 1px solid var(--nc-rule); } }
+pre { background: var(--nc-tint); }
+code { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+'''
+
 
 class TokenError(Exception):
     pass
@@ -523,6 +548,8 @@ def outputs(data):
             text += fill(PREVIEW_LEDGER_TAIL, values, f"{palette} preview style sheet")
         elif palette == "saffron":
             text += fill(PREVIEW_SAFFRON_TAIL, values, f"{palette} preview style sheet")
+        elif palette == "riso":
+            text += fill(PREVIEW_RISO_TAIL, values, f"{palette} preview style sheet")
         out[f"pandoc/preview-{palette}.css"] = text
     out["pandoc/mermaid-config.json"] = out["pandoc/mermaid-config-default.json"]
     out["pandoc/preview.css"] = out["pandoc/preview-default.css"]

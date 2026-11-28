@@ -27,7 +27,7 @@ def test_generated_tokens_are_in_sync(repo: Path, python: Path) -> None:
         cwd=repo, capture_output=True, text=True, check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "14 of 14 outputs agree" in result.stdout
+    assert "16 of 16 outputs agree" in result.stdout
 
 
 def test_conservative_palette_uses_slate_blue_for_html_and_mermaid(repo: Path) -> None:
@@ -121,6 +121,7 @@ def test_shell_library_owns_shared_functions(repo: Path) -> None:
         ("conservative", "fixtures/story-long.md", "--nc-primary: #3A5A7A;"),
         ("default", "fixtures/story-long.md", "--nc-primary: #A63A1E;"),
         ("saffron", "fixtures/story-long.md", "--nc-primary: #9B0F1B;"),
+        ("riso", "fixtures/story-long.md", "--nc-primary: #245A48;"),
     ],
 )
 def test_build_html_supports_all_palettes_on_cli(

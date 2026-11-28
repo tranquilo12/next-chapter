@@ -38,9 +38,12 @@
 \expandafter\def\csname nclegacylivestart\endcsname{72.0bp}
 \expandafter\def\csname nclegacyliveend\endcsname{712.8bp}
 % END GENERATED DESIGN TOKENS
+\newcommand{\nciftufte}[2]{%
+  \ifdefstring{\ncpalette}{saffron}{#1}{%
+    \ifdefstring{\ncpalette}{riso}{#1}{#2}}}
 \newcommand{\ncifeditorial}[2]{%
   \ifdefstring{\ncpalette}{ledger-leaf}{#1}{%
-    \ifdefstring{\ncpalette}{saffron}{#1}{#2}}}
+    \nciftufte{#1}{#2}}}
 \AtBeginDocument{%
   \ncifeditorial{%
     \renewcommand{\baselinestretch}{1}%
@@ -88,6 +91,13 @@
   \setmonofont{JetBrainsMono-Regular.ttf}[Path=\ncfontdir,Scale=0.80]%
   \renewfontfamily\ncserif{Newsreader-Text-Regular.ttf}[Path=\ncfontdir,Scale=1,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Text-SemiBold.ttf,BoldItalicFont=Newsreader-Text-SemiBoldItalic.ttf]%
   \renewfontfamily\ncdisplay{InstrumentSerif-Regular.ttf}[Path=\ncfontdir,Scale=1.08,ItalicFont=Newsreader-Display-Medium.ttf,BoldFont=Newsreader-Display-Medium.ttf]%
+}
+\newcommand{\ncrisofonts}{%
+  \setmainfont{Newsreader-Text-Regular.ttf}[Path=\ncfontdir,Scale=1,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Text-SemiBold.ttf,BoldItalicFont=Newsreader-Text-SemiBoldItalic.ttf,Ligatures=TeX]%
+  \setsansfont{LibertinusSans-Regular.otf}[Path=\ncfontdir,Scale=0.92,ItalicFont=LibertinusSans-Italic.otf,BoldFont=LibertinusSans-Bold.otf]%
+  \setmonofont{JetBrainsMono-Regular.ttf}[Path=\ncfontdir,Scale=0.80]%
+  \renewfontfamily\ncserif{Newsreader-Text-Regular.ttf}[Path=\ncfontdir,Scale=1,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Text-SemiBold.ttf,BoldItalicFont=Newsreader-Text-SemiBoldItalic.ttf]%
+  \renewfontfamily\ncdisplay{Newsreader-Display-Medium.ttf}[Path=\ncfontdir,Scale=1.02,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Display-Medium.ttf]%
 }
 \IfFontExistsTF{Libertinus Serif}{%
   \newfontfamily\ncserif{Libertinus Serif}%
@@ -162,6 +172,20 @@
       \colorlet{ncPage}{saffronPrintPage}%
       \colorlet{ncLink}{saffronPrintLink}%
       \colorlet{ncOnHead}{saffronPrintOnHead}%
+    }{\ifdefstring{\ncpalette}{riso}{%
+      \colorlet{ncPrimary}{risoPrintPrimary}%
+      \colorlet{ncDark}{risoPrintDark}%
+      \colorlet{ncAccent}{risoPrintAccent}%
+      \colorlet{ncInk}{risoPrintInk}%
+      \colorlet{ncRule}{risoPrintRule}%
+      \colorlet{ncRowShade}{risoPrintRowShade}%
+      \colorlet{ncHeadBg}{risoPrintHeadBg}%
+      \colorlet{ncTint}{risoPrintTint}%
+      \colorlet{ncTintDeep}{risoPrintTintDeep}%
+      \colorlet{ncMuted}{risoPrintMuted}%
+      \colorlet{ncPage}{risoPrintPage}%
+      \colorlet{ncLink}{risoPrintLink}%
+      \colorlet{ncOnHead}{risoPrintOnHead}%
     }{%
       \colorlet{ncPrimary}{printPrimary}%
       \colorlet{ncDark}{printDark}%
@@ -173,7 +197,7 @@
       \colorlet{ncTint}{printTint}%
       \colorlet{ncTintDeep}{printTintDeep}%
       \colorlet{ncMuted}{printMuted}%
-    }}%
+    }}}%
     \ncapplyprintlinks%
   }{}%
 }
@@ -204,7 +228,7 @@
     \color{ncInk}\let\default@color\current@color
     \let\XC@default@color\XC@current@color
   }{}%
-  \ifdefstring{\ncpalette}{saffron}{%
+  \nciftufte{%
     \ifdefstring{\ncprofile}{print}{}{\pagecolor{ncPage}}%
     \color{ncInk}\let\default@color\current@color
     \let\XC@default@color\XC@current@color
@@ -344,6 +368,22 @@
     \colorlet{ncOnHead}{saffronOnHead}%
     \renewcommand{\ncheadlabelcolor}{ncOnHead}%
   }{}%
+  \ifdefstring{\ncpalette}{riso}{%
+    \colorlet{ncPrimary}{risoPrimary}%
+    \colorlet{ncDark}{risoDark}%
+    \colorlet{ncAccent}{risoAccent}%
+    \colorlet{ncInk}{risoInk}%
+    \colorlet{ncRule}{risoRule}%
+    \colorlet{ncRowShade}{risoRowShade}%
+    \colorlet{ncHeadBg}{risoHeadBg}%
+    \colorlet{ncTint}{risoTint}%
+    \colorlet{ncTintDeep}{risoTintDeep}%
+    \colorlet{ncMuted}{risoMuted}%
+    \colorlet{ncPage}{risoPage}%
+    \colorlet{ncLink}{risoLink}%
+    \colorlet{ncOnHead}{risoOnHead}%
+    \renewcommand{\ncheadlabelcolor}{ncOnHead}%
+  }{}%
 }
 % NC END palette_apply
 % NC BLOCK numeric_column
@@ -432,7 +472,7 @@
     {\ttfamily\fontsize{7.5bp}{10bp}\selectfont\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
     \vspace{4bp}}%
   {\color{ncAccent}\rule{\linewidth}{1.6pt}}\par\vspace{10bp}%
-  {\ncdisplay\fontsize{32bp}{36bp}\selectfont\color{ncDark}\thetitle\par}%
+  {\ncdisplay\fontsize{32bp}{36bp}\selectfont\ifdefstring{\ncpalette}{riso}{\color{ncPrimary}}{\color{ncDark}}\thetitle\par}%
   \ifdefempty{\ncsubtitle}{}{%
     \vspace{6bp}{\itshape\nctypelead\color{ncMuted}\ncsubtitle\par}}%
   \vspace{8bp}%
@@ -448,7 +488,7 @@
 % NC BLOCK saffron_maketitle
 \let\ncstandardmaketitle\maketitle
 \renewcommand{\maketitle}{%
-  \ifdefstring{\ncpalette}{saffron}{%
+  \nciftufte{%
     \ifncshowcontents\ncstandardmaketitle\else\ncsaffronhandouttitle\fi
   }{\ncstandardmaketitle}}
 % NC END saffron_maketitle
@@ -602,7 +642,7 @@
 % NC BLOCK heading_needspace
 \preto{\section}{\needspace{8\baselineskip}}
 \preto{\subsection}{\needspace{4\baselineskip}}
-\AtBeginDocument{\ifdefstring{\ncpalette}{saffron}{\renewcommand{\needspace}[1]{\Needspace{#1}}}{}}
+\AtBeginDocument{\nciftufte{\renewcommand{\needspace}[1]{\Needspace{#1}}}{}}
 \raggedbottom
 \widowpenalty=10000
 \clubpenalty=10000
@@ -635,10 +675,10 @@
 \fancyfoot[C]{\ncifeditorial{}{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}}
 % NC END footer_center
 % NC INLINE section_font
-\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\ifdefstring{\ncpalette}{saffron}{\ncdisplay\fontsize{20bp}{24bp}\selectfont\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}}
+\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\nciftufte{\ncdisplay\fontsize{20bp}{24bp}\selectfont\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}}
 % NC END section_font
 % NC INLINE section_rule
-{\vspace{2pt}\ifdefstring{\ncpalette}{saffron}{{\color{ncRule}\titlerule[0.6pt]}}{{\color{ncAccent}\ncsectionrule}}}
+{\vspace{2pt}\nciftufte{{\color{ncRule}\titlerule[0.6pt]}}{{\color{ncAccent}\ncsectionrule}}}
 % NC END section_rule
 % NC INLINE fullwidth_bleed
 \nccomputefullbleed
