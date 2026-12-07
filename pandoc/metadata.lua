@@ -299,6 +299,17 @@ function Meta(meta)
         table.insert(blocks, pandoc.RawBlock("tex", "\\ncshowcontentsfalse"))
     end
 
+    -- Reader is an opt-in overlay for the two editorial palettes. The tagged
+    -- header retains its own layout and does not load this untagged overlay.
+    local edition = (clean_scalar(meta.edition) or ""):lower():gsub("%s", "")
+    if edition == "reader" and profile ~= "accessible"
+        and (palette == "riso" or palette == "saffron") then
+        local path = script_dir() .. "/reader-edition.tex"
+        local file = assert(io.open(path, "r"), "metadata.lua: unable to read " .. path)
+        table.insert(blocks, pandoc.RawBlock("tex", file:read("*a")))
+        file:close()
+    end
+
     local existing = meta["header-includes"]
     if existing then
         local out = {}

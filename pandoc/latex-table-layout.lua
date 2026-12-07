@@ -1065,10 +1065,14 @@ return { { Pandoc = function(doc)
                 for _, block in ipairs(toc_pre) do out[#out + 1] = block end
                 out[#out + 1] = pandoc.RawBlock("latex",
                     "\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
+                local toc_post_index = 1
                 for _, block in ipairs(lead) do
                     out[#out + 1] = block
-                    if block.t == "Header" then
-                        for _, tb in ipairs(toc_post) do out[#out + 1] = tb end
+                    local desc = block.t == "Header" and block.level <= 2
+                        and block.attributes and block.attributes.desc
+                    if desc and desc ~= "" then
+                        out[#out + 1] = toc_post[toc_post_index]
+                        toc_post_index = toc_post_index + 1
                     end
                 end
                 if heading then out[#out + 1] = heading end

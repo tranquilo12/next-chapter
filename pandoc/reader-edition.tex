@@ -1,0 +1,97 @@
+% Optional untagged reader edition. Loaded after the production header and
+% metadata, only for the riso and saffron palettes.
+\renewcommand{\ncapplyledgerlayout}{%
+  \setlength{\oddsidemargin}{\dimexpr(\paperwidth-510bp)/2-1in\relax}%
+  \setlength{\evensidemargin}{\oddsidemargin}%
+  \setlength{\textwidth}{358bp}%
+  \setlength{\columnwidth}{\textwidth}%
+  \setlength{\linewidth}{\textwidth}%
+  \setlength{\hsize}{\textwidth}%
+  \setlength{\marginparsep}{20bp}%
+  \setlength{\marginparwidth}{132bp}%
+  \setlength{\ncfullwidth}{510bp}%
+}
+\renewcommand{\aside}[1]{%
+  \marginnote{\RaggedRight\rmfamily\upshape\fontsize{9.5bp}{12.5bp}\selectfont\color{ncMuted}%
+    \begingroup\hypersetup{linkcolor=ncMuted,urlcolor=ncMuted}#1\endgroup}}
+\renewcommand{\ncfiguretitle}[1]{%
+  \par\addvspace{6pt}\noindent
+  {\rmfamily\bfseries\fontsize{10.5bp}{14bp}\selectfont\color{ncPrimary}#1}\par\addvspace{4pt}}
+\renewcommand{\ncfiguretitlewithnote}[2]{%
+  \par\addvspace{6pt}\noindent
+  \marginnote{\RaggedRight\rmfamily\upshape\fontsize{9.5bp}{12.5bp}\selectfont\color{ncMuted}#1}%
+  {\rmfamily\bfseries\fontsize{10.5bp}{14bp}\selectfont\color{ncPrimary}#2}\par\addvspace{4pt}}
+\renewcommand{\ncheadcell}[1]{\textcolor{\ncheadlabelcolor}{\rmfamily\bfseries\fontsize{9.5bp}{12bp}\selectfont #1}}
+\renewcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\rmfamily\bfseries\fontsize{9.5bp}{12bp}\selectfont #1}}
+\titleformat{\section}[hang]
+  {\ncdisplay\fontsize{24bp}{28bp}\selectfont\color{ncDark}\RaggedRight}
+  {\rmfamily\fontsize{14bp}{18bp}\selectfont\color{ncPrimary}\thesection}{0.6em}{}
+\titleformat{name=\section,numberless}[hang]
+  {\ncdisplay\fontsize{24bp}{28bp}\selectfont\color{ncDark}\RaggedRight}{}{0pt}{}
+\titleformat{\subsection}[hang]
+  {\rmfamily\bfseries\fontsize{14.5bp}{18bp}\selectfont\color{ncDark}\RaggedRight}{}{0pt}{}
+\titleformat{\subsubsection}[hang]
+  {\rmfamily\bfseries\fontsize{11.5bp}{15.5bp}\selectfont\color{ncDark}\RaggedRight}{}{0pt}{}
+\titlecontents{section}[2em]
+  {\addvspace{3bp}\rmfamily\fontsize{11bp}{15bp}\selectfont}
+  {\contentslabel{2em}}{\hspace*{-2em}}
+  {\hfill\enspace\contentspage}
+\renewcommand{\nctocpart}[1]{%
+  \addvspace{9bp}\nopagebreak{\rmfamily\bfseries\fontsize{11bp}{15bp}\selectfont\color{ncPrimary}#1\par}\nobreak}
+\renewcommand{\nctocdescline}[1]{%
+  \nopagebreak{\leftskip=2em\rightskip=2em\rmfamily\fontsize{11bp}{15bp}\selectfont\color{ncMuted}#1\par}}
+\makeatletter
+\renewcommand{\maketitle}{%
+  \thispagestyle{plain}%
+  \begingroup\setlength{\parindent}{0pt}\RaggedRight
+  \ifdefempty{\nceyebrow}{}{{\rmfamily\fontsize{11bp}{15bp}\selectfont\color{ncPrimary}\nceyebrow\par}\vspace{5bp}}%
+  {\ncdisplay\fontsize{32bp}{37bp}\selectfont\color{ncDark}\thetitle\par}%
+  \ifdefempty{\ncsubtitle}{}{\vspace{5bp}{\rmfamily\fontsize{14bp}{18bp}\selectfont\color{ncMuted}\ncsubtitle\par}}%
+  \ifdefempty{\ncauthor}{}{\vspace{5bp}{\rmfamily\fontsize{11bp}{15bp}\selectfont\ncauthor\par}}%
+  \ifdefempty{\ncorganization}{}{{\rmfamily\fontsize{11bp}{15bp}\selectfont\ncorganization\par}}%
+  \ifdefempty{\ncdocnumber}{}{{\rmfamily\fontsize{11bp}{15bp}\selectfont\ncdocnumber\par}}%
+  \ifdefempty{\ncconfidential}{}{{\rmfamily\fontsize{11bp}{15bp}\selectfont\ncconfidential\par}}%
+  \ifdefempty{\nccontact}{}{{\rmfamily\fontsize{11bp}{15bp}\selectfont\nccontact\par}}%
+  \ifdefempty{\thedate}{}{{\rmfamily\fontsize{11bp}{15bp}\selectfont\thedate\par}}%
+  \ifncshowcontents
+    \vspace{16bp}\hypertarget{nccontents}{}%
+    {\ncdisplay\fontsize{24bp}{28bp}\selectfont\color{ncDark}Contents\par}%
+    \ifdefempty{\nccontentsintro}{}{\vspace{4bp}{\rmfamily\fontsize{11bp}{15bp}\selectfont\color{ncInk}\nccontentsintro\par}}%
+    \vspace{4bp}\@starttoc{toc}%
+  \fi
+  \endgroup\par\addvspace{16bp}%
+}
+\makeatother
+% Keep the same furniture on pages that contain a landscape table or figure.
+\renewenvironment{nclandscapepage}{%
+  \newgeometry{left=0.75in,right=0.75in,top=0.7in,bottom=0.8in,
+    headheight=15pt,headsep=14pt,footskip=28pt,marginparsep=0pt,marginparwidth=0pt}%
+  \begin{landscape}\thispagestyle{empty}%
+  \setlength{\parindent}{0pt}\setlength{\parskip}{0.45em}\RaggedRight
+  \let\aside\ncinlineaside
+}{%
+  \par\vspace*{\fill}\noindent{\rmfamily\fontsize{9.5bp}{12bp}\selectfont\color{ncMuted}%
+    \ncfooter\nccontentsreturn\hfill\thepage}\par
+  \end{landscape}%
+}
+\renewcommand{\nccontentsreturn}{%
+  \ifncshowcontents\enspace\hyperlink{nccontents}{\underline{Contents}}\fi}
+\AtBeginDocument{%
+  \colorlet{ncInk}{saffronInk}%
+  \colorlet{ncDark}{saffronInk}%
+  \color{ncInk}%
+  \renewcommand{\normalsize}{\fontsize{11.25bp}{15.75bp}\selectfont}%
+  \renewcommand{\footnotesize}{\fontsize{10bp}{13.5bp}\selectfont}%
+  \normalsize
+  \titlespacing*{\section}{0pt}{19bp}{9bp}%
+  \titlespacing*{\subsection}{0pt}{15bp}{5bp}%
+  \titlespacing*{\subsubsection}{0pt}{11bp}{4bp}%
+  \fancyhf{}%
+  \fancyfoot[L]{\rmfamily\fontsize{9.5bp}{12bp}\selectfont\color{ncMuted}\ncfooter\nccontentsreturn}%
+  \fancyfoot[R]{\rmfamily\fontsize{9.5bp}{12bp}\selectfont\color{ncMuted}\thepage}%
+  \fancypagestyle{plain}{\fancyhf{}%
+    \fancyfoot[L]{\rmfamily\fontsize{9.5bp}{12bp}\selectfont\color{ncMuted}\ncfooter\nccontentsreturn}%
+    \fancyfoot[R]{\rmfamily\fontsize{9.5bp}{12bp}\selectfont\color{ncMuted}\thepage}%
+    \renewcommand{\headrulewidth}{0pt}}%
+  \ncapplyledgerlayout
+}

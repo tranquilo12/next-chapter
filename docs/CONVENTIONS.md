@@ -105,6 +105,10 @@ Rules:
 
 ## 3. Sections and headings
 
+### Reader edition
+
+Set `edition: reader` with `palette: riso` or `palette: saffron` for the untagged PDF profiles. The title and generated contents share the first page when space permits. A long contents list continues on the next page. Use `contentsintro` for an optional short deck and `footer` for a short running title. Set `contents: false` to omit the contents. The accessible profile keeps its tagged layout.
+
 ### Ledger & Leaf art
 
 Set `palette: ledger-leaf` to select the look. Set `art: full` to show art. Set `art: none` to omit it. The key also accepts `marks`.
