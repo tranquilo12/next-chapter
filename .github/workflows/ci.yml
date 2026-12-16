@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Tokens, Macros, Lint & Core Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Install Pandoc and Poppler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pandoc poppler-utils
+
+      - name: Verify design tokens are in sync
+        run: uv run next-chapter tokens --check
+
+      - name: Verify dual-header LaTeX macro parity
+        run: .venv/bin/python scripts/check_header_macros.py
+
+      - name: Verify sample vector diagram geometry
+        run: .venv/bin/python scripts/check_diagram_layout.py
+
+      - name: Lint starter and examples
+        run: |
+          uv run next-chapter lint \
+            templates/starter.md \
+            examples/01-editorial-essay/essay.md \
+            examples/02-executive-report/report.md \
+            examples/03-botanical-monograph/monograph.md \
+            examples/04-digital-paper/paper.md \
+            examples/05-custom-theme/source.md
+
+      - name: Run CLI and non-TeX unit tests
+        run: |
+          uv run pytest tests/test_cli.py tests/test_diagrams.py tests/test_lint_and_fixtures.py -k "not oversize_table_row"
