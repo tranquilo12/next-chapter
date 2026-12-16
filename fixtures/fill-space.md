@@ -201,7 +201,7 @@ Filler line 28 of the full page: one short sentence of plain text.
 ::: {.pagebreak}
 :::
 
-![A procurement, finance, and evidence loop.](../docs/diagram-assets/main-procurement-loop.pdf){#fig-fill alt="A procurement, finance, and evidence loop from operational need to a routed decision packet." layout="landscape" maxh="0.74"}
+![An author-to-delivery verification loop.](diagram-assets/publishing-loop.pdf){#fig-fill alt="An author-to-delivery verification loop routing QA feedback back to Markdown source." layout="landscape" maxh="0.74"}
 
 Filler line 1 of the step 72 page: one short sentence of plain text.
 

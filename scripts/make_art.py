@@ -2,7 +2,7 @@
 """Draw the Ledger & Leaf art of next-chapter (step P-16): plates, sprigs, tailpiece and legend marks.
 
 Every item is original vector drawing, made by the method of
-docs/research/2026-11-pdf-quality/.research/design-overhaul/plates/make_cardamom.py:
+The cardamom plate uses a deterministic botanical generator:
 standard-library SVG, then rsvg-convert to PDF. The script uses no Florilegium code, path or
 picture, and no raster image. One drawing unit equals one point, so a page of 122 x 288 units
 is a PDF page of 122 x 288 pt.

@@ -1,4 +1,4 @@
-"""Diagram layout engine and AD Ports generator tests."""
+"""Diagram layout engine and sample generator tests."""
 from __future__ import annotations
 
 import os
@@ -30,21 +30,21 @@ def test_diagram_layout_checker_passes(repo: Path, python: Path) -> None:
     assert "0 assets with issues" in result.stdout
 
 
-def test_ad_ports_precursor_generator_honors_palette_cli_flag(
+def test_sample_diagram_generator_honors_palette_cli_flag(
     repo: Path, python: Path, tmp_path: Path
 ) -> None:
     env = dict(os.environ, SOURCE_DATE_EPOCH="1767225600")
     env.pop("NC_PALETTE", None)
     result = subprocess.run(
-        [str(python), str(repo / "scripts/ad_ports/generate_precursor_diagrams.py"),
+        [str(python), str(repo / "scripts/generate_sample_diagrams.py"),
          "--palette", "ledger-leaf", "--out", str(tmp_path)],
         cwd=repo, env=env, capture_output=True, text=True, check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    pdfs = sorted(tmp_path.glob("precursor-*.pdf"))
-    svgs = sorted(tmp_path.glob("precursor-*.svg"))
-    assert len(pdfs) == 6 and len(svgs) == 6
-    # Verify ledger-leaf font bundle was actually activated by --palette alone (without NC_PALETTE env)
+    pdfs = sorted(tmp_path.glob("*.pdf"))
+    svgs = sorted(tmp_path.glob("*.svg"))
+    assert len(pdfs) == 3 and len(svgs) == 3
+    # Verify ledger-leaf font bundle is activated when NC_PALETTE=ledger-leaf
     probe = (
         "import os, sys; sys.path.insert(0, sys.argv[1]); "
         "os.environ['NC_PALETTE'] = 'ledger-leaf'; "

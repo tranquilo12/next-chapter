@@ -27,7 +27,6 @@ import palette
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STUDY = ROOT / "docs/research/2026-11-pdf-quality/.research/layout-review"
 SVG = "{http://www.w3.org/2000/svg}"
 EPS = 0.18
 MINIMUM_STEP = 12.0  # A shorter sideways step reads as a misaligned port.
@@ -769,7 +768,116 @@ def placements(name_map, report_path):
     return output
 
 
+def extract_svg_routes(root):
+    routes = []
+    for g in root.findall(SVG + "g"):
+        src = g.get("data-from")
+        dst = g.get("data-to")
+        if not src or not dst:
+            continue
+        path_el = g.find(SVG + "path")
+        if path_el is None:
+            continue
+        nums = numbers(path_el.get("d", ""))
+        coords = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+        routes.append((f"{src} -> {dst}", coords, g.get("data-kind", "primary"), None))
+    return routes
+
+
+def check_directory(args):
+    svgs = sorted(args.assets.glob("*.svg"))
+    if not svgs:
+        return {
+            "minimum_placed_type_pt": args.min_size,
+            "assets": {},
+            "issues": {"inventory": [f"No SVG diagram assets found in {args.assets}"]},
+            "passed": False,
+        }
+    issue_map = {p.stem: [] for p in svgs}
+    output, hashes = {}, {}
+    for path in svgs:
+        name = path.stem
+        pdf_path = path.with_suffix(".pdf")
+        issues = issue_map[name]
+        try:
+            if not pdf_path.is_file():
+                raise ValueError(f"missing matching PDF pair: {pdf_path.name}")
+            root = ET.parse(path).getroot()
+            x, y, w, h = numbers(root.get("viewBox", ""))
+            bounds = pdf.Rect(x, y, x + w, y + h)
+            if x != 0 or y != 0:
+                raise ValueError("nonzero SVG origin requires explicit page conversion")
+            with illustrator(root) as measure:
+                labels = [
+                    ("".join(t.itertext()).strip(), measure(t))
+                    for t in root.iter(SVG + "text")
+                ]
+                for label, rect in labels:
+                    if not relaxed(bounds).contains(rect):
+                        issues.append(f"SVG label outside the frame: {label}")
+                for i, (label, box) in enumerate(labels):
+                    for other, other_box in labels[i + 1 :]:
+                        if overlaps(box, other_box):
+                            issues.append(f"SVG labels overlap: {label} / {other}")
+                routes = extract_svg_routes(root)
+                audit_steps(routes, issues)
+                for edge_name, coordinates, _, _ in routes:
+                    for line in zip(coordinates, coordinates[1:]):
+                        for text, box in labels:
+                            if crosses(line, box):
+                                issues.append(
+                                    f"{edge_name}: stroke crosses visible text: {text}"
+                                )
+            paint = paint_check(root, routes, issues)
+            with pdf.open(pdf_path) as doc:
+                if len(doc) != 1:
+                    raise ValueError("standalone asset must have one page")
+                legend_count = sum(
+                    element.get("marker-end") is not None for element in root
+                )
+                pair = pdf_geometry(doc[0], bounds, paint, labels, issues, legend_count)
+            native_reader = PdfReader(pdf_path)
+            hashes[stream_hash(native_reader.pages[0].get_contents().get_data())] = name
+            output[name] = {
+                **pair,
+                "viewBox": [x, y, w, h],
+                "visible_svg_labels": len(labels),
+                "routes": len(routes),
+                "visible_union_strokes": len(paint[0]),
+                "unique_arrow_tips": len(paint[1]),
+                "svg_sha256": stream_hash(path.read_bytes()),
+                "pdf_sha256": stream_hash(pdf_path.read_bytes()),
+            }
+        except (ValueError, TypeError, OSError, KeyError, IndexError) as err:
+            issues.append(f"cannot audit asset: {err}")
+
+    if args.report:
+        found = placements(hashes, args.report)
+        for name, items in found.items():
+            record = output.get(name)
+            if record is None:
+                continue
+            record["placements"] = items
+            for where in items:
+                placed = record["native_min_type_pt"] * min(where["scale"])
+                where["min_placed_type_pt"] = round(placed, 2)
+                if placed < args.min_size - 0.03:
+                    issue_map[name].append(
+                        f"placed labels as small as {placed:.2f} pt (minimum {args.min_size:g})"
+                    )
+
+    errors = {n: e for n, e in issue_map.items() if e}
+    return {
+        "minimum_placed_type_pt": args.min_size,
+        "assets": output,
+        "issues": errors,
+        "passed": not errors,
+    }
+
+
 def check_all(args):
+    if args.source is None:
+        return check_directory(args)
     baseline = json.loads(args.source.read_text())
     expected = {**baseline["full"], **baseline["miniatures"]}
     issue_map = {name: [] for name in expected}
@@ -906,16 +1014,11 @@ def check_all(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=STUDY / "audit-source.json")
-    parser.add_argument("--assets", type=Path, default=ROOT / "docs/diagram-assets")
-    parser.add_argument(
-        "--main-source", type=Path, default=ROOT / "docs/research-report-ad-ports.md"
-    )
-    parser.add_argument(
-        "--precursor-source",
-        type=Path,
-        default=ROOT / "docs/research-report-ad-ports-precursor.md",
-    )
+    parser.add_argument("--source", type=Path, default=None, help="Optional baseline audit JSON.")
+    parser.add_argument("--assets", type=Path, default=ROOT / "fixtures/diagram-assets")
+    parser.add_argument("--report", type=Path, default=None, help="Optional compiled PDF to verify placed figure scales.")
+    parser.add_argument("--main-source", type=Path, default=None)
+    parser.add_argument("--precursor-source", type=Path, default=None)
     parser.add_argument("--main-report", type=Path)
     parser.add_argument("--precursor-report", type=Path)
     parser.add_argument("--min-size", type=float, default=8.0)

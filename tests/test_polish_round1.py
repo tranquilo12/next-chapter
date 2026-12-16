@@ -277,7 +277,7 @@ def _figure_reserve(repo: Path, tmp_path: Path, attrs: str) -> float:
     source = tmp_path / f"figure-{abs(hash(attrs))}.md"
     source.write_text(
         "---\ntitle: Probe\npalette: riso\ncontents: false\n---\n\n## Section {#sec}\n\n" + body + "\n\n"
-        "![A wide, short figure.](docs/diagram-assets/main-component-a.pdf){#fig-probe "
+        "![A portrait diagram.](fixtures/diagram-assets/document-states.pdf){#fig-probe "
         f'alt="A wide short diagram." layout="portrait"{attrs}}}\n\nText after the figure.\n'
     )
     result = subprocess.run(
@@ -298,7 +298,7 @@ def test_explicit_maxh_limits_the_reserve_of_a_portrait_figure(repo: Path, tmp_p
     limited = _figure_reserve(repo, tmp_path, ' maxh="0.30"')
     assert limited < default - 0.08, (limited, default)       # the wide, short figure needs less room
     assert limited - 0.30 < 0.20, limited                     # about maxh, plus its title and gaps
-    # An author who gives no `maxh` keeps the earlier reserve: the AD Ports reports stay as they were.
+    # An author who gives no `maxh` keeps the earlier reserve: standard reports stay as they were.
     assert default == pytest.approx(_figure_reserve(repo, tmp_path, ' maxh=""'), abs=1e-9)
 
 

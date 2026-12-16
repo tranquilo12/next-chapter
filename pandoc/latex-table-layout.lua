@@ -281,8 +281,8 @@ end
 
 local function colspec(tbl, weights, numeric_cols, body_rows)
     local parts = {}
-    -- Only the editorial Tufte palettes use the exact factors; other palettes (AD Ports
-    -- reports, ledger-leaf) keep their historic column specs and rebuild unchanged.
+    -- Only the editorial Tufte palettes use the exact factors; other palettes
+    -- (default, conservative, ledger-leaf) keep their standard column specs.
     local exact = TUFTE and rounded_weights(weights, #tbl.colspecs) or weights
     for j, cs in ipairs(tbl.colspecs) do
         local align = cs[1]

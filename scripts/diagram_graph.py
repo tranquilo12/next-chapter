@@ -14,7 +14,7 @@ from pathlib import Path
 
 from palette import LANES, PALETTES
 
-OUT = Path("docs/diagram-assets")
+OUT = Path("fixtures/diagram-assets")
 
 CHILI = PALETTES["default"]["chrome"]["dark"]
 MUTED = PALETTES["default"]["chrome"]["muted"]

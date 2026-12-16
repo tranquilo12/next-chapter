@@ -63,7 +63,7 @@ The table shows a small set of values and their sum. The total row has the same 
 
 The figure uses a caption and alternative text. The caption states the subject of the figure.
 
-![A procurement, finance, and evidence loop.](../docs/diagram-assets/main-procurement-loop.pdf){#fig-specimen alt="A procurement, finance, and evidence loop from operational need to invoice." layout="portrait" maxh="0.72"}
+![An author-to-delivery verification loop.](diagram-assets/publishing-loop.pdf){#fig-specimen alt="An author-to-delivery verification loop from authoring through verification to delivery." layout="portrait" maxh="0.72"}
 
 ::: {.pagebreak}
 :::

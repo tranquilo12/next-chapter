@@ -136,13 +136,13 @@ The technician checks both records, compares the supplier quote with the contrac
 
 The next figure gives the result.
 
-![Figure result for the wide figure.](../docs/diagram-assets/main-source-map.pdf){#fig-wide alt="A source map." layout="landscape"}
+![Figure result for the wide figure.](diagram-assets/pipeline-architecture.pdf){#fig-wide alt="The Next Chapter publishing pipeline." layout="landscape"}
 
 ## Short introduction before a tall figure {#tall-lead desc="Heading, one sentence, tall figure."}
 
 [A margin note beside the sentence.]{.aside} The next figure gives the result for a tall drawing.
 
-![Figure result for the tall figure.](../docs/diagram-assets/main-state-model.pdf){#fig-tall alt="A state model." layout="portrait"}
+![Figure result for the tall figure.](diagram-assets/document-states.pdf){#fig-tall alt="The document publication lifecycle." layout="portrait"}
 
 ## List boundary {#list-boundary desc="A list ends the introduction."}
 
@@ -151,7 +151,7 @@ The list below ends the introduction, so the figure can start a new page.
 - First item.
 - Second item.
 
-![Figure result after the list.](../docs/diagram-assets/main-source-map.pdf){#fig-after-list alt="A source map." layout="landscape"}
+![Figure result after the list.](diagram-assets/pipeline-architecture.pdf){#fig-after-list alt="The Next Chapter publishing pipeline." layout="landscape"}
 
 ## Explicit break {#explicit-break desc="A deliberate break."}
 

@@ -2350,7 +2350,7 @@
     }
   },
   "reader": {
-    "$description": "Colors of the reader overhaul (docs/research/2026-11-pdf-quality/.research/reader-overhaul). Today they are the literals of the old reader builders. scripts/palette.py writes them as READER. The saffron plates also use botanical.specimen.saffron.",
+    "$description": "Colors of the reader edition styling. scripts/palette.py writes them as READER. The saffron plates also use botanical.specimen.saffron.",
     "aid": {
       "$description": "Reading aids: text and rules of the footer, the crane order, the route cards, the short links and the side notes.",
       "ink": {

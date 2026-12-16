@@ -1,3 +1,3 @@
-__all__ = ["__version__"]
+"""Next Chapter — publication-grade Markdown-to-PDF and HTML5 typesetting toolkit."""
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

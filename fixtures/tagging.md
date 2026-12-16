@@ -72,7 +72,7 @@ description is emitted as real, tagged text a screen reader can read.
 
 ![A federated architecture in which source systems feed an evidence-and-data
 plane, which feeds a process-and-control plane, while authority is retained by
-the systems of record.](docs/diagram-assets/main-federated-architecture.pdf){#fig-arch
+the systems of record.](diagram-assets/pipeline-architecture.pdf){#fig-arch
 alt="A federated architecture: source systems feed an evidence and data plane, which feeds a process and control plane, with authority retained by the systems of record." layout="portrait"}
 
 ## A callout block {#callout}

@@ -1,20 +1,21 @@
 ---
 title: "Document Title Here"
 subtitle: "An optional subtitle for the title page"
-eyebrow: "Research Report"
-date: "Last updated 5 July 2026"
+eyebrow: "Technical Brief"
+date: "Last updated 16 December 2026"
 # author: "Author Name"
 # footer: "Optional. Defaults to the title above."
 # organization: "Optional — below subtitle, muted sans"
 # docnumber: "Optional — upper-right of title page"
 # confidential: "Optional — upper-right tracked label"
 # contact: "Optional — bottom of title page, muted"
-# palette: "default"  # or "conservative" for muted blue/slate
+# palette: "default"  # default | conservative | ledger-leaf | saffron | riso
+# edition: "reader"   # optional compact editorial edition (with saffron or riso)
 ---
 
 ::: {.callout title="At a glance"}
 
-**What this is.** A one-paragraph orientation for the reader. The callout renders as a tinted panel with a saffron rule.
+**What this is.** A one-paragraph orientation for the reader. The callout renders as a tinted panel with an accent rule.
 
 **Use it** for a short scope or status summary at the top of the document.
 
@@ -22,34 +23,34 @@ date: "Last updated 5 July 2026"
 
 ## First Section {#first-section desc="Show the heading, body text, and margin note."}
 
-Write the body text here. Give each main section an ID and a short description. The toolkit numbers the sections.
+Write the body text here. Give each main section an ID and a short description. Next Chapter numbers the sections and populates the annotated table of contents automatically.
 
 [Margin notes sit in the wide right margin. Put the aside at the very start of a prose paragraph, and only next to plain prose, never next to a table or diagram.]{.aside} This paragraph shows a Tufte-style margin note written as a semantic `.aside` span. Any [internal link](#first-section) inside it resolves natively.
 
 ### A subsection
 
-Subsections (`###`) are unnumbered and get a saffron tick. Use `####` for a third level.
+Subsections (`###`) are unnumbered and get an accent tick. Use `####` for a third level.
 
 ## A Section With a Diagram {#diagram-section desc="Show a vector figure with a caption and text alternative."}
 
-The diagram shows how records reach the evidence layer.
+The diagram shows how one Markdown source feeds the PDF build, HTML5 preview, and automated QA gates.
 
-![Four groups of source systems feed the evidence layer. Workflow controls the approved change.](../docs/diagram-assets/main-federated-architecture.pdf){#fig-system alt="Source records feed Connectivity. The canonical graph supplies agents. Workflow directs an approved change to the system of record." layout="landscape"}
+![One Markdown source and design token set drive typeset PDF, self-contained HTML5, and automated QA gates.](../fixtures/diagram-assets/pipeline-architecture.pdf){#fig-system alt="Markdown source and design tokens enter the Pandoc AST and Lua filter pipeline, producing typeset PDF and HTML5 previews verified by automated QA gates." layout="landscape"}
 
-Use a vector figure when the positions and connections carry meaning. Keep its PDF and SVG together. When you copy this template, copy both files to your source directory. Update the figure path to that copy.
+Use a vector figure when node positions and connector routes carry meaning. Keep its PDF and SVG side by side with the same base name. When you copy this template into another repository, copy both files to your source directory and update the path.
 
 ## A Section With a Story and a Gate {#story-section desc="Show an ordered list and a command."}
 
-### Story S3.1 — Do the thing
+### Story S1 — Verify the toolchain
 
 **Tasks**
 
-- [ ] First task.
-- [ ] Second task.
+- [ ] Lint the source document against the Next Chapter AST rules.
+- [ ] Build the PDF and checked HTML5 preview.
 
 **Acceptance criteria**
 
-- [ ] What must be true to call it done.
+- [ ] Both outputs compile cleanly with zero missing headings or captions.
 
 ::: {.gate}
 
@@ -63,9 +64,9 @@ For a narrative sequence of steps, use a `.story-sequence` around an ordered lis
 
 ::: {.story-sequence}
 
-1. **Asset signal.** A quay crane shows abnormal vibration during a high-volume window. See the [first section](#first-section).
-2. **Specification ambiguity.** The part has three descriptions across the work order, quote, invoices, and item master.
-3. **Financial consequence.** The order, delay, and accessorial charge must be judged together.
+1. **Author once.** Write plain semantic Markdown with YAML front matter and `.aside` margin notes. See the [first section](#first-section).
+2. **Validate structure.** Run `next-chapter lint` to check heading order, internal links, and figure metadata before compiling.
+3. **Verify output.** Run `next-chapter qa` to confirm clean page breaks, embedded fonts, and zero overflow boxes.
 
 :::
 

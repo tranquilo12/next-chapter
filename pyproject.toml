@@ -4,16 +4,50 @@ build-backend = "hatchling.build"
 
 [project]
 name = "next-chapter"
-version = "0.1.0"
-description = "Markdown-to-PDF toolkit for Next Chapter-styled client documents"
+version = "1.0.0"
+description = "Publication-grade Markdown-to-PDF and HTML5 typesetting toolkit with Tufte layouts, design tokens, explicit vector diagrams, and automated QA"
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.12"
+authors = [
+    { name = "Shriram Sunder" },
+]
+keywords = [
+    "markdown",
+    "pdf",
+    "pandoc",
+    "latex",
+    "tufte",
+    "typography",
+    "publishing",
+    "pdf-ua",
+    "design-tokens",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Documentation",
+    "Topic :: Text Processing :: Markup :: Markdown",
+    "Topic :: Text Processing :: Markup :: LaTeX",
+]
 dependencies = [
     "pillow>=12.3.0",
     "pypdf>=6.14.2",
 ]
 
+[project.urls]
+Homepage = "https://github.com/tranquilo12/next-chapter"
+Repository = "https://github.com/tranquilo12/next-chapter"
+Documentation = "https://github.com/tranquilo12/next-chapter/blob/main/docs/CONVENTIONS.md"
+Issues = "https://github.com/tranquilo12/next-chapter/issues"
+
 [project.scripts]
+next-chapter = "next_chapter.cli:main"
 next-chapter-build = "next_chapter.cli:build_main"
 next-chapter-qa = "next_chapter.cli:qa_main"
 next-chapter-lint = "next_chapter.cli:lint_main"
@@ -30,5 +64,5 @@ testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
 markers = [
     "heavy: builds many PDFs; skipped in fast checks unless selected",
-    "realdata: reads the live main checkout or a path outside the repository",
+    "realdata: reads a path outside the repository",
 ]

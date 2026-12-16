@@ -11,12 +11,15 @@ import pytest
 @pytest.mark.parametrize(
     "relpath",
     [
-        "docs/showcase/ad-ports.md",
-        "docs/research-report-ad-ports.md",
-        "docs/research-report-ad-ports-precursor.md",
+        "examples/01-editorial-essay/essay.md",
+        "examples/02-executive-report/report.md",
+        "examples/03-botanical-monograph/monograph.md",
+        "examples/04-digital-paper/paper.md",
+        "examples/05-custom-theme/source.md",
         "fixtures/layout-qa.md",
         "fixtures/riso-fullwidth.md",
         "fixtures/riso-polish.md",
+        "fixtures/specimen.md",
         "templates/starter.md",
     ],
 )

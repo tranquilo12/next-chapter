@@ -8,7 +8,7 @@ contents: false
 
 [A margin note that must set in the text on a rotated page.]{.aside} The next figure gives the result.
 
-![Figure result for the wide figure.](../docs/diagram-assets/main-source-map.pdf){#fig-wide-first alt="A source map." layout="landscape"}
+![Figure result for the wide figure.](diagram-assets/pipeline-architecture.pdf){#fig-wide-first alt="The Next Chapter publishing pipeline." layout="landscape"}
 
 ## Second section {#second desc="Prose between two figures."}
 
@@ -21,7 +21,7 @@ This section has prose so the next heading does not start a page. See the [wide 
 
 [A margin note beside the sentence.]{.aside} The next figure gives the result for a tall drawing. It stays on the page with this heading.
 
-![Figure result for the tall figure.](../docs/diagram-assets/main-state-model.pdf){#fig-tall-first alt="A state model." layout="portrait"}
+![Figure result for the tall figure.](diagram-assets/document-states.pdf){#fig-tall-first alt="The document publication lifecycle." layout="portrait"}
 
 ## After the figures {#after-figures desc="Prose after both figures."}
 
