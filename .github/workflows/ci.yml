@@ -25,11 +25,11 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen
 
-      - name: Install Pandoc 3.6 and Poppler
+      - name: Install Pandoc 3.14 and Poppler
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends poppler-utils
-          curl -fsSL https://github.com/jgm/pandoc/releases/download/3.6.4/pandoc-3.6.4-1-amd64.deb -o /tmp/pandoc.deb
+          curl -fsSL https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-1-amd64.deb -o /tmp/pandoc.deb
           sudo dpkg -i /tmp/pandoc.deb
           pandoc --version | head -n 1
 

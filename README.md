@@ -210,7 +210,7 @@ All examples live in [`examples/`](examples/README.md) and are lint-tested in CI
 | Capability | Required Tools |
 | :--- | :--- |
 | Core setup & Python checks | [`uv`](https://docs.astral.sh/uv/) and Python 3.12+ (`uv sync`) |
-| Markdown AST lint & HTML5 preview | Pandoc 3.x (optional: `markdownlint-cli2` for line-level Markdown checks) |
+| Markdown AST lint & HTML5 preview | Pandoc 3.8+ (tested on 3.14; optional: `markdownlint-cli2` for line-level Markdown checks) |
 | Local & print PDF builds | Pandoc + Tectonic or XeLaTeX (`--engine`) |
 | Digital delivery PDFs | XeLaTeX or LuaLaTeX + Ghostscript (`gs`) + Poppler (`pdffonts`) |
 | Tagged PDF/UA-2 (`--profile accessible`) | LuaLaTeX with LaTeX PDF tagging support (optional: `veraPDF` for automated `ua2` validation) |
