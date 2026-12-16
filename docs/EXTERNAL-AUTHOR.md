@@ -21,7 +21,7 @@ Copy this prompt. Replace the three bracketed values.
 9. For a native PDF figure in an HTML preview, supply an SVG with the same file stem.
 10. Put units in table headings and give each referenced table a caption and an ID.
 
-Use prose or a list when a long explanation cannot fit in one table row. Use an explicit page break only for an intended page boundary. When a topic recurs, identify it in the body and link to its next occurrence. Use existing heading attributes for short navigation labels. The AD Ports reader edition uses a separate illustration and navigation pass. [Working source example](research/2026-11-pdf-quality/.research/scratch/orchestrator/thread-example.md)
+Use prose or a list when a long explanation cannot fit in one table row. Use an explicit page break only for an intended page boundary. When a topic recurs, identify it in the body and link to its next occurrence. Use existing heading attributes for short navigation labels.
 
 If a source uses collapsible HTML sections, keep their content when you prepare the print source. Move the top-level title into front matter. Use native figures for new diagrams. Give each existing Mermaid diagram a caption, an ID, and a text alternative. [Source conventions](CONVENTIONS.md)
 
@@ -31,13 +31,13 @@ Identify the case, question, or decision that a reader must follow across sectio
 
 For diagrams, use explicit label positions, aligned rows, and measured connectors. Supply a native PDF and a companion SVG. [External diagram example](DIAGRAM-LAYOUT.md#use-from-another-repository)
 
-Give the PDF designer the desired illustration roles in the build brief. For example, request a pepper vine in a clear margin or saffron at a major section change. The available space depends on the rendered paper size, figures, and notes. The AD Ports example uses page measurements from that report. [Reader edition and build method](research/2026-11-pdf-quality/.research/reader-edition/README.md)
+For `palette: ledger-leaf` or `edition: reader`, specify illustration roles (`art: full`, `marks`, or `none`) in front matter. Available margin space depends on paper size, figures, and margin notes. See [Customizing the look](CUSTOMIZING.md).
 
 ## Build from the source directory
 
 The commands below apply to **new sources with document-relative assets**. Some older documents contain paths relative to their original build directory. Use that directory for those documents until their paths receive a separate check.
 
-Install the tools for the selected profile. Run `uv sync` in the toolkit checkout before the first run. The checkout supplies the renderer scripts. [Tool requirements](../README.md#requirements) · [External build test](research/2026-11-pdf-quality/.research/round-1/strand-3-external-authoring.md)
+Install the tools for the selected profile. Run `uv sync` in the toolkit checkout before the first run. The checkout supplies the renderer scripts. [Tool requirements](../README.md#requirements)
 
 Set the three paths to absolute paths on your computer. Set `SOURCE_NAME` to the Markdown filename. The test used the `compatibility` profile. Select the required profile for the actual document. The local QA run uses Bash 5.
 
@@ -75,6 +75,6 @@ The `flow` column in `summary.tsv` compares the source with the visible pages. I
 5. Review the color check results in the QA output.
 6. Return the source path, PDF path, toolkit revision, build profile, and unresolved defects.
 
-Hold the final PDF if a required figure, row, column label, or link fails its check. Identify the affected page in the review copy. A row or rotated table that cannot fit stops the build and names the table. A missing native figure stops the build and names the file. [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md) · [External test](research/2026-11-pdf-quality/.research/pagination/external-results.json)
+Hold the final PDF if a required figure, row, column label, or link fails its check. Identify the affected page in the review copy. A row or rotated table that cannot fit stops the build and names the table. A missing native figure stops the build and names the file.
 
-For a tagged document, use the PDF outline and contents to check chapter destinations. The tagged profile uses those destinations for navigation. Check the reading order and text alternatives in the final file. If required validation fails or skips the file, hold the final PDF. [Tagged profile checks](research/2026-11-pdf-quality/.research/pagination/README.md#tagged-profile)
+For a tagged document, use the PDF outline and contents to check chapter destinations. The tagged profile uses those destinations for navigation. Check the reading order and text alternatives in the final file. If required validation fails or skips the file, hold the final PDF.

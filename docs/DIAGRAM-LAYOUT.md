@@ -4,7 +4,7 @@ Use an explicit layout when readers must follow records, decisions, or evidence 
 
 The source lists the nodes and directed edges. The layout puts them on the page. Each `Place` specifies a horizontal center, heading center height, wrap width, and optional left alignment. Coordinates start at the top left. One unit equals one PDF point.
 
-A `Route` can specify endpoints, intermediate turns, and separate input positions on one heading. [Renderer](../scripts/diagram_layout.py) · [Graph spec](../scripts/diagram_graph.py) · [Main report layouts](../scripts/ad_ports/main_diagram_layouts.py) · [Precursor layouts](../scripts/ad_ports/precursor_diagram_layouts.py)
+A `Route` can specify endpoints, intermediate turns, and separate input positions on one heading. [Renderer](../scripts/diagram_layout.py) · [Graph spec](../scripts/diagram_graph.py) · [Sample diagrams](../scripts/generate_sample_diagrams.py)
 
 `Graph.render()` requires an explicit `Layout`.
 
@@ -20,7 +20,7 @@ A `Route` can specify endpoints, intermediate turns, and separate input position
 
 Horizontal connectors meet the painted heading center. Vertical connectors use the heading's horizontal center plus any port offset and clear the entire text group. The checker rejects a sideways step shorter than 12 pt between two runs in one direction. The standard clear space is 3.5 pt. Shared strokes print once so that a dashed handoff stays visible at a junction. The colored headings retain the source categories. A diagram key describes the meaning of its own edges.
 
-The 11 main figures and six precursor assets have separate layout plans. The report embeds two of the six precursor assets. The other four are available as standalone drawings. [Full-size checks](research/2026-11-pdf-quality/.research/layout-review/audit-summary.md)
+The bundled sample generator (`scripts/generate_sample_diagrams.py`) demonstrates landscape pipeline diagrams, feedback loops, and portrait state models.
 
 ## Use from another repository
 
@@ -78,7 +78,7 @@ Older reports can still use their established working-directory base. [External 
 
 The renderer measures the labels with Libertinus. It uses PGF/TikZ for PDF output. The SVG contains the fonts and uses the same text and paths.
 
-Run these commands from the toolkit root. The commands put copies of the sources, regenerated figures, and rebuilt reports in a new temporary directory. The two report sources use figure paths relative to that directory.
+Run these commands from the toolkit root to regenerate the bundled sample figures, compile the starter document, and verify geometry and page flow in a clean temporary directory:
 
 ~~~sh
 (
@@ -86,19 +86,16 @@ Run these commands from the toolkit root. The commands put copies of the sources
   toolkit="$PWD"
   run_dir=$(mktemp -d)
   printf 'Review files: %s\n' "$run_dir"
-  mkdir -p "$run_dir/docs/diagram-assets"
-  cp docs/research-report-ad-ports.md docs/research-report-ad-ports-precursor.md "$run_dir/docs/"
+  mkdir -p "$run_dir/fixtures/diagram-assets"
+  cp templates/starter.md "$run_dir/starter.md"
   cd "$run_dir"
   export SOURCE_DATE_EPOCH=1767225600
-  "$toolkit/.venv/bin/python" "$toolkit/scripts/ad_ports/generate_main_diagrams.py" --palette default --out docs/diagram-assets
-  "$toolkit/.venv/bin/python" "$toolkit/scripts/ad_ports/generate_precursor_diagrams.py" --palette default --out docs/diagram-assets
-  "$toolkit/build-pdf.sh" --palette default docs/research-report-ad-ports.md main.pdf
-  "$toolkit/build-pdf.sh" --palette default docs/research-report-ad-ports-precursor.md precursor.pdf
+  "$toolkit/.venv/bin/python" "$toolkit/scripts/generate_sample_diagrams.py" --palette ledger-leaf --out fixtures/diagram-assets
+  "$toolkit/build-pdf.sh" --palette default starter.md starter.pdf
   "$toolkit/.venv/bin/python" "$toolkit/scripts/check_diagram_layout.py" \
-    --assets docs/diagram-assets --main-report main.pdf --precursor-report precursor.pdf
-  "$toolkit/.venv/bin/python" "$toolkit/scripts/check_pdf_flow.py" docs/research-report-ad-ports.md main.pdf
-  "$toolkit/.venv/bin/python" "$toolkit/scripts/check_pdf_flow.py" docs/research-report-ad-ports-precursor.md precursor.pdf
+    --assets fixtures/diagram-assets --report starter.pdf
+  "$toolkit/.venv/bin/python" "$toolkit/scripts/check_pdf_flow.py" starter.md starter.pdf
 )
 ~~~
 
-The diagram checker uses the AD Ports inventory. It checks 17 PDF and SVG pairs and their 13 placements in both reports. For a new external diagram, inspect the PDF and SVG at their final sizes. See [Delivery checks](EXTERNAL-AUTHOR.md#check-the-delivered-pdf).
+The diagram checker verifies viewBox origin, label clearance, connector crossings, SVG/PDF geometry parity, and placed font size for every `.svg`/`.pdf` pair in `--assets`. See [Delivery checks](EXTERNAL-AUTHOR.md#check-the-delivered-pdf).

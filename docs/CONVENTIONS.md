@@ -92,13 +92,11 @@ Rules:
   Use `nav=` for a short name, as in `## The record {#record nav="Record" desc="…"}`.
   A landscape table can remove its chapter from the strip. The tagged profile has no running header, so it does not draw the strip.
   Its PDF outline and contents give the same destinations.
-  [Navigation test](research/2026-11-pdf-quality/.research/round-1/strand-2-reader-design.md)
 - `tables: flow` lets an upright table break when its estimated height exceeds about one third of a page.
   In the `riso` and `saffron` palettes only a tall table breaks: a table of more than ten rows, or one taller than about 45 percent of a page.
   A shorter table stays whole.
   Each continuation page repeats the column labels once. `next-chapter-qa` checks that each page with rows has the labels,
   and that no page prints them twice.
-  [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md)
 - `contents: false` hides the generated contents page, for a document that
   carries its own chapter map.
 - Use the documented front-matter keys. A misspelled key can pass lint without a warning.
@@ -127,9 +125,8 @@ NC_WRITING_STYLE=horizon ./build-pdf.sh --profile digital paper.md build/horizon
 NC_WRITING_STYLE=index ./build-pdf.sh --profile digital paper.md build/index.pdf
 ```
 
-The website study `design/audit-2026-12-12/writing-art.mjs` generates the four `horizon-*.jpg` files from the home scenes.
-The font file `InstrumentSans-Bold.ttf` uses weight 700 from the website file `InstrumentSans-Variable.woff2`.
-The font licences are in `pandoc/fonts/`.
+The four bundled panoramic scenes (`horizon-*.jpg`) live in `pandoc/art/`.
+The font file `InstrumentSans-Bold.ttf` (weight 700) and all bundled font licences live in `pandoc/fonts/`.
 
 ### Full-row headings (riso and saffron)
 
@@ -416,7 +413,7 @@ Use a native vector figure for new diagrams. Specify its node positions, label w
 The bracket text supplies the caption. Give each figure an ID and an `alt` description.
 
 ````markdown
-![Source records feed the evidence layer.](diagram-assets/main-federated-architecture.pdf){#fig-federated alt="Four source groups feed Connectivity and the evidence layer." layout="landscape"}
+![One Markdown source feeds the Pandoc AST, Lua filters, PDF/HTML outputs, and QA gates.](diagram-assets/pipeline-architecture.pdf){#fig-pipeline alt="Markdown source and design tokens enter the Pandoc AST and Lua filter pipeline, producing typeset PDF and HTML5 previews verified by automated QA gates." layout="landscape"}
 ````
 
 Older documents can contain fenced Mermaid diagrams. The compatibility path supports these sources. A recognized native diagram requires the correct asset for each output.
