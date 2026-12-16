@@ -10,7 +10,127 @@
       ]
     }
   },
+  "writing": {
+    "horizon": {
+      "page": {
+        "$ref": "{inks.horizon_page}",
+        "usage": "decorative"
+      },
+      "ink": {
+        "$ref": "{inks.horizon_ink}",
+        "usage": "text",
+        "on": [
+          "page",
+          "tint"
+        ]
+      },
+      "muted": {
+        "$ref": "{inks.horizon_muted}",
+        "usage": "text",
+        "on": [
+          "page",
+          "tint"
+        ]
+      },
+      "link": {
+        "$ref": "{inks.horizon_link}",
+        "usage": "text",
+        "on": [
+          "page",
+          "tint"
+        ]
+      },
+      "rule": {
+        "$ref": "{inks.horizon_rule}",
+        "usage": "graphic",
+        "on": [
+          "page"
+        ]
+      },
+      "tint": {
+        "$ref": "{inks.horizon_tint}",
+        "usage": "decorative"
+      }
+    },
+    "index": {
+      "page": {
+        "$ref": "{inks.index_page}",
+        "usage": "decorative"
+      },
+      "ink": {
+        "$ref": "{inks.index_ink}",
+        "usage": "text",
+        "on": [
+          "page",
+          "tint"
+        ]
+      },
+      "muted": {
+        "$ref": "{inks.index_muted}",
+        "usage": "text",
+        "on": [
+          "page",
+          "tint"
+        ]
+      },
+      "link": {
+        "$ref": "{inks.index_link}",
+        "usage": "text",
+        "on": [
+          "page",
+          "tint"
+        ]
+      },
+      "rule": {
+        "$ref": "{inks.index_rule}",
+        "usage": "graphic",
+        "on": [
+          "page"
+        ]
+      },
+      "tint": {
+        "$ref": "{inks.index_tint}",
+        "usage": "decorative"
+      }
+    }
+  },
   "inks": {
+    "horizon_page": {
+      "$value": "#FAF8F3"
+    },
+    "horizon_ink": {
+      "$value": "#101629"
+    },
+    "horizon_muted": {
+      "$value": "#475569"
+    },
+    "horizon_link": {
+      "$value": "#8A3E23"
+    },
+    "horizon_rule": {
+      "$value": "#7D8490"
+    },
+    "horizon_tint": {
+      "$value": "#EDF0F2"
+    },
+    "index_page": {
+      "$value": "#FFFFFF"
+    },
+    "index_ink": {
+      "$value": "#131313"
+    },
+    "index_muted": {
+      "$value": "#525252"
+    },
+    "index_link": {
+      "$value": "#AD311D"
+    },
+    "index_rule": {
+      "$value": "#858585"
+    },
+    "index_tint": {
+      "$value": "#F1F1F1"
+    },
     "connector": {
       "primary": {
         "$value": "#263F39"
@@ -468,6 +588,9 @@
     },
     "riso_rule": {
       "$value": "#D6CEBE"
+    },
+    "riso_terracotta": {
+      "$value": "#9C4723"
     }
   },
   "palettes": {
@@ -1410,6 +1533,16 @@
             "rowShade"
           ]
         },
+        "fail": {
+          "usage": "text",
+          "$description": "terracotta fail ink (losses, failed verdicts; not for the deep tint)",
+          "$ref": "{inks.riso_terracotta}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade"
+          ]
+        },
         "onHead": {
           "usage": "text",
           "$description": "paper label on filled table header",
@@ -1553,6 +1686,15 @@
         "link": {
           "usage": "text",
           "$ref": "{inks.riso_primary}",
+          "on": [
+            "page",
+            "tint",
+            "rowshade"
+          ]
+        },
+        "fail": {
+          "usage": "text",
+          "$ref": "{inks.riso_terracotta}",
           "on": [
             "page",
             "tint",
@@ -1876,6 +2018,17 @@
         "link": {
           "usage": "text",
           "$ref": "{inks.ledger_print_link}",
+          "on": [
+            "page",
+            "tint",
+            "rowShade",
+            "tintDeep"
+          ]
+        },
+        "fail": {
+          "usage": "text",
+          "$description": "fail ink in print: the dark gray accent, with the word or mark beside it",
+          "$ref": "{inks.profiles_print_chrome_accent}",
           "on": [
             "page",
             "tint",

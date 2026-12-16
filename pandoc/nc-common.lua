@@ -112,6 +112,19 @@ function M.is_ledger(meta)
     return M.selected_palette(meta) == "ledger-leaf"
 end
 
+-- The editorial Tufte palettes (riso and saffron), after the NC_PALETTE override.
+function M.is_tufte(meta)
+    local palette = M.selected_palette(meta)
+    return palette == "riso" or palette == "saffron"
+end
+
+function M.is_reader_edition(meta)
+    local edition = pandoc.utils.stringify(meta.edition or ""):lower():gsub("%s", "")
+    local palette = M.selected_palette(meta)
+    return edition == "reader" and os.getenv("NC_PROFILE") ~= "accessible"
+        and (palette == "riso" or palette == "saffron")
+end
+
 -- Zero-width cross-reference target emitting both \hypertarget and \label.
 function M.anchor_latex(id)
     if not id or id == "" then return "" end

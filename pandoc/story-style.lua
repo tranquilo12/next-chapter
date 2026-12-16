@@ -87,6 +87,8 @@ local CALLOUT_KEEP_CHARS = 900
 -- heading, so the heading moves with the callout instead of staying alone.
 local TAGGED = os.getenv("NC_PROFILE") == "accessible"
 local LEDGER = false
+local READER = false
+local TUFTE = false
 local pending_initial = false
 -- Section sprigs (front matter `sprig: on`). Each Part uses the three forms of
 -- its plant in turn, counted over all of its level-2 sections, so a removal
@@ -128,11 +130,40 @@ end
 -- an inline footnote-style aside so nothing overlaps silently (see pdf-header).
 local ASIDE_CHAR_LIMIT = 280
 
+-- Semantic ink spans: [text]{.gain} -> \ncgain{text}. The class names the meaning;
+-- the header macro (shared.tex, semantic_inks) picks the ink and the face. The macro
+-- name is a literal string, so that check_header_macros.py sees it. The span returns
+-- the opening raw text, the original inlines, and the closing brace, so that
+-- stringify() still measures the text of a table cell.
+local SEMANTIC_SPANS = {
+    gain = "\\ncgain{",
+    loss = "\\ncloss{",
+    ["verdict-pass"] = "\\ncverdictpass{",
+    ["verdict-fail"] = "\\ncverdictfail{",
+    caveat = "\\nccaveat{",
+    label = "\\nclabel{",
+}
+
+local function semantic_span(s)
+    for _, class in ipairs(s.classes) do
+        local open = SEMANTIC_SPANS[class]
+        if open then
+            local out = pandoc.Inlines({ pandoc.RawInline("latex", open) })
+            out:extend(s.content)
+            out:insert(pandoc.RawInline("latex", "}"))
+            return out
+        end
+    end
+    return nil
+end
+
 -- [text]{.aside} -> \aside{text}. The macro (pdf-header.tex) already sets the
 -- Tufte margin-note style and handles over-long degradation; any native links
--- inside serialise as \hyperref.
+-- inside serialise as \hyperref. A semantic span inside the note is converted first,
+-- so that it keeps its ink in the margin.
 local function aside_span(s)
-    if not s.classes:includes("aside") then return nil end
+    if not s.classes:includes("aside") then return semantic_span(s) end
+    s.content = pandoc.Inlines(s.content):walk({ Span = semantic_span })
     local len = #stringify(s.content)
     if len > ASIDE_CHAR_LIMIT then
         warn_once("aside-length",
@@ -212,6 +243,11 @@ local function process(blocks)
             out[#out + 1] = pandoc.RawBlock("latex", "\\ncendend\\nctailpieceslot")
             i = i + 1
 
+        elseif READER and b.t == "Div" and b.classes:includes("colophon") then
+            for _, inner in ipairs(process(b.content)) do out[#out + 1] = inner end
+            out[#out + 1] = pandoc.RawBlock("latex", "\\nctailpieceslot")
+            i = i + 1
+
         elseif b.t == "Div" and b.classes:includes("pagebreak") then
             -- Explicit, validated page-break escape hatch: `::: {.pagebreak}`.
             -- Replaces deriving hard breaks from a manual section number. Any
@@ -250,11 +286,16 @@ local function process(blocks)
                     out[#out + 1] = pandoc.RawBlock("latex", "\\clearpage")
                 end
                 local plant = b.attributes.plant or ""
-                local tocpart = LEDGER and plant ~= "" and
+                local tocpart = (LEDGER or READER) and plant ~= "" and
                     ("\\nctocpartwithplant{" .. tex_escape(part) .. "}{" .. tex_escape(plant) .. "}") or
                     ("\\nctocpart{" .. tex_escape(part) .. "}")
                 out[#out + 1] = pandoc.RawBlock("latex",
                     "\\addtocontents{toc}{\\protect" .. tocpart .. "}")
+                if READER then
+                    -- Prevent latex-table-layout.lua from re-emitting a duplicate \nctocpart
+                    -- when this section header is pulled onto a table block.
+                    b.attributes.part = nil
+                end
                 if LEDGER then
                     local number, title = part:match("^(.-)%s+—%s+(.+)$")
                     local intro = blocks[i + 1]
@@ -276,7 +317,7 @@ local function process(blocks)
                     pending_initial = true
                 end
             end
-            if LEDGER and is_section then
+            if (LEDGER or READER) and is_section then
                 if part and part ~= "" then
                     local plant = b.attributes.plant
                     sprig_plant = (plant == "pepper" or plant == "saffron") and plant or nil
@@ -284,8 +325,10 @@ local function process(blocks)
                 end
                 -- A heading that a figure or table takes to its page gets no sprig:
                 -- that page is a landscape or full-measure page. The tagged
-                -- profile has no section sprig.
-                if sprig_plant then
+                -- profile has no section sprig. Unnumbered sections in reader
+                -- edition (Scope, Evidence register) stay clean without sprigs.
+                local skip_unnumbered = READER and b.classes and b.classes:includes("unnumbered")
+                if sprig_plant and not skip_unnumbered then
                     sprig_count = sprig_count + 1
                     if SPRIGS and not TAGGED and not pulled_led and b.identifier ~= ""
                         and b.attributes.sprig ~= "off" and not removed_sprigs[b.identifier] then
@@ -293,6 +336,23 @@ local function process(blocks)
                             .. tex_escape(b.identifier) .. "}{" .. sprig_plant .. "}{"
                             .. ((sprig_count - 1) % 3 + 1) .. "}")
                     end
+                end
+            end
+            -- Tufte: a third or fourth level heading reserves its first lines before it
+            -- starts, so that the heading and its link target stay on one page. The
+            -- reserve goes before the heading, ahead of any target that the writer sets.
+            -- It is not set when a table or figure takes the heading to its own page, nor
+            -- when the heading follows a heading or a contents line: the pull logic of the
+            -- table and figure filters needs those blocks next to each other.
+            if TUFTE and (b.level == 3 or b.level == 4) and not pulled_led then
+                local after = blocks[i + 2]
+                local intro_led = common.is_short_intro(blocks[i + 1])
+                    and after ~= nil and (after.t == "Table" or is_diagram_block(after))
+                local last = out[#out]
+                local follows_heading = last ~= nil
+                    and (last.t == "Header" or common.is_toc_raw_block(last))
+                if not intro_led and not follows_heading then
+                    out[#out + 1] = pandoc.RawBlock("latex", "\\needspace{4\\baselineskip}")
                 end
             end
             out[#out + 1] = strip_manual_number(b)
@@ -349,16 +409,34 @@ local function process(blocks)
             local short = #stringify(b.content) <= CALLOUT_KEEP_CHARS
             local env = short and "calloutboxkeep" or "calloutbox"
             local pre = short and "" or "\\needspace{8\\baselineskip}"
-            if TAGGED and short and out[#out] and out[#out].t == "Header" then
-                table.insert(out, #out, pandoc.RawBlock("latex", TAGGED_HEADING_RESERVE))
+            -- A short callout cannot break, so a heading directly above it needs the
+            -- room of the whole callout, or the heading stays alone at the foot of a
+            -- page. The reserve goes before the heading. Its toc line (`desc=`) sits
+            -- between the heading and the callout, so the search skips that line.
+            if short then
+                local at = #out
+                while at > 0 and common.is_toc_raw_block(out[at]) do at = at - 1 end
+                if at > 0 and out[at].t == "Header" then
+                    table.insert(out, at, pandoc.RawBlock("latex", TAGGED_HEADING_RESERVE))
+                end
+            end
+            -- Tone: `.verdict-fail` takes the fail ink, `.caveat` the muted ink. The group
+            -- keeps the tone inside this box; the box macros read ncCalloutRule.
+            local tone = nil
+            if b.classes:includes("verdict-fail") then
+                tone = "ncFail"
+            elseif b.classes:includes("caveat") then
+                tone = "ncMuted"
             end
             local anchor = common.anchor_latex(b.identifier)
             out[#out + 1] = pandoc.RawBlock("latex",
-                pre .. "\\begin{" .. env .. "}[" .. title .. "]" .. anchor)
+                pre .. (tone and ("\\begingroup\\ncsetcallouttone{" .. tone .. "}") or "")
+                .. "\\begin{" .. env .. "}[" .. title .. "]" .. anchor)
             for _, inner in ipairs(process(b.content)) do
                 out[#out + 1] = inner
             end
-            out[#out + 1] = pandoc.RawBlock("latex", "\\end{" .. env .. "}")
+            out[#out + 1] = pandoc.RawBlock("latex",
+                "\\end{" .. env .. "}" .. (tone and "\\endgroup" or ""))
             i = i + 1
 
         elseif b.t == "Div" and b.classes:includes("lane-block") then
@@ -503,6 +581,48 @@ local function fill_plan(doc, part_plants)
     })
 end
 
+-- Reader margin art (front matter `margin-art: on`). `scripts/plan_margin_art.py`
+-- measures the empty margin gaps of a build and writes `<source>.margin-art.json`:
+-- one drawn specimen for each gap, with its page and box in PDF points (top-left
+-- origin). The record holds the SHA-1 of the source; a changed source gives no art
+-- and one warning, so stale art never lands on moved text. A missing record gives
+-- no art and no warning. `NC_MARGIN_ART=off` gives no art (the planner's build).
+-- The result is a string of \ncmarginartitem calls for metadata.lua.
+local MARGIN_ART_VERSION = 1
+
+local function margin_art_plan(doc)
+    if TAGGED or not READER then return nil end
+    if stringify(doc.meta["margin-art"] or ""):lower():gsub("%s", "") ~= "on" then return nil end
+    if (os.getenv("NC_MARGIN_ART") or ""):lower() == "off" then return nil end
+    local input = PANDOC_STATE.input_files[1]
+    local text = input and read_bytes(input .. ".margin-art.json")
+    if not text then return nil end
+    local function stale(reason)
+        warn_once("margin-art-record", "margin-art record is stale: " .. reason .. "; no margin art is painted. "
+            .. "Run scripts/plan_margin_art.py on the new build to write the record again.")
+        return nil
+    end
+    local ok, record = pcall(pandoc.json.decode, text)
+    if not ok or type(record) ~= "table" then return stale("the record cannot be read") end
+    if record.version ~= MARGIN_ART_VERSION then return stale("the record has another version") end
+    if record["source-sha1"] ~= pandoc.utils.sha1(read_bytes(input) or "") then
+        return stale("the source changed")
+    end
+    local dir = input:match("^(.*)/[^/]*$") or "."
+    if dir:sub(1, 1) ~= "/" then dir = pandoc.system.get_working_directory() .. "/" .. dir end
+    local calls = {}
+    for _, item in ipairs(record.items or {}) do
+        local file = type(item.file) == "string" and item.file or ""
+        if tonumber(item.page) and tonumber(item.x) and tonumber(item.y) and tonumber(item.w) and tonumber(item.h)
+            and file ~= "" and not file:find("[{}%%#\\]") then
+            calls[#calls + 1] = "\\ncmarginartitem{" .. whole(item.page) .. "}{" .. tenths(item.x) .. "}{"
+                .. tenths(item.y) .. "}{" .. tenths(item.w) .. "}{" .. tenths(item.h) .. "}{" .. dir .. "/" .. file .. "}"
+        end
+    end
+    if #calls == 0 then return nil end
+    return pandoc.MetaString(table.concat(calls, "\n"))
+end
+
 -- Warn once per deprecated raw-LaTeX construct still present in the source.
 -- Legacy \storystep parses as RawBlock (Format "tex"); \aside / \hypertarget as
 -- RawInline (Format "latex") — match both raw formats.
@@ -533,6 +653,42 @@ end
 
 return { { Pandoc = function(doc)
     LEDGER = common.is_ledger(doc.meta)
+    TUFTE = common.is_tufte(doc.meta)
+    local reader = common.is_reader_edition(doc.meta)
+    READER = reader
+    -- Printed link cue: the reader edition and the other Tufte palettes underline a
+    -- link, so that its meaning does not rest on colour alone. The tagged profile
+    -- keeps its colour links.
+    local underline_links = reader or (common.is_tufte(doc.meta) and not TAGGED)
+    if READER then
+        SPRIGS = stringify(doc.meta.sprig or ""):lower():gsub("%s", "") == "on"
+        doc.meta["nc-margin-art"] = margin_art_plan(doc)
+    end
+    -- Add printed link cues (reader edition), non-breaking short inline commands,
+    -- and dynamic page references (.pageref) before tables and asides become raw LaTeX.
+    doc = doc:walk({
+        Code = function(code)
+            if reader and #code.text <= 28 and code.text:find(" ", 1, true) then
+                code.text = code.text:gsub(" ", "\194\160")
+                return code
+            end
+        end,
+        Link = function(link)
+            local changed = false
+            if underline_links and stringify(link.content) ~= "" then
+                link.content:insert(1, pandoc.RawInline("latex", "\\uline{"))
+                link.content:insert(pandoc.RawInline("latex", "}"))
+                changed = true
+            end
+            if link.classes:includes("pageref") then
+                local target_id = link.target:match("^#([%w%-_:.]+)$")
+                if target_id then
+                    return { link, pandoc.RawInline("latex", "~(p.~\\pageref*{" .. target_id .. "})") }
+                end
+            end
+            if changed then return link end
+        end,
+    })
     if LEDGER then
         local input = PANDOC_STATE.input_files[1]
         if input then

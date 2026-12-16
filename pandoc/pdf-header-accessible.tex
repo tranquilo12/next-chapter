@@ -215,6 +215,7 @@
 \definecolor{risoMuted}{HTML}{544562}
 \definecolor{risoPage}{HTML}{F8F4E9}
 \definecolor{risoLink}{HTML}{245A48}
+\definecolor{risoFail}{HTML}{9C4723}
 \definecolor{risoOnHead}{HTML}{F8F4E9}
 % END GENERATED TOKENS
 % Riso accessible print tokens.
@@ -231,6 +232,7 @@
 \definecolor{risoPrintMuted}{gray}{0.29}
 \definecolor{risoPrintPage}{HTML}{FFFFFF}
 \definecolor{risoPrintLink}{HTML}{000000}
+\definecolor{risoPrintFail}{HTML}{4D4D4D}
 \definecolor{risoPrintOnHead}{HTML}{1A1A1A}
 % END GENERATED TOKENS
 
@@ -238,6 +240,7 @@
 \newcommand{\ncpalette}{}
 % NC INCLUDE palette_apply
 % NC INCLUDE print_palette
+% NC INCLUDE semantic_inks
 
 % ---------- Context-aware fonts (verbatim cascade — fontspec is engine-agnostic
 % and embeds Libertinus identically under lualatex) ----------
@@ -369,7 +372,7 @@
 }{\endgroup\nccalloutclose}
 % calloutbox[title]: a generic "At a glance" panel.
 \newenvironment{calloutbox}[1][At a glance]{%
-  \nccalloutrule{ncPrimary}%
+  \nccalloutrule{ncCalloutRule}%
   {\sffamily\bfseries\normalsize\color{ncDark}#1}\par\addvspace{2pt}%
   \begingroup\color{ncInk}%
 }{\endgroup\nccalloutclose}
@@ -378,7 +381,7 @@
 % a page. A box would keep the panel together, but it breaks the tagged structure.
 \newenvironment{calloutboxkeep}[1][At a glance]{%
   \par\Needspace{12\baselineskip}%
-  \nccalloutrule{ncPrimary}%
+  \nccalloutrule{ncCalloutRule}%
   {\sffamily\bfseries\normalsize\color{ncDark}#1}\par\addvspace{2pt}%
   \begingroup\color{ncInk}%
 }{\endgroup\nccalloutclose}
@@ -405,12 +408,15 @@
 \providecommand{\marginnote}[2][]{\ncinlineaside{#2}}
 % Figure title helpers -> bold title paragraph (drop the margin note variant's note
 % into an inline aside so nothing is lost).
+% The title text alone: the regular header sets a table caption with it in a first-head cell.
+\newcommand{\ncfiguretitletext}[1]{{\sffamily\bfseries\small\color{ncPrimary}#1}}
+% In the Tufte palettes no page break may fall between a title and what follows it.
 \newcommand{\ncfiguretitle}[1]{%
-  \par\addvspace{6pt}\noindent{\sffamily\bfseries\small\color{ncPrimary}#1}%
-  \par\addvspace{4pt}}
+  \par\addvspace{6pt}\noindent\ncfiguretitletext{#1}%
+  \par\nciftufte{\nopagebreak}{}\addvspace{4pt}\nciftufte{\nopagebreak}{}}
 \newcommand{\ncfiguretitlewithnote}[2]{%
-  \par\addvspace{6pt}\noindent{\sffamily\bfseries\small\color{ncPrimary}#2}%
-  \ \ncinlineaside{#1}\par\addvspace{4pt}}
+  \par\addvspace{6pt}\noindent\ncfiguretitletext{#2}%
+  \ \ncinlineaside{#1}\par\nciftufte{\nopagebreak}{}\addvspace{4pt}\nciftufte{\nopagebreak}{}}
 \newenvironment{ncfigureexplanation}{%
   \par\nopagebreak\addvspace{4pt}\begingroup\small\color{ncMuted}\RaggedRight
 }{\par\endgroup\addvspace{3pt}}
@@ -514,4 +520,6 @@
       \begin{nccontentsnote}\nccontentsintro\end{nccontentsnote}}%
 % NC INCLUDE contents_tail
 % NC INCLUDE saffron_maketitle
+% The tagged profile paints no reader margin art (story-style.lua emits none).
+\newcommand{\ncmarginartitem}[6]{}
 \AtBeginDocument{\ncapplyledgerlayout}

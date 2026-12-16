@@ -1,6 +1,8 @@
 package.path = (debug.getinfo(1, "S").source:match("^@(.*/)") or "./") .. "?.lua;" .. package.path
 local common = require("nc-common")
 local LEDGER = false
+local READER = false
+local TUFTE = false   -- riso and saffron: exact column factors and a hair of row stretch
 
 -- latex-table-layout.lua
 -- Render pipe/grid tables as robust, auto-wrapping tables with an automatic
@@ -110,7 +112,11 @@ local function break_long(el)
         for i = 1, #s do
             local c = s:sub(i, i)
             buf = buf .. c
-            if c == "/" or c == "." or c == "-" or c == "_" or c == "@" then
+            local prev_c = i > 1 and s:sub(i - 1, i - 1) or ""
+            local next_c = i < #s and s:sub(i + 1, i + 1) or ""
+            local is_decimal = c == "." and prev_c:match("%d") and next_c:match("%d")
+            local is_num_range = c == "-" and prev_c:match("%d") and next_c:match("%d")
+            if (c == "/" or (c == "." and not is_decimal) or (c == "-" and not is_num_range) or c == "_" or c == "@") then
                 parts[#parts + 1] = pandoc.Str(buf)
                 parts[#parts + 1] = pandoc.RawInline("latex", "\\allowbreak{}")
                 buf = ""
@@ -134,6 +140,17 @@ end
 
 local function cell_len(cell)
     return #stringify(cell.contents or cell)
+end
+
+-- Does a cell hold a raw inline, such as the \ncloss{...} wrapper of a semantic
+-- span? stringify() skips the wrapper, so the text can look like a bare number,
+-- but siunitx cannot read a color macro around it.
+local function cell_has_raw_inline(cell)
+    local found = false
+    pandoc.walk_block(pandoc.Div(cell.contents or cell), {
+        RawInline = function() found = true end,
+    })
+    return found
 end
 
 -- Collect header, body, and foot rows separately from the modern Table AST.
@@ -241,11 +258,35 @@ end
 -- One wrapping X column per Pandoc alignment: right -> W, centre -> Z,
 -- left/default -> Y. colspecs always has exactly ncols entries (one alignment
 -- each) so this is immune to cell spans; only the mapping matters here.
+-- Round each X-column weight to 3 decimals, then push the rounding remainder into the
+-- widest column so the printed factors sum to exactly ncols. tabularx scales every
+-- \hsize=<w>\hsize column against that total; a sum that is off by 0.001 leaves each row
+-- a hair short or long and logs an "Underfull \hbox (badness 10000) in alignment".
+local function rounded_weights(weights, ncols)
+    local out, sum = {}, 0
+    for j = 1, ncols do
+        out[j] = math.floor((weights[j] or 1) * 1000 + 0.5) / 1000
+        sum = sum + out[j]
+    end
+    local residual = math.floor((ncols - sum) * 1000 + 0.5) / 1000
+    if residual ~= 0 then
+        local widest = 1
+        for j = 2, ncols do
+            if out[j] > out[widest] then widest = j end
+        end
+        out[widest] = out[widest] + residual
+    end
+    return out
+end
+
 local function colspec(tbl, weights, numeric_cols, body_rows)
     local parts = {}
+    -- Only the editorial Tufte palettes use the exact factors; other palettes (AD Ports
+    -- reports, ledger-leaf) keep their historic column specs and rebuild unchanged.
+    local exact = TUFTE and rounded_weights(weights, #tbl.colspecs) or weights
     for j, cs in ipairs(tbl.colspecs) do
         local align = cs[1]
-        local w = string.format("%.3f", weights[j])
+        local w = string.format("%.3f", exact[j])
         if numeric_cols and numeric_cols[j] then
             -- Decimal-aligned numeric column (siunitx S, else right-aligned X).
             -- N takes {weight}{table-format}; format sized from the column body.
@@ -333,7 +374,7 @@ local function render_row(cells, ncols, wrap, keep_with_next, pending, numeric_c
                         out[#out + 1] = (rspan > 1) and body or ("{" .. txt .. "}")
                     elseif txt == "" then
                         out[#out + 1] = "{}"
-                    elseif looks_numeric(stringify(cell.contents)) then
+                    elseif looks_numeric(stringify(cell.contents)) and not cell_has_raw_inline(cell) then
                         out[#out + 1] = txt
                     else
                         out[#out + 1] = "{" .. txt .. "}"
@@ -539,8 +580,14 @@ end
 -- repeated, instead of moving whole to the next page and leaving a gap.
 local TABLE_FLOW = false
 
-local function should_break_table(ncols, estimate, span)
-    if TABLE_FLOW then return estimate > 0.32 end
+local function should_break_table(ncols, estimate, span, nrows)
+    if TABLE_FLOW then
+        -- The Tufte palettes break only a tall table. A table of six to ten rows stays
+        -- whole, so its caption and its rows share one page. Other palettes keep the
+        -- lower limit of one third of a page.
+        if TUFTE then return nrows > 10 or estimate > 0.45 end
+        return estimate > 0.32
+    end
     if span == "text" then
         if ncols >= 3 then return estimate > 0.62 end
         return estimate > 0.68
@@ -753,8 +800,11 @@ local function native_caption_text(tbl)
     return s
 end
 
+local FIGURE_TITLE_PREFIX = "\\ncfiguretitle{"
+
 local function build_table(tbl, width_override, variant, numeric_cols, layout_override,
-                           inner_title, inner_lead, inner_tail, inner_explanation)
+                           inner_title, inner_lead, inner_tail, inner_explanation,
+                           caption_has_note)
     variant = variant or "editorial"
     local operational = (variant == "operational")
     local ncols = #tbl.colspecs
@@ -809,7 +859,20 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
     -- A landscape table already lives on its own page, so it is not additionally
     -- broken; upright tables promote to a breakable longtable when tall.
     local breakable = (landscape and not rotated)
-        or ((not landscape) and should_break_table(ncols, estimate, span))
+        or ((not landscape) and should_break_table(ncols, estimate, span, #body_rows))
+
+    -- Tufte: the caption goes inside the table block, so that it cannot stay alone at the
+    -- foot of the page before its table. A whole full-width table holds it in the
+    -- `fullwidth` block, above the rows, so that it spans the full measure. A breakable
+    -- table holds it in the first head, which longtable keeps with the first rows. A
+    -- caption with a margin note, a text-width whole table, a landscape page and the
+    -- tagged profile (its first-head rows become header cells) keep the caption outside.
+    local embed_caption = TUFTE and not landscape and not TAGGED and not caption_has_note
+        and inner_title ~= nil
+        and inner_title:sub(1, #FIGURE_TITLE_PREFIX) == FIGURE_TITLE_PREFIX
+    local caption_in_head = embed_caption and breakable
+    local caption_in_block = embed_caption and (not breakable) and (span ~= "text")
+    local caption_embedded = caption_in_head or caption_in_block
 
     local L = {}
     local function push(s) L[#L + 1] = s end
@@ -837,15 +900,24 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         -- The target must be inside the rotated page; emitting it before the
         -- environment makes a native link land on the preceding portrait page.
         if table_anchor then push(table_anchor) end
-    elseif table_anchor then
+    elseif table_anchor and not READER then
         push(table_anchor)
     end
 
     push("\\begingroup")
-    push((LEDGER and "\\nctypetable" or "\\footnotesize") .. "\\setlength{\\tabcolsep}{4.7pt}\\renewcommand{\\arraystretch}{" .. (LEDGER and "1.0" or "1.18") .. "}")
+    local colsep = READER and "5.8pt" or "4.7pt"
+    -- The Tufte palettes set a table body in the sans face, as the column labels are. The
+    -- reader edition keeps its serif table text, as its column labels are serif.
+    local sans_body = TUFTE and not LEDGER and not READER
+    push((LEDGER and "\\nctypetable" or "\\footnotesize") .. (sans_body and "\\sffamily" or "")
+        .. "\\setlength{\\tabcolsep}{" .. colsep .. "}\\renewcommand{\\arraystretch}{" .. (LEDGER and "1.0" or "1.18") .. "}")
     if LEDGER then push("\\tabularfigures\\setlength{\\heavyrulewidth}{0.8bp}") end
+    -- Libertinus Sans has the tnum feature, so this raises no font warning.
+    if sans_body then push("\\tabularfigures") end
     if LEDGER then push("\\setlength{\\LTpost}{0bp}") end
     push("\\emergencystretch=1.5em\\relax")
+    -- No word in a table cell breaks at a hyphen in the Tufte palettes.
+    if TUFTE then push("\\hyphenpenalty=10000\\exhyphenpenalty=10000") end
 
     -- Width policy: a full-width table extends into the margin column, so the
     -- text box must widen to \ncfullwidth. Non-breaking (tabularx) does that
@@ -859,7 +931,11 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         push("\\begin{tabularx}{" .. target_width .. "}{" .. spec .. "}")
     elseif breakable then
         if full then
-            push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{-\\dimexpr\\marginparsep+\\marginparwidth\\relax}")
+            -- A row of X columns is a few sp short of the table width after TeX rounds each
+            -- column. With no stretch in the row that logs "Underfull \hbox (badness 10000)".
+            -- A hundredth of a point of stretch absorbs it; a real shortfall still reports.
+            local stretch = TUFTE and " plus 0.01pt" or ""
+            push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{-\\dimexpr\\marginparsep+\\marginparwidth\\relax" .. stretch .. "}")
         else
             push("\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{0pt}")
         end
@@ -869,6 +945,8 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         push("\\begin{xltabular}{" .. target_width .. "}{" .. spec .. "}")
     else
         if full then push("\\begin{fullwidth}") end
+        -- The title macro ends with no page break allowed, so the caption stays with the rows.
+        if caption_in_block then push(inner_title) end
         if TAGGED and #header_rows > 0 then
             -- A long table marks its \endfirsthead rows as header cells. A short
             -- table needs this key, or a screen reader finds no column headers.
@@ -893,7 +971,14 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
             function(t) return head_macro .. "{" .. t .. "}" end, false, head_pending,
             numeric_cols, true)   -- header labels are text in a numeric column
     end
-    local function push_header()
+    local function push_header(first_head)
+        if first_head and caption_in_head then
+            -- One full-measure row above the rules. It is in the first head only, so a
+            -- continuation page repeats the column labels and not the caption.
+            local text = "\\ncfiguretitletext{" .. inner_title:sub(#FIGURE_TITLE_PREFIX + 1)
+            push("\\multicolumn{" .. ncols .. "}{@{}p{" .. target_width .. "}@{}}{\\RaggedRight "
+                .. text .. "}\\\\[4bp]")
+        end
         push("\\toprule")
         if operational then
             push("\\rowcolor{ncHeadBg}" .. table.concat(hcells, "\n"))
@@ -902,7 +987,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         end
         push("\\midrule")
     end
-    push_header()
+    push_header(true)
     if breakable then
         push("\\endfirsthead")
         -- The same labels head each continuation page.
@@ -976,7 +1061,7 @@ local function build_table(tbl, width_override, variant, numeric_cols, layout_ov
         push(LEDGER and "\\par\\addvspace{3.75bp}" or "\\par\\addvspace{12pt}")
     end
 
-    return table.concat(L, "\n"), #body_rows, estimate, breakable, span, landscape
+    return table.concat(L, "\n"), #body_rows, estimate, breakable, span, landscape, caption_embedded
 end
 
 -- Block-level pass so a table can carry the heading immediately above it onto
@@ -986,6 +1071,8 @@ end
 -- tall to fit is allowed to span (header repeat is correct there).
 return { { Pandoc = function(doc)
     LEDGER = common.is_ledger(doc.meta)
+    READER = common.is_reader_edition(doc.meta)
+    TUFTE = common.is_tufte(doc.meta)
     DOCUMENT_PAPER = doc.meta.paper and stringify(doc.meta.paper) or nil
     TABLE_FLOW = doc.meta.tables ~= nil
         and stringify(doc.meta.tables):lower():gsub("%s", "") == "flow"
@@ -1022,9 +1109,9 @@ return { { Pandoc = function(doc)
             local heading_tex = heading and heading.text or nil
             local lead, header_count, intro = collect_table_lead(out)
             local tail, tail_count = collect_table_tail(blocks, i + 1)
-            local latex, nrows, estimate, breakable, span, landscape =
+            local latex, nrows, estimate, breakable, span, landscape, caption_embedded =
                 build_table(b, width_override, variant, numeric_cols, layout_override,
-                    heading_tex, lead, tail, explanation)
+                    heading_tex, lead, tail, explanation, note ~= nil and note ~= "")
             -- Re-emit the annotated-contents part/desc for a pulled heading that
             -- story-style.lua skipped (table-led section). `pre` (part divider)
             -- goes before the heading; `post` (desc) right after it.
@@ -1075,7 +1162,11 @@ return { { Pandoc = function(doc)
                         toc_post_index = toc_post_index + 1
                     end
                 end
-                if heading then out[#out + 1] = heading end
+                if READER and b.attr and b.attr.identifier and b.attr.identifier ~= "" then
+                    out[#out + 1] = pandoc.RawBlock("latex", common.anchor_latex(b.attr.identifier))
+                end
+                -- build_table already set the caption inside the table block, if it did.
+                if heading and not caption_embedded then out[#out + 1] = heading end
                 out[#out + 1] = pandoc.RawBlock("latex", latex)
                 local expl = figure_explanation(explanation)
                 if expl then out[#out + 1] = expl end

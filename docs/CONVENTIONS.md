@@ -94,6 +94,8 @@ Rules:
   Its PDF outline and contents give the same destinations.
   [Navigation test](research/2026-11-pdf-quality/.research/round-1/strand-2-reader-design.md)
 - `tables: flow` lets an upright table break when its estimated height exceeds about one third of a page.
+  In the `riso` and `saffron` palettes only a tall table breaks: a table of more than ten rows, or one taller than about 45 percent of a page.
+  A shorter table stays whole.
   Each continuation page repeats the column labels once. `next-chapter-qa` checks that each page with rows has the labels,
   and that no page prints them twice.
   [Page flow tests](research/2026-11-pdf-quality/.research/pagination/README.md)
@@ -108,6 +110,47 @@ Rules:
 ### Reader edition
 
 Set `edition: reader` with `palette: riso` or `palette: saffron` for the untagged PDF profiles. The title and generated contents share the first page when space permits. A long contents list continues on the next page. Use `contentsintro` for an optional short deck and `footer` for a short running title. Set `contents: false` to omit the contents. The accessible profile keeps its tagged layout.
+
+### Digital papers for the website
+
+Set `NC_WRITING_STYLE=horizon` or `NC_WRITING_STYLE=index` for a digital paper.
+Use `palette: riso` and `contents: false` in the source.
+The Horizon style uses a panorama and Instrument Serif.
+Use `NC_WRITING_SCENE` to select `sunrise` (default), `ember`, `blue-hour` or `mountain-mist` for Horizon.
+The Index style uses Instrument Sans Bold and a small square.
+Both styles keep the text column, margin notes and full-width tables.
+The setting does not change reader documents, contents pages, other palettes, HTML previews or other PDF profiles.
+Omit the variable for the usual layout.
+
+```sh
+NC_WRITING_STYLE=horizon ./build-pdf.sh --profile digital paper.md build/horizon.pdf
+NC_WRITING_STYLE=index ./build-pdf.sh --profile digital paper.md build/index.pdf
+```
+
+The website study `design/audit-2026-12-12/writing-art.mjs` generates the four `horizon-*.jpg` files from the home scenes.
+The font file `InstrumentSans-Bold.ttf` uses weight 700 from the website file `InstrumentSans-Variable.woff2`.
+The font licences are in `pandoc/fonts/`.
+
+### Full-row headings (riso and saffron)
+
+In the `riso` and `saffron` palettes, the cover title, the cover subtitle, and each `##` section heading use the full row. The row is the text column plus the margin column: 507.6 points on Letter. The body text and each `###` heading keep the text column of 363.6 points.
+
+- A title or heading word never breaks at a hyphen. A name such as `Inkling-2-Mini` or `FR-Spec` stays on one line.
+- A `##` heading and its rule reach the right edge of the margin column. A margin note can sit beside the first paragraph under it, but it cannot share the line of the heading.
+- A long note at the end of a section can reach the next `##` heading. Keep the last note of a section shorter than the paragraph that holds it.
+- A `###` or `####` heading reserves its first lines before it starts. The heading and its link target then stay on one page.
+
+### Tables and marks (riso and saffron)
+
+- A table body uses the sans-serif face, as the column labels do, and no word in a cell breaks at a hyphen. The reader edition keeps its serif table text.
+- A full-width table that stays whole holds its caption inside its block, above the rows. The caption then spans the full row of 507.6 points and cannot stay alone at the foot of the page before its table.
+  A table that breaks shows the caption once, above the column labels of its first page.
+  A text-width table, a caption with a margin note, and the accessible profile keep the caption above the table. A no-break rule ties the caption to the table.
+- `✓` and `✗` keep their Unicode characters in the PDF text, so a reader can search and copy them. These two marks use the embedded Noto Sans Symbols 2 face (SIL Open Font License). The other palettes keep the Dingbats glyph.
+- `.verdict-pass` and `.verdict-fail` text never wraps onto a second line. Keep a verdict short, such as `✓ Promoted`.
+- A figure with an explicit `maxh=` also limits the space that its page reserve holds, so a wide, short figure can follow a table on the same page.
+- A landscape page and the tagged `accessible` profile keep the text column. The `default`, `conservative`, and `ledger-leaf` palettes are unchanged.
+- The eyebrow, the cover metadata line, the section number, the `###` heading, and the table column labels use the sans-serif face. The text face is serif, and monospace is for literal code (see §9).
 
 ### Ledger & Leaf art
 
@@ -268,6 +311,47 @@ These are the semantic panels. Use them instead of hand-formatting.
 900 characters, ten lines) stays on one page, so its title is never left alone at
 the foot of a page; a longer one starts only when eight lines fit, then may break. An id on the callout, as in
 `::: {.callout #r-19 title="…"}`, is a link target: `[R-19](#r-19)` works.
+
+**Callout tones** — add a tone class to change the rule and the title ink of a callout. A callout with no tone class keeps the primary ink.
+
+````markdown
+::: {.callout .verdict-fail title="Verdict: fail"}
+The test failed. State the reason in words, so that the print profile still reads.
+:::
+
+::: {.callout .caveat title="Caveat"}
+The sample holds only 24 prompts.
+:::
+````
+
+| Class | Ink of the rule and title | Use |
+|:------|:--------------------------|:----|
+| `.verdict-fail` | fail ink (terracotta in `riso`) | A result that did not pass. |
+| `.caveat` | muted ink | A limit or a condition on the result. |
+
+The tone shows in the `riso` and `saffron` palettes, and in the tagged `accessible` profile. In the `print` profile all inks are gray, so the title and the first words of the callout must carry the meaning. A short callout directly under a heading keeps its heading with it: the heading moves to the next page when the callout does not fit.
+
+**Semantic ink spans** — a bracketed span with one of these classes gives a word or number its meaning. The class sets the ink and the face. Do not set a colour in the source.
+
+````markdown
+Throughput [gained 12.4 percent]{.gain}. Latency [lost 3.1 percent]{.loss}.
+[Caveat: only 24 prompts.]{.caveat} Gate one: [verdict: pass]{.verdict-pass}.
+Gate two: [verdict: fail]{.verdict-fail}. [Label.]{.label} A label leads a list item.
+````
+
+| Class | Ink | Face |
+|:------|:----|:-----|
+| `.gain` | primary ink | text face |
+| `.loss` | fail ink | text face |
+| `.caveat` | muted ink | text face |
+| `.verdict-pass` | primary ink | sans-serif bold |
+| `.verdict-fail` | fail ink | sans-serif bold |
+| `.label` | body ink | sans-serif bold |
+
+- A span works in a paragraph, a list, a margin note, and a table cell. In a `numeric=` column the cell is set as text, not aligned on the decimal point.
+- Colour is never the only cue. Write the sign, the word `loss`, or a mark such as `✓` or `✗` next to a coloured number, so that the `print` profile and a colour-blind reader get the same meaning.
+- Use the real minus sign `−` (U+2212) for a negative number, not a hyphen.
+- The HTML preview colours the same classes. The tagged profile applies the same inks.
 
 **Lane block** — a coloured source-map lane. `tone` ∈ {`commercial`,
 `regulatory`, `execution`, `logistics`, `asset`, `procurement`, `evidence`}:
@@ -483,6 +567,14 @@ uv run next-chapter-build report.md
 Tufte test: monospace is a *signal* ("this is literal code/data"). If the content
 is not literal code the reader will copy, it should be prose, not verbatim.
 
+**Inline code is for literal code only.** Use backticks for a command, a flag, a file
+path, a name in code, a git SHA, a `:port`, or a version. Do not put a number, a unit, a
+percentage, or an arrow in backticks: write 12.4 percent, 3.1 ms, and 3 → 5 as
+plain text, and use `.gain` or `.loss` (§6) when the number needs ink. In the `riso`
+and `saffron` palettes the linter warns on a code span that holds only numbers, units,
+or arrows (`numeric-code`). It stays silent for a git SHA (`a1b2c3d`), a port (`:18129`),
+a semantic version (`1.2.3`), and for a name that holds a digit (`qvgo8`, `bf16`).
+
 ---
 
 ## 10. Symbols, currency, and emoji
@@ -490,7 +582,8 @@ is not literal code the reader will copy, it should be prose, not verbatim.
 - **Currency `$` renders literally** (`$20`, `$1.88`) — dollar-math is disabled,
   so you never escape currency.
 - **These marks are safe everywhere, including table cells:**
-  `≥ ≤ ≠ ≈ × ÷ ± · → ← ↔ … ★ ☆ ✓ ✗`. They are mapped to always-available glyphs.
+  `≥ ≤ ≠ ≈ × ÷ ± · → ← ↔ … − ★ ☆ ✓ ✗`. They are mapped to always-available glyphs.
+  The minus sign `−` is U+2212, the real minus; write it for a negative number.
 - **Pictographic emoji do NOT render** (🚀 ☕ 🎉 ✅ ❌ …). Use words or the marks
   above — `✓`/`✗`, not `✅`/`❌`; "Yes"/"No" over an emoji. The linter warns on
   unsupported glyphs (`glyph`).
@@ -632,6 +725,8 @@ Run this against your draft before building:
 - [ ] Asides only at the start of prose paragraphs, short, non-essential. (Lesson 5.)
 - [ ] Code fences hold only literal code/commands the reader copies, with short
       lines; reference prose is Markdown, not a fenced block. (Lesson 12.)
+- [ ] No number, unit, or arrow in backticks; semantic spans carry the ink of a gain,
+      a loss, or a verdict, with a word or mark beside the colour. (§6, §9.)
 - [ ] No raw LaTeX anywhere in the source. (Lesson 7.)
 - [ ] `uv run next-chapter-lint <doc.md>` reports **no errors**.
 - [ ] `uv run next-chapter-qa <doc.md>` passes, including its `flow` column. This

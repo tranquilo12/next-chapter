@@ -520,16 +520,23 @@ def _lines(page):
 
 
 def contents_rows(doc):
-    """{page index: [(y0, y1)]} of the leader rows of the contents list.
+    """Identify contents rows by dot leaders or a bookmark title and its folio.
 
-    The list starts on the page with a "Contents" heading and three or more leader rows.
-    It continues on each next page that has three or more leader rows.
+    The list starts under a Contents heading and can continue onto another page.
     """
     rows, open_list = {}, False
+    bookmarks = {(title, str(page)) for _, title, page in doc.get_toc()}
     for page in doc:
         lines = _lines(page)
-        leaders = [(b[1], b[3]) for t, b in lines if LEADER.search(t)]
         heading = any(CONTENTS.fullmatch(t) for t, _ in lines)
+        if not heading and not open_list:
+            continue
+        leaders = [(b[1], b[3]) for t, b in lines if LEADER.search(t)]
+        folios = [(t, b) for t, b in lines if t.isdecimal()]
+        for title, box in lines:
+            if any((title, number) in bookmarks and folio[0] > box[2]
+                   and abs(folio[1] - box[1]) <= 1 for number, folio in folios):
+                leaders.append((box[1], box[3]))
         if len(leaders) >= 3 and (heading or open_list):
             rows[page.number] = leaders
             open_list = True

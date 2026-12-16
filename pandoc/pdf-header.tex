@@ -124,6 +124,7 @@
 
 % NC INCLUDE palette_apply
 % NC INCLUDE print_palette
+% NC INCLUDE semantic_inks
 % BEGIN GENERATED TOKENS
 \definecolor{laneCommercial}{HTML}{1D4ED8}
 \definecolor{laneRegulatory}{HTML}{15803D}
@@ -233,6 +234,7 @@
 \definecolor{risoMuted}{HTML}{544562}
 \definecolor{risoPage}{HTML}{F8F4E9}
 \definecolor{risoLink}{HTML}{245A48}
+\definecolor{risoFail}{HTML}{9C4723}
 \definecolor{risoOnHead}{HTML}{F8F4E9}
 % END GENERATED TOKENS
 % Riso Two-Ink monochrome print profile.
@@ -249,6 +251,7 @@
 \definecolor{risoPrintMuted}{gray}{0.29}
 \definecolor{risoPrintPage}{HTML}{FFFFFF}
 \definecolor{risoPrintLink}{HTML}{000000}
+\definecolor{risoPrintFail}{HTML}{4D4D4D}
 \definecolor{risoPrintOnHead}{HTML}{1A1A1A}
 % END GENERATED TOKENS
 
@@ -373,6 +376,7 @@
   \begin{landscape}%
   \thispagestyle{empty}%
   \setlength{\parindent}{0pt}%
+  \setlength{\ncheadoverhang}{0pt}%
   \ifdefstring{\ncpalette}{ledger-leaf}{\setlength{\parskip}{3.75bp}}{\setlength{\parskip}{0.45em}}%
   \RaggedRight
   % This page has no margin column, so a margin note sets in the text.
@@ -428,13 +432,16 @@
 }{%
   \ifdefstring{\ncpalette}{ledger-leaf}{\par\endgroup}{%
     \par\end{minipage}\end{center}\addvspace{3pt}}}
+% The title text alone: a table caption sets it in a cell of the first head.
+\newcommand{\ncfiguretitletext}[1]{{\sffamily\bfseries\small\color{ncPrimary}#1}}
+% In the Tufte palettes no page break may fall between a title and what follows it.
 \newcommand{\ncfiguretitle}[1]{%
   \par\addvspace{6pt}\noindent%
-  {\sffamily\bfseries\small\color{ncPrimary}#1}\par\addvspace{4pt}}
+  \ncfiguretitletext{#1}\par\nciftufte{\nopagebreak}{}\addvspace{4pt}\nciftufte{\nopagebreak}{}}
 \newcommand{\ncfiguretitlewithnote}[2]{%
   \par\addvspace{6pt}\noindent%
   \marginnote{\RaggedRight\itshape\footnotesize\color{ncMuted}#1}%
-  {\sffamily\bfseries\small\color{ncPrimary}#2}\par\addvspace{4pt}}
+  \ncfiguretitletext{#2}\par\nciftufte{\nopagebreak}{}\addvspace{4pt}\nciftufte{\nopagebreak}{}}
 \newenvironment{ncfigureexplanation}{%
   \par\nopagebreak\addvspace{4pt}\begin{fullwidth}\small\color{ncMuted}\RaggedRight
 }{%
@@ -466,7 +473,7 @@
 % so the background always covers that overshoot, and enough width for 10+.
 \newcommand{\ncsecnum}[1]{%
   \nciftufte{%
-    {\ttfamily\fontsize{9.5bp}{12bp}\selectfont\color{ncPrimary}#1}%
+    {\sffamily\fontsize{9.5bp}{12bp}\selectfont\color{ncPrimary}#1}%
   }{%
     \begingroup
     \setlength{\fboxsep}{2.5pt}%
@@ -483,7 +490,7 @@
 \AtBeginDocument{\ifdefstring{\ncpalette}{ledger-leaf}{%
   \titlespacing*{\section}{0pt}{0.5\baselineskip}{0.25\baselineskip}%
 }{}\nciftufte{%
-  \titlespacing*{\section}{0pt}{1.35\baselineskip}{0.45\baselineskip}%
+  \titlespacing*{\section}{0pt}{1.35\baselineskip}{0.45\baselineskip}[-\ncheadoverhang]%
 }{}}
 % Numberless sections (e.g. "Contents") must NOT inherit the numbered-section
 % format with its paprika number chip. titlesec stores the numberless variant
@@ -494,7 +501,7 @@
 \makeatother
 
 \titleformat{\subsection}[hang]
-  {\nciftufte{\rmfamily\nctypelead\bfseries\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000}{\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubsection}\bfseries\color{ncDark}}}
+  {\nciftufte{\sffamily\nctypelead\bfseries\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000\rightskip=0pt plus 1fil\relax}{\sffamily\ifdefstring{\ncpalette}{ledger-leaf}{\nctypelead}{\nclegacysubsection}\bfseries\color{ncDark}}}
   {}{0em}{\nciftufte{}{{\color{ncAccent}\rule[-0.12em]{2.6pt}{1.02em}}\hspace{0.55em}}}
 \titlespacing*{\subsection}{0pt}{1.15\baselineskip}{0.35\baselineskip}
 
@@ -545,6 +552,9 @@
 \newcommand{\ncfilltails}{}
 \newcommand{\ncfillvines}{}
 \newcommand{\ncfillpages}{}
+% Reader margin art (story-style.lua, `margin-art: on`): reader-edition.tex paints
+% each item. Elsewhere an item is a no-op.
+\newcommand{\ncmarginartitem}[6]{}
 % The three places of a fill. They are macros so that a test can move a fill.
 % Left edge of a tailpiece: its ink centre is the centre of the text column.
 \newcommand{\ncfill@left}{\dimexpr(\csname nclayouttextstart\endcsname%
@@ -832,9 +842,9 @@
     leftrule=0.8bp,arc=0bp,outer arc=0bp,
     fonttitle=\sffamily\bfseries\nctypenote\color{ncInk}}}%
 }{}\nciftufte{%
-  \tcbset{ncledgercallout/.style={colback=ncTint,colframe=ncAccent,colupper=ncInk,
+  \tcbset{ncledgercallout/.style={colback=ncTint,colframe=ncCalloutRule,colupper=ncInk,
     leftrule=1.8bp,arc=0bp,outer arc=0bp,
-    fonttitle=\ttfamily\nctypemicro\color{ncPrimary}}}%
+    fonttitle=\sffamily\bfseries\nctypenote\color{ncCalloutRule}}}%
 }{}}
 \newtcolorbox{calloutbox}[1][At a glance]{
   enhanced, breakable,
@@ -917,9 +927,9 @@
 % when a table carries no explicit variant attribute.
 \newcommand{\nctablevariant}{editorial}
 % Operational header cell: white bold-sans on the filled header band.
-\newcommand{\ncheadcell}[1]{\textcolor{\ncheadlabelcolor}{\nciftufte{\ttfamily\nctypemicro\MakeUppercase{#1}}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}}
+\newcommand{\ncheadcell}[1]{\textcolor{\ncheadlabelcolor}{\nciftufte{\sffamily\nctypemicro\MakeUppercase{#1}}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}}
 % Editorial header cell: dark bold-sans label, no fill behind it.
-\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\nciftufte{\ttfamily\nctypemicro\MakeUppercase{#1}}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}}
+\newcommand{\ncheadcelled}[1]{\textcolor{ncDark}{\nciftufte{\sffamily\nctypemicro\MakeUppercase{#1}}{\sffamily\bfseries\ifdefstring{\ncpalette}{ledger-leaf}{\nctypemicro\addfontfeatures{LetterSpace=5}\MakeUppercase{#1}}{\small #1}}}}
 % Lining/tabular figures for table numeric columns (body uses oldstyle).
 \newcommand{\tabularfigures}{\addfontfeatures{Numbers=Lining,Numbers=Monospaced}}
 

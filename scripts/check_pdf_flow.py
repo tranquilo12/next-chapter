@@ -123,6 +123,7 @@ class Page:
     lines: list = field(default_factory=list)
     links: list = field(default_factory=list)
     marks: list = field(default_factory=list)
+    chapter_footer: set = field(default_factory=set)
 
     @property
     def body_limit(self):
@@ -138,6 +139,12 @@ def read_pages(path):
     pages = []
     with pdf.open(path) as doc:
         names = doc.resolve_names()
+        chapter_titles = set()
+        for depth, title, _ in doc.get_toc():
+            if depth == 1:
+                norm = normalized(title)
+                chapter_titles.add(norm)
+                chapter_titles.add(norm.lstrip("0123456789"))
         for index, page in enumerate(doc):
             shown = page.rect
             item = Page(
@@ -177,6 +184,16 @@ def read_pages(path):
                 if target is None and name in names:
                     target = names[name]["page"]
                 item.links.append((box, target, name, link.get("uri")))
+            # The reader footer combines a chapter title, the return link, and a folio.
+            # All three must match before any words can be removed from the body check.
+            for box, target, name, _ in item.links:
+                if name != "nccontents" or target != 0 or box.y0 <= item.body_limit:
+                    continue
+                row = sorted((w for w in item.words if abs((w.y0 + w.y1) / 2
+                             - (box.y0 + box.y1) / 2) < 3), key=lambda w: w.x0)
+                title = "".join(w.norm for w in row if w.x1 <= box.x0 + 1).lstrip("0123456789")
+                if title in chapter_titles and row and row[-1].norm == item.label:
+                    item.chapter_footer.update(id(w) for w in row)
             for drawing in page.get_drawings():
                 item.marks.append(pdf.Rect(drawing["rect"]) * matrix)
             for info in page.get_images(full=True):
@@ -253,6 +270,8 @@ class Reader:
         self.footer = footer
         self.issues = []
         self.anchors = {}
+        # The visual lines that a table row has taken as its first line.
+        self.matched = set()
         self.page = self.first_body_page()
         self.y = -1.0
 
@@ -265,8 +284,15 @@ class Reader:
     def is_footer(self, page, word):
         if word.y1 <= page.body_limit + BODY_TOLERANCE:
             return False
-        if (word.norm == "contents" and "LibertinusSans" in word.font
-                and abs(word.size - 8.5) < 0.15):
+        if id(word) in page.chapter_footer:
+            return True
+        if word.norm == "contents":
+            center = pdf.Point((word.x0 + word.x1) / 2, (word.y0 + word.y1) / 2)
+            linked = any(name == "nccontents" and target is not None and center in box
+                         for box, target, name, _uri in page.links)
+            ledger_style = "LibertinusSans" in word.font and abs(word.size - 8.5) < 0.15
+            if not (linked or ledger_style):
+                return False
             row = [w for w in page.words if abs(w.y1 - word.y1) < 3]
             before = sorted((w for w in row if w is not word and w.x1 <= word.x0 + 1),
                             key=lambda w: w.x0)
@@ -381,6 +407,11 @@ class Reader:
     def find_row(self, key, reach):
         """Find a row where its first cell begins a visual line."""
         for page, number, line in self.scan(reach):
+            # One visual line is the first line of one row. Two rows can share the start of
+            # their key, and the words of the second column then read as a continuation
+            # of the first cell, so a row would match the line of the row above it.
+            if id(line) in self.matched:
+                continue
             lines = self.body_lines(page)
             first = line["words"][0]
             if key.startswith(first.norm) and self.match_cell(lines, number, 0, key):
@@ -422,7 +453,11 @@ class Reader:
                 missing.append(index + 1)
                 self.issues.append(f"{name}: row {index + 1} missing or out of order: {first[:40]}")
                 continue
-            found.append({"index": index, "page": page, "top": line["top"], "key": key})
+            found.append({"index": index, "page": page, "top": line["top"],
+                          "bottom": line["bottom"], "key": key})
+            self.matched.add(id(line))
+            # The next row may start above the bottom of this line. A merged first cell
+            # prints between the rows that it spans, so only the line itself is excluded.
             self.advance(page, line["top"] + 0.1)
         self.check_rows(name, rows, labels, found, spans)
         if identifier and found:
@@ -439,7 +474,7 @@ class Reader:
         order.append(record)
         if found:
             last = found[-1]
-            self.advance(last["page"], last["top"] + 0.1)
+            self.advance(last["page"], last["bottom"])
         return record
 
     def check_rows(self, name, rows, labels, found, spans):
@@ -512,10 +547,14 @@ class Reader:
             start = normalized(labels[0]) + (
                 normalized(labels[1].split()[0]) if len(labels) > 1 and labels[1].split() else ""
             )
+            # Only the labels above this first row count. An earlier table on the page
+            # prints its own labels higher up, outside the reach of these labels.
             copies = [
                 line
                 for line in page.lines
-                if line["bottom"] <= item["top"] + 0.5 and start and line["norm"].startswith(start)
+                if line["bottom"] <= item["top"] + 0.5
+                and line["top"] >= item["top"] - LABEL_REACH
+                and start and line["norm"].startswith(start)
             ]
             if len(copies) > 1:
                 self.issues.append(

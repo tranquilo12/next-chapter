@@ -30,6 +30,7 @@ end
 
 local stringify = pandoc.utils.stringify
 local LEDGER = false
+local READER = false
 local sep = package.config:sub(1, 1)
 local asset_dir = os.getenv("NC_MERMAID_ASSET_DIR") or "build/pdf-assets"
 local config_path = os.getenv("NC_MERMAID_CONFIG")
@@ -503,10 +504,24 @@ local function place_latex(spec, out)
         parts[#parts + 1] = "\\end{nclandscapepage}"
         out[#out + 1] = raw(table.concat(parts, "\n"))
     else
-        local need = portrait_frac(w, h) + 0.06 * #headers + 0.05
+        local maxh = lead_maxh or frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
+        local need
+        if READER then
+            local aspect = (w and h and h > 0) and (w / h) or 1.4
+            local fig_frac = math.min(510.0 / (aspect * TEXTH_PT), maxh)
+            need = fig_frac + 0.06 * #headers + 0.02
+            if title or note then need = need + 0.05 end
+            if explanation then need = need + 0.04 end
+        else
+            -- An author's `maxh` also bounds the space that the figure needs. A wide,
+            -- short figure then fits below the table above it, and no gap results.
+            local tall = portrait_frac(w, h)
+            if tonumber(spec.maxh_raw) then tall = math.min(tall, maxh) end
+            need = tall + 0.06 * #headers + 0.05
+            if title or note then need = need + 0.06 end
+            if explanation then need = need + 0.08 end
+        end
         local need_cap = explanation and 0.72 or PORTRAIT_NEEDSPACE_CAP
-        if title or note then need = need + 0.06 end
-        if explanation then need = need + 0.08 end
         if need > need_cap then need = need_cap end
         if not lead_need then
             out[#out + 1] = raw("\\needspace{" .. string.format("%.2f", need) .. "\\textheight}")
@@ -514,7 +529,6 @@ local function place_latex(spec, out)
         for _, hd in ipairs(headers) do out[#out + 1] = hd end
         local heading = figure_title(title, note, "Figure")
         if heading then out[#out + 1] = raw(heading) end
-        local maxh = lead_maxh or frac(spec.maxh_raw, explanation and PORTRAIT_CAPTION_MAXH_FRAC or PORTRAIT_MAXH_FRAC)
         out[#out + 1] = raw(anchor .. portrait_img(path, maxh))
         local altp = figure_alt(spec.alt)
         if altp then out[#out + 1] = raw(altp) end
@@ -525,6 +539,7 @@ end
 
 return { { Pandoc = function(doc)
     LEDGER = common.is_ledger(doc.meta)
+    READER = common.is_reader_edition(doc.meta)
     local blocks = doc.blocks
     local out = {}
     local i = 1

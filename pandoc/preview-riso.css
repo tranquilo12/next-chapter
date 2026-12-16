@@ -202,7 +202,7 @@ code { font-family: "DejaVu Sans Mono", "SFMono-Regular", Menlo, Consolas, monos
 }
 
 /* ---- Two-Ink Riso Tufte roles (palettes.riso.preview) ---- */
-:root { --nc-link: #245A48; --nc-page: #F8F4E9; }
+:root { --nc-link: #245A48; --nc-page: #F8F4E9; --nc-fail: #9C4723; }
 body {
   background: var(--nc-page);
   font-family: "Newsreader", Georgia, "Times New Roman", serif;
@@ -219,3 +219,19 @@ a:hover { color: var(--nc-dark); }
 @media (min-width: 68rem) { .aside { background: none; border-top: 1px solid var(--nc-rule); } }
 pre { background: var(--nc-tint); }
 code { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+
+/* Semantic ink spans and callout tones. The span rules name the element, so that
+   they never restyle the body of a div.callout that has the same class. The sans
+   face of the labels and verdicts matches the PDF (\sffamily). */
+span.gain { color: var(--nc-primary); }
+span.loss { color: var(--nc-fail); }
+span.caveat { color: var(--nc-muted); }
+span.verdict-pass, span.verdict-fail, span.label {
+  font-family: "Libertinus Sans", "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+}
+span.verdict-pass { color: var(--nc-primary); }
+span.verdict-fail { color: var(--nc-fail); }
+span.label { color: var(--nc-ink); }
+.callout.verdict-fail { border-left-color: var(--nc-fail); }
+.callout.caveat { border-left-color: var(--nc-muted); }

@@ -1,0 +1,10 @@
+% Site article typography and the full-width panorama.
+\def\writingStyle{horizon}
+\renewfontfamily\ncdisplay{InstrumentSerif-Regular.ttf}[Path=\ncfontdir]
+\newcommand{\writingTitle}{\ncdisplay\fontsize{40bp}{42bp}\selectfont}
+\newcommand{\writingMark}{}
+\newcommand{\writingOpening}{%
+  \AddToHookNext{shipout/background}{%
+    \put(0,0){\makebox(0,0)[lt]{\includegraphics[width=\paperwidth]{\ncartdir horizon-@SCENE@.jpg}}}}%
+  \vspace*{\dimexpr.235\paperwidth-60bp\relax}%
+}

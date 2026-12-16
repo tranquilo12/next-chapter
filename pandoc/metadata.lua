@@ -266,22 +266,19 @@ function Meta(meta)
             end
             append_definition(blocks, "ncthreadlist", table.concat(thread), true)
         end
-    elseif palette == "saffron" then
+    elseif palette == "saffron" or palette == "riso" then
         local dir = script_dir()
         if dir:sub(1, 1) ~= "/" then
             dir = pandoc.system.get_working_directory() .. "/" .. dir
         end
         local fontdir = dir .. "/fonts/"
         table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncfontdir{\\detokenize{" .. fontdir .. "}}"))
-        table.insert(blocks, pandoc.RawBlock("tex", "\\ncsaffronfonts"))
-    elseif palette == "riso" then
-        local dir = script_dir()
-        if dir:sub(1, 1) ~= "/" then
-            dir = pandoc.system.get_working_directory() .. "/" .. dir
-        end
-        local fontdir = dir .. "/fonts/"
-        table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncfontdir{\\detokenize{" .. fontdir .. "}}"))
-        table.insert(blocks, pandoc.RawBlock("tex", "\\ncrisofonts"))
+        table.insert(blocks, pandoc.RawBlock("tex", "\\def\\ncartdir{\\detokenize{" .. dir .. "/art/}}"))
+        local art = (clean_scalar(os.getenv("NC_ART")) or clean_scalar(meta.art) or "none"):lower():gsub("%s", "")
+        append_definition(blocks, "ncart", art)
+        local cover = (clean_scalar(meta["cover-plate"]) or "none"):lower():gsub("%s", "")
+        append_definition(blocks, "nccoverplate", cover)
+        table.insert(blocks, pandoc.RawBlock("tex", palette == "riso" and "\\ncrisofonts" or "\\ncsaffronfonts"))
     end
     -- Paper resolution: an explicit NC_PAPER env override (set by
     -- build-pdf.sh --paper) wins over the front-matter `paper:` key, so QA can
@@ -299,15 +296,44 @@ function Meta(meta)
         table.insert(blocks, pandoc.RawBlock("tex", "\\ncshowcontentsfalse"))
     end
 
+    -- Preserve the print, tagged, reader and contents layouts. Never use an
+    -- unchecked environment value as a TeX filename or command.
+    local style = clean_scalar(os.getenv("NC_WRITING_STYLE"))
+    if style and style ~= "horizon" and style ~= "index" then
+        error("Invalid writing style. Use horizon or index.")
+    end
+    if style and profile == "digital" and palette == "riso"
+        and not should_show_contents(meta.contents) and not common.is_reader_edition(meta) then
+        local scene = clean_scalar(os.getenv("NC_WRITING_SCENE")) or "sunrise"
+        local scenes = {sunrise=true, ember=true, ["blue-hour"]=true, ["mountain-mist"]=true}
+        if style == "horizon" and not scenes[scene] then
+            error("Invalid writing scene. Use sunrise, ember, blue-hour or mountain-mist.")
+        end
+        for _, part in ipairs({"colors", style, "title"}) do
+            local path = script_dir() .. "/writing-" .. part .. ".tex"
+            local file = assert(io.open(path, "r"))
+            local text = file:read("*a")
+            file:close()
+            if part == "horizon" then
+                text = text:gsub("@SCENE@", scene)
+            end
+            table.insert(blocks, pandoc.RawBlock("tex", text))
+        end
+    end
+
     -- Reader is an opt-in overlay for the two editorial palettes. The tagged
     -- header retains its own layout and does not load this untagged overlay.
-    local edition = (clean_scalar(meta.edition) or ""):lower():gsub("%s", "")
-    if edition == "reader" and profile ~= "accessible"
-        and (palette == "riso" or palette == "saffron") then
+    if common.is_reader_edition(meta) then
         local path = script_dir() .. "/reader-edition.tex"
         local file = assert(io.open(path, "r"), "metadata.lua: unable to read " .. path)
         table.insert(blocks, pandoc.RawBlock("tex", file:read("*a")))
         file:close()
+        -- Margin art: story-style.lua has read the record and checked the source hash.
+        -- It sets the calls only for a good record, so a stale record paints nothing.
+        local margin = meta["nc-margin-art"]
+        if margin then
+            table.insert(blocks, pandoc.RawBlock("tex", stringify(margin)))
+        end
     end
 
     local existing = meta["header-includes"]

@@ -194,6 +194,7 @@ PALETTES = {
             "muted": "#544562",
             "page": "#F8F4E9",
             "link": "#245A48",
+            "fail": "#9C4723",
             "onHead": "#F8F4E9"
         },
         "mermaid": {
@@ -218,7 +219,8 @@ PALETTES = {
             "tint": "#EFE9D8",
             "muted": "#544562",
             "page": "#F8F4E9",
-            "link": "#245A48"
+            "link": "#245A48",
+            "fail": "#9C4723"
         }
     }
 }
@@ -311,6 +313,18 @@ READER = {
 }
 
 USAGE = {
+    "writing.horizon.page": "decorative",
+    "writing.horizon.ink": "text",
+    "writing.horizon.muted": "text",
+    "writing.horizon.link": "text",
+    "writing.horizon.rule": "graphic",
+    "writing.horizon.tint": "decorative",
+    "writing.index.page": "decorative",
+    "writing.index.ink": "text",
+    "writing.index.muted": "text",
+    "writing.index.link": "text",
+    "writing.index.rule": "graphic",
+    "writing.index.tint": "decorative",
     "palettes.default.chrome.primary": "text",
     "palettes.default.chrome.dark": "text",
     "palettes.default.chrome.accent": "decorative",
@@ -460,6 +474,7 @@ USAGE = {
     "palettes.riso.chrome.muted": "text",
     "palettes.riso.chrome.page": "decorative",
     "palettes.riso.chrome.link": "text",
+    "palettes.riso.chrome.fail": "text",
     "palettes.riso.chrome.onHead": "text",
     "palettes.riso.mermaid.nodeFill": "decorative",
     "palettes.riso.mermaid.text": "text",
@@ -481,6 +496,7 @@ USAGE = {
     "palettes.riso.preview.muted": "text",
     "palettes.riso.preview.page": "decorative",
     "palettes.riso.preview.link": "text",
+    "palettes.riso.preview.fail": "text",
     "profiles.print.chrome.primary": "text",
     "profiles.print.chrome.dark": "text",
     "profiles.print.chrome.accent": "decorative",
@@ -530,6 +546,7 @@ USAGE = {
     "profiles.print.riso.muted": "text",
     "profiles.print.riso.page": "decorative",
     "profiles.print.riso.link": "text",
+    "profiles.print.riso.fail": "text",
     "profiles.print.riso.onHead": "text",
     "data.lane.commercial": "graphic",
     "data.lane.regulatory": "graphic",

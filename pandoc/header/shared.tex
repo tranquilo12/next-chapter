@@ -44,6 +44,9 @@
 \newcommand{\ncifeditorial}[2]{%
   \ifdefstring{\ncpalette}{ledger-leaf}{#1}{%
     \nciftufte{#1}{#2}}}
+% How far a full-row heading reaches past the text column: the margin gutter plus the
+% margin column. It is 0pt outside the Tufte palettes and on a landscape page.
+\newlength{\ncheadoverhang}
 \AtBeginDocument{%
   \ncifeditorial{%
     \renewcommand{\baselinestretch}{1}%
@@ -73,10 +76,20 @@
     \setlength{\topmargin}{\dimexpr\csname nclayoutlivestart\endcsname-1in-\voffset-\headheight-\headsep\relax}%
     \setlength{\textheight}{\dimexpr\paperheight-\csname nclayoutletterheight\endcsname+\csname nclayoutliveend\endcsname-\csname nclayoutlivestart\endcsname\relax}%
     \setlength{\ncfullwidth}{\dimexpr\textwidth+\marginparsep+\marginparwidth\relax}%
-  }{}%
+    \nciftufte{%
+      \setlength{\ncheadoverhang}{\dimexpr\ncfullwidth-\textwidth\relax}%
+    }{%
+      \setlength{\ncheadoverhang}{0pt}%
+    }%
+  }{%
+    \setlength{\ncheadoverhang}{0pt}%
+  }%
 }
 % NC END design_tokens
 % NC BLOCK libertinus_serif
+% The Tufte palettes set the check and cross marks in an embedded OFL symbol face
+% (\ncsymbol) and not in the Type 1 Dingbats font. Other palettes keep \ding.
+\providecommand{\ncsymbol}{}
 \newcommand{\ncledgerfonts}{%
   \setmainfont{LibertinusSerif-Regular.otf}[Path=\ncfontdir,Scale=1,ItalicFont=LibertinusSerif-Italic.otf,BoldFont=LibertinusSerif-Bold.otf,BoldItalicFont=LibertinusSerif-BoldItalic.otf,Numbers=OldStyle]%
   \setsansfont{LibertinusSans-Regular.otf}[Path=\ncfontdir,Scale=1,ItalicFont=LibertinusSans-Italic.otf,BoldFont=LibertinusSans-Bold.otf]%
@@ -91,6 +104,7 @@
   \setmonofont{JetBrainsMono-Regular.ttf}[Path=\ncfontdir,Scale=0.80]%
   \renewfontfamily\ncserif{Newsreader-Text-Regular.ttf}[Path=\ncfontdir,Scale=1,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Text-SemiBold.ttf,BoldItalicFont=Newsreader-Text-SemiBoldItalic.ttf]%
   \renewfontfamily\ncdisplay{InstrumentSerif-Regular.ttf}[Path=\ncfontdir,Scale=1.08,ItalicFont=Newsreader-Display-Medium.ttf,BoldFont=Newsreader-Display-Medium.ttf]%
+  \renewfontfamily\ncsymbol{NotoSansSymbols2-Regular.ttf}[Path=\ncfontdir,Scale=0.92]%
 }
 \newcommand{\ncrisofonts}{%
   \setmainfont{Newsreader-Text-Regular.ttf}[Path=\ncfontdir,Scale=1,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Text-SemiBold.ttf,BoldItalicFont=Newsreader-Text-SemiBoldItalic.ttf,Ligatures=TeX]%
@@ -98,6 +112,7 @@
   \setmonofont{JetBrainsMono-Regular.ttf}[Path=\ncfontdir,Scale=0.80]%
   \renewfontfamily\ncserif{Newsreader-Text-Regular.ttf}[Path=\ncfontdir,Scale=1,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Text-SemiBold.ttf,BoldItalicFont=Newsreader-Text-SemiBoldItalic.ttf]%
   \renewfontfamily\ncdisplay{Newsreader-Display-Medium.ttf}[Path=\ncfontdir,Scale=1.02,ItalicFont=Newsreader-Text-Italic.ttf,BoldFont=Newsreader-Display-Medium.ttf]%
+  \renewfontfamily\ncsymbol{NotoSansSymbols2-Regular.ttf}[Path=\ncfontdir,Scale=0.92]%
 }
 \IfFontExistsTF{Libertinus Serif}{%
   \newfontfamily\ncserif{Libertinus Serif}%
@@ -200,6 +215,7 @@
     }}}%
     \ncapplyprintlinks%
   }{}%
+  \ncapplysemanticinks%
 }
 % Print-safe black links, re-asserted after the base \hypersetup hook so print wins.
 \newcommand{\ncapplyprintlinks}{%
@@ -306,7 +322,44 @@
 \newunicodechar{←}{\ensuremath{\leftarrow}}
 \newunicodechar{↔}{\ensuremath{\leftrightarrow}}
 \newunicodechar{…}{\ldots}
+\newunicodechar{−}{\nciftufte{\symbol{"2212}}{\ensuremath{-}}}
 % NC END unicode_math
+% NC BLOCK semantic_inks
+% Semantic inks. ncFail and ncCalloutRule follow the palette, so
+% \ncapplysemanticinks (called after the palette and the print palette are
+% applied) binds them again. Riso has its own fail ink; the other palettes use
+% their primary ink for both.
+\colorlet{ncFail}{ncPrimary}
+\colorlet{ncCalloutRule}{ncPrimary}
+\newcommand{\ncapplysemanticinks}{%
+  \colorlet{ncFail}{ncPrimary}%
+  \colorlet{ncCalloutRule}{ncPrimary}%
+  \ifdefstring{\ncpalette}{riso}{%
+    \ifdefstring{\ncprofile}{print}{%
+      \colorlet{ncFail}{risoPrintFail}%
+    }{%
+      \colorlet{ncFail}{risoFail}%
+    }%
+  }{}%
+}
+\newcommand{\ncgain}[1]{\textcolor{ncPrimary}{#1}}
+\newcommand{\ncloss}[1]{\textcolor{ncFail}{#1}}
+\newcommand{\nccaveat}[1]{\textcolor{ncMuted}{#1}}
+% A verdict is one unbroken mark and word, so it never wraps onto two lines.
+\newcommand{\ncverdictpass}[1]{\textcolor{ncPrimary}{\sffamily\bfseries\mbox{#1}}}
+\newcommand{\ncverdictfail}[1]{\textcolor{ncFail}{\sffamily\bfseries\mbox{#1}}}
+\newcommand{\nclabel}[1]{\textcolor{ncInk}{\sffamily\bfseries #1}}
+% A callout tone changes the rule and the title ink of the box that follows. The
+% caller opens a group first, so that the tone ends with the box.
+\newcommand{\ncsetcallouttone}[1]{\colorlet{ncCalloutRule}{#1}}
+% Link cue: an underline that sits below the descenders. ulem is loaded by both headers.
+\AtBeginDocument{%
+  \nciftufte{%
+    \ULdepth=1.55bp\relax
+    \renewcommand{\ULthickness}{0.4bp}%
+  }{}%
+}
+% NC END semantic_inks
 % NC BLOCK palette_apply
 \newcommand{\ncapplypalette}{%
   \ifdefstring{\ncpalette}{ledger-leaf}{%
@@ -412,9 +465,9 @@
 % NC END contents_tail
 % NC BLOCK checkboxes
 \newcommand{\nccheckedbox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
-  \fcolorbox{ncRule}{white}{\scriptsize\color{ncPrimary}\ding{51}}}}
+  \fcolorbox{ncRule}{white}{\scriptsize\color{ncPrimary}\nccheckmark}}}
 \newcommand{\ncemptybox}{{\setlength{\fboxsep}{0.7pt}\fboxrule=0.4pt%
-  \fcolorbox{ncRule}{white}{\scriptsize\phantom{\ding{51}}}}}
+  \fcolorbox{ncRule}{white}{\scriptsize\phantom{\nccheckmark}}}}
 \AtBeginDocument{%
   \renewcommand{\boxtimes}{\mbox{\nccheckedbox}}%
   \renewcommand{\square}{\mbox{\ncemptybox}}%
@@ -434,12 +487,13 @@
 % NC BLOCK unicode_dingbats
 \newunicodechar{★}{\ding{72}}
 \newunicodechar{☆}{\ding{73}}
-\newunicodechar{✓}{\ding{51}}
-\newunicodechar{✔}{\ding{51}}
-\newunicodechar{✗}{\ding{55}}
-\newunicodechar{✘}{\ding{55}}
-\newunicodechar{✅}{\ding{51}}
-\newunicodechar{❌}{\ding{55}}
+% A check or cross mark. The Tufte palettes set the real Unicode character in an
+% embedded symbol face, so the PDF keeps U+2713 and U+2717 in its text layer. The other
+% palettes keep the Dingbats glyph.
+\newcommand{\nccheckmark}{\nciftufte{{\ncsymbol\symbol{"2713}}}{\ding{51}}}
+\newcommand{\nccrossmark}{\nciftufte{{\ncsymbol\symbol{"2717}}}{\ding{55}}}
+\newunicodechar{✓}{\nccheckmark}\newunicodechar{✔}{\nccheckmark}\newunicodechar{✅}{\nccheckmark}
+\newunicodechar{✗}{\nccrossmark}\newunicodechar{✘}{\nccrossmark}\newunicodechar{❌}{\nccrossmark}
 % NC END unicode_dingbats
 % NC BLOCK sans_font_files
 \IfFontExistsTF{Libertinus Sans}{%
@@ -466,24 +520,30 @@
 \newcommand{\ncsaffronhandouttitle}{%
   \thispagestyle{plain}%
   \pagenumbering{arabic}%
+  \begin{fullwidth}%
   \begingroup
   \setlength{\parindent}{0pt}\RaggedRight
+  % No hyphen may break a title word, so a line must be free to end short. The
+  % ragged right edge of \RaggedRight stretches only 2em, which TeX prefers to refuse
+  % over a short line. An infinite stretch lets it end at the last space that fits.
+  \hyphenpenalty=10000\exhyphenpenalty=10000\rightskip=0pt plus 1fil\relax
   \ifdefempty{\nceyebrow}{}{%
-    {\ttfamily\fontsize{7.5bp}{10bp}\selectfont\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
+    {\sffamily\fontsize{7.5bp}{10bp}\selectfont\color{ncPrimary}\MakeUppercase{\nceyebrow}\par}%
     \vspace{4bp}}%
   {\color{ncAccent}\rule{\linewidth}{1.6pt}}\par\vspace{10bp}%
   {\ncdisplay\fontsize{32bp}{36bp}\selectfont\ifdefstring{\ncpalette}{riso}{\color{ncPrimary}}{\color{ncDark}}\thetitle\par}%
   \ifdefempty{\ncsubtitle}{}{%
     \vspace{6bp}{\itshape\nctypelead\color{ncMuted}\ncsubtitle\par}}%
   \vspace{8bp}%
-  {\ttfamily\fontsize{8bp}{11bp}\selectfont\color{ncMuted}%
+  {\sffamily\fontsize{8bp}{11bp}\selectfont\color{ncMuted}%
     \ifdefempty{\ncauthor}{}{\ncauthor\enspace\textperiodcentered\enspace}%
     \thedate%
     \ifdefempty{\ncorganization}{}{\enspace\textperiodcentered\enspace\ncorganization}%
     \ifdefempty{\nccontact}{}{\par\vspace{2bp}\nccontact}\par}%
   \vspace{8bp}{\color{ncRule}\rule{\linewidth}{0.6pt}}\par
   \vspace{10bp}%
-  \endgroup}
+  \endgroup
+  \end{fullwidth}}
 % NC END title_defaults
 % NC BLOCK saffron_maketitle
 \let\ncstandardmaketitle\maketitle
@@ -642,6 +702,9 @@
 % NC BLOCK heading_needspace
 \preto{\section}{\needspace{8\baselineskip}}
 \preto{\subsection}{\needspace{4\baselineskip}}
+% Deeper headings keep their first lines with them in the Tufte palettes only.
+\preto{\subsubsection}{\nciftufte{\needspace{3\baselineskip}}{}}
+\preto{\paragraph}{\nciftufte{\needspace{4\baselineskip}}{}}
 \AtBeginDocument{\nciftufte{\renewcommand{\needspace}[1]{\Needspace{#1}}}{}}
 \raggedbottom
 \widowpenalty=10000
@@ -675,7 +738,7 @@
 \fancyfoot[C]{\ncifeditorial{}{\color{ncAccent}\rule{0.12\textwidth}{0.8pt}}}
 % NC END footer_center
 % NC INLINE section_font
-\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\nciftufte{\ncdisplay\fontsize{20bp}{24bp}\selectfont\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}}
+\ifdefstring{\ncpalette}{ledger-leaf}{\ncdisplay\nctypesection\color{ncDark}}{\nciftufte{\ncdisplay\fontsize{20bp}{24bp}\selectfont\color{ncDark}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000\rightskip=0pt plus 1fil\advance\rightskip by -\ncheadoverhang\relax}{\ncserif\LARGE\bfseries\color{ncDark}\addfontfeatures{LetterSpace=5}}}
 % NC END section_font
 % NC INLINE section_rule
 {\vspace{2pt}\nciftufte{{\color{ncRule}\titlerule[0.6pt]}}{{\color{ncAccent}\ncsectionrule}}}

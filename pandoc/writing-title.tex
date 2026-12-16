@@ -1,0 +1,41 @@
+% Keep the two hyphens in command options as two searchable glyphs.
+\setmonofont{JetBrainsMono-Regular.ttf}[Path=\ncfontdir,Scale=0.80,RawFeature={-calt,-liga}]
+% Map the generated colours before the normal palette hook sets page and link colours.
+\colorlet{risoPage}{\writingStyle Page}
+\colorlet{risoInk}{\writingStyle Ink}
+\colorlet{risoPrimary}{risoInk}
+\colorlet{risoDark}{risoInk}
+\colorlet{risoMuted}{\writingStyle Muted}
+\colorlet{risoLink}{\writingStyle Link}
+\colorlet{risoAccent}{risoLink}
+\colorlet{risoFail}{risoLink}
+\colorlet{risoRule}{\writingStyle Rule}
+\colorlet{risoHeadBg}{risoInk}
+\colorlet{risoOnHead}{risoPage}
+\colorlet{risoTint}{\writingStyle Tint}
+\colorlet{risoTintDeep}{risoTint}
+\colorlet{risoRowShade}{risoTint}
+
+\renewcommand{\ncsaffronhandouttitle}{%
+  \thispagestyle{plain}\pagenumbering{arabic}%
+  \writingOpening
+  \begin{fullwidth}%
+  \begingroup
+  \setlength{\parindent}{0pt}\RaggedRight
+  \hyphenpenalty=10000\exhyphenpenalty=10000\rightskip=0pt plus 1fil\relax
+  {\ttfamily\fontsize{8bp}{11bp}\selectfont
+    \writingMark\MakeUppercase{\nceyebrow}\hfill\thedate\par}%
+  % Give the last line the same stretch so that multi-line titles balance.
+  \begingroup\rightskip=0pt plus .6\linewidth\parfillskip=0pt\relax
+  \vspace{8bp}{\writingTitle\thetitle\par}%
+  \ifdefempty{\ncsubtitle}{}{%
+    \vspace{5bp}{\rmfamily\fontsize{13bp}{17bp}\selectfont\color{ncMuted}\ncsubtitle\par}}%
+  \endgroup
+  \vspace{8bp}%
+  {\sffamily\fontsize{9bp}{12bp}\selectfont
+    \ncauthor
+    \ifdefempty{\ncorganization}{}{\enspace\textperiodcentered\enspace\ncorganization}%
+    \ifdefempty{\nccontact}{}{\hfill\nccontact}\par}%
+  \vspace{7bp}{\color{ncRule}\rule{\linewidth}{0.45bp}}\par\vspace{7bp}%
+  \endgroup
+  \end{fullwidth}}

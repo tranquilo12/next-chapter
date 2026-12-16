@@ -43,6 +43,10 @@ local KNOWN_CLASSES = {
     aside = true, ["story-sequence"] = true, gate = true, callout = true,
     ["lane-block"] = true, mermaid = true, ["nc-figure"] = true,
     pagebreak = true, colophon = true, ["part-intro"] = true, -- page-break, end matter, opener intro
+    pageref = true, -- append printed page number on internal links in PDF
+    -- semantic ink spans, and the tones of a callout (docs/CONVENTIONS.md, section 6)
+    gain = true, loss = true, ["verdict-pass"] = true, ["verdict-fail"] = true,
+    caveat = true, label = true,
     ["figure-meta"] = true, ["asset-diagram"] = true, -- legacy (also flagged separately)
     unnumbered = true, -- pandoc's own
 }
@@ -76,6 +80,7 @@ for _, cp in ipairs({
     0x2018, 0x2019, 0x201C, 0x201D, 0x2013, 0x2014, 0x00A0,
     0x00A3, 0x20AC, 0x2122, 0x00AE, 0x00A9, 0x00BD, 0x00BC, 0x00BE,
     0x2011,
+    0x2212, -- the real minus sign; pdf-header maps it to the math minus
 }) do ALLOWED_SYMBOLS[cp] = true end
 
 -- ---------- Finding collection -----------------------------------------------
@@ -91,6 +96,7 @@ local function warn(rule, msg) add("warn", rule, msg) end
 -- (used by the fixture's deliberate raw-LaTeX coverage case).
 local allow = {}
 local ledger_art = false
+local tufte_palette = false -- riso or saffron: the palettes that set numbers in the text face
 local function load_allowlist(meta)
     local a = meta and meta["lint-allow"]
     if not a then return end
@@ -106,6 +112,7 @@ local function allowed(rule) return allow[rule] == true end
 -- ---------- Rule: metadata + enums -------------------------------------------
 local function lint_meta(meta)
     ledger_art = common.is_ledger(meta)
+    tufte_palette = common.is_tufte(meta)
     if ledger_art and meta.art then
         local art = stringify(meta.art):lower():gsub("%s", "")
         if art ~= "full" and art ~= "marks" and art ~= "none" then
@@ -124,6 +131,14 @@ local function lint_meta(meta)
         local fill = stringify(meta.fill):lower():gsub("%s", "")
         if fill ~= "on" and fill ~= "off" then
             err("meta-enum", "front-matter 'fill' must be on or off")
+        end
+    end
+    -- Reader edition: `margin-art: on` paints the specimens that the margin-art
+    -- record plans (scripts/plan_margin_art.py). The default is off.
+    if meta["margin-art"] then
+        local margin = stringify(meta["margin-art"]):lower():gsub("%s", "")
+        if margin ~= "on" and margin ~= "off" then
+            err("meta-enum", "front-matter 'margin-art' must be on or off")
         end
     end
     if ledger_art and meta["cover-plate"] then
@@ -356,6 +371,77 @@ local function lint_span(s)
     lint_attr(s.attr, "span")
 end
 
+-- Inline code marks literal code: a command, a flag, a path, a SHA. In the Tufte palettes
+-- a number, a unit or an arrow reads better as text, so a code span that holds only those
+-- gets a warning. A git SHA, a :port and a semantic version are literal, and stay silent.
+-- A name that holds a number (qvgo8, bf16, k_proj) is an identifier, and stays silent.
+local CODE_ARROWS = { ["→"] = true, ["←"] = true, ["↔"] = true, ["->"] = true,
+    ["<-"] = true, ["=>"] = true, ["<->"] = true }
+local CODE_CONNECTORS = { ["+"] = true, ["-"] = true, ["−"] = true, ["±"] = true, ["×"] = true,
+    ["/"] = true, ["≈"] = true, ["~"] = true, ["≤"] = true, ["≥"] = true, ["<"] = true,
+    [">"] = true, ["to"] = true }
+
+local function code_is_literal(text)
+    if #text >= 7 and #text <= 40 and text:match("^[0-9a-f]+$") then return true end -- git SHA
+    if text:match("^:%d+$") then return true end                                     -- :port
+    if text:match("^%d+%.%d+%.%d+$") then return true end                            -- semver
+    return false
+end
+
+-- Lua patterns match bytes, so a sign or an operator of more than one byte (−, ≤, ≈, ×, µ,
+-- the en dash) is replaced by its ASCII form before the text is split into tokens, and an
+-- arrow stands alone. The result is only for the check; the warning shows the original.
+local CODE_ASCII = {
+    { "−", "-" }, { "–", "-" }, { "≤", "<" }, { "≥", ">" }, { "≈", "~" },
+    { "×", "x" }, { "±", "+" }, { "µ", "u" }, { "μ", "u" },
+    { "→", " → " }, { "←", " ← " }, { "↔", " ↔ " },
+}
+
+local function code_ascii(text)
+    for _, pair in ipairs(CODE_ASCII) do text = text:gsub(pair[1], pair[2]) end
+    return text
+end
+
+-- Number token: an optional sign, digits with grouping or a decimal point, an optional
+-- range (130-145), then an optional % or letter suffix (32k, 12ms, 45%, 100tok/s).
+-- A suffix with a digit is a name.
+local function code_token_is_number(token)
+    local body = token:gsub("^[%+%-~<>]", "")
+    if body:match("^%d[%d,%.]*%%?[%a/]*$") then return true end
+    return body:match("^%d[%d,%.]*[%-~]%d[%d,%.]*%%?[%a/]*$") ~= nil
+end
+
+local function code_is_numeric(text)
+    local has_core = false
+    local previous_number = false
+    for token in code_ascii(text):gmatch("%S+") do
+        if CODE_ARROWS[token] then
+            has_core = true
+            previous_number = false
+        elseif code_token_is_number(token) then
+            has_core = true
+            previous_number = true
+        elseif CODE_CONNECTORS[token] then
+            previous_number = false
+        elseif previous_number and token:match("^[%a/%%]+$") then
+            previous_number = false -- a unit word after a number: 20.19 GB
+        else
+            return false
+        end
+    end
+    return has_core
+end
+
+local function lint_code(c)
+    if not tufte_palette or allowed("numeric-code") then return end
+    local text = c.text:gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" or code_is_literal(text) then return end
+    if code_is_numeric(text) then
+        warn("numeric-code", "inline code holds a number, unit or arrow ('" .. text:sub(1, 40)
+            .. "') — set it as plain text. Code marks literal commands, flags, paths and SHAs.")
+    end
+end
+
 -- unsupported glyphs
 local function lint_str(s)
     for _, cp in utf8.codes(s.text) do
@@ -411,6 +497,7 @@ return { { Pandoc = function(doc)
         Table = lint_table,
         Div = lint_div,
         Span = lint_span,
+        Code = lint_code,
         CodeBlock = lint_codeblock_diagram,
         -- Only Para (top-level image-only paragraph); a real Figure wraps its
         -- image in a Plain, so handling Para avoids double-reporting.
