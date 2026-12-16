@@ -25,10 +25,13 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen
 
-      - name: Install Pandoc and Poppler
+      - name: Install Pandoc 3.6 and Poppler
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pandoc poppler-utils
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          curl -fsSL https://github.com/jgm/pandoc/releases/download/3.6.4/pandoc-3.6.4-1-amd64.deb -o /tmp/pandoc.deb
+          sudo dpkg -i /tmp/pandoc.deb
+          pandoc --version | head -n 1
 
       - name: Verify design tokens are in sync
         run: uv run next-chapter tokens --check
