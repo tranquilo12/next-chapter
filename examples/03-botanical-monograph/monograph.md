@@ -8,7 +8,7 @@ footer: "Field Notes on Quiet Typography"
 palette: ledger-leaf
 art: full
 cover-plate: cardamom
-sprig: on
+sprig: "on"
 paper: letter
 tables: flow
 contentsintro: "A demonstration of the Ledger & Leaf palette: clean book typography, deep burgundy and ochre inks, deterministic botanical vector plates, and quiet margin proportion."

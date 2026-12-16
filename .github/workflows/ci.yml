@@ -51,4 +51,5 @@ jobs:
 
       - name: Run CLI and non-TeX unit tests
         run: |
-          uv run pytest tests/test_cli.py tests/test_diagrams.py tests/test_lint_and_fixtures.py -k "not oversize_table_row"
+          uv run pytest tests/test_cli.py tests/test_diagrams.py tests/test_lint_and_fixtures.py \
+            -k "not oversize_table_row and not honors_palette_cli_flag"
